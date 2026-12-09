@@ -25,6 +25,7 @@ Tudo seguindo o rito brasileiro, com tempo, intervenções e veredito.
 ## 📑 Sumário
 
 **Produto**
+0. [Protótipo visual](#-protótipo-visual)
 1. [O problema](#-o-problema)
 2. [Jornada do aluno](#-jornada-do-aluno)
 3. [A tela do plenário](#-a-tela-do-plenário)
@@ -41,6 +42,31 @@ Tudo seguindo o rito brasileiro, com tempo, intervenções e veredito.
 11. [Custo de IA por sessão](#-custo-de-ia-por-sessão)
 12. [Roadmap](#-roadmap)
 13. [Rodando localmente](#-rodando-localmente)
+
+---
+
+## 🎬 Protótipo visual
+
+As três telas do fluxo do aluno, do protótipo feito no Claude Design.
+
+**1. Escolha do caso e da dificuldade**
+
+![Tela de escolha do caso e do nível de dificuldade](docs/prints/01-escolha-do-caso.png)
+
+**2. Plenário: o promotor afirma que a testemunha viu o réu às 22h**
+
+![Plenário com juiz, promotor, réu, defesa, jurados e a ata da sessão](docs/prints/02-plenario.png)
+
+**3. Você percebe a distorção e pede "pela ordem"**
+
+![Plenário depois do pedido de pela ordem: o juiz concede a palavra e a ata registra a intervenção](docs/prints/03-plenario-pela-ordem.png)
+
+**4. Veredito, nota e replay comentado**
+
+![Tela de veredito com a votação dos jurados, nota, rubrica e replay comentado](docs/prints/04-veredito.png)
+
+> [!NOTE]
+> Telas de protótipo com dados de exemplo. Personagens ainda são silhuetas: no produto, cada emoção troca a figura do personagem.
 
 ---
 
@@ -83,25 +109,7 @@ journey
 
 ## 🖥️ A tela do plenário
 
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ CASO 01 · O bar da esquina         DEBATES · DEFESA        12:41 min  │
-├──────────────────────────────────────────────────────────────────────┤
-│                        [ JUIZ PRESIDENTE ]                           │
-│                             (neutro)                                 │
-│                                                                      │
-│  [ PROMOTOR ] (confiante)                       [ VOCÊ · DEFESA ]    │
-│  ╭────────────────────────────────╮                                  │
-│  │ "A testemunha viu o réu às 22h │             [ RÉU ] (nervoso)    │
-│  │  na porta do bar..."           │                                  │
-│  ╰────────────────────────────────╯                                  │
-│                                                                      │
-│  [ JURADOS ]  ○ ○ ○ ○ ○ ○ ○                                          │
-├──────────────────────────────────────────────────────────────────────┤
-│ Segure ESPAÇO para falar   [ Pela ordem ] [ Pedir aparte ] [ Dica ]  │
-│ Ata › 22:03 Promotor: réu visto às 22h  · 22:05 Você: pela ordem...  │
-└──────────────────────────────────────────────────────────────────────┘
-```
+![Tela do plenário durante o debate da defesa](docs/prints/02-plenario.png)
 
 | Elemento | O que faz |
 |---|---|

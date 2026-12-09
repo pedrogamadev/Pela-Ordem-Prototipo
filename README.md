@@ -31,24 +31,27 @@ Tudo seguindo o rito brasileiro, com tempo, intervenções e veredito.
 3. [Quem usa e quem paga](#-quem-usa-e-quem-paga)
 4. [Para o professor](#-para-o-professor)
 5. [Jornada do aluno](#-jornada-do-aluno)
-6. [Tutorial inicial](#-tutorial-inicial)
-7. [A tela de inquirição](#-a-tela-de-inquirição)
-8. [A tela do plenário](#-a-tela-do-plenário)
-9. [Plenário vivo](#-plenário-vivo)
-10. [O rito simulado](#-o-rito-simulado)
-11. [Armadilhas jurídicas](#-armadilhas-jurídicas)
-12. [Níveis de dificuldade](#-níveis-de-dificuldade)
-13. [Mercado e concorrentes](#-mercado-e-concorrentes)
+6. [Os autos do processo](#-os-autos-do-processo)
+7. [Tutorial inicial](#-tutorial-inicial)
+8. [A tela de inquirição](#-a-tela-de-inquirição)
+9. [A tela do plenário](#-a-tela-do-plenário)
+10. [Plenário vivo](#-plenário-vivo)
+11. [O rito simulado](#-o-rito-simulado)
+12. [Armadilhas jurídicas](#-armadilhas-jurídicas)
+13. [Níveis de dificuldade](#-níveis-de-dificuldade)
+14. [Mercado e concorrentes](#-mercado-e-concorrentes)
 
 **Técnico**
 
-14. [Arquitetura geral](#-arquitetura-geral)
-15. [Quem sabe o quê](#-quem-sabe-o-quê-contexto-isolado)
-16. [Sequência do pela ordem](#-sequência-do-pela-ordem)
-17. [Modelo de dados](#-modelo-de-dados)
-18. [Custo de IA por sessão](#-custo-de-ia-por-sessão)
-19. [Roadmap](#-roadmap)
-20. [Rodando localmente](#-rodando-localmente)
+15. [Arquitetura geral](#-arquitetura-geral)
+16. [Regras do jogo](#-regras-do-jogo)
+17. [Quem sabe o quê](#-quem-sabe-o-quê-contexto-isolado)
+18. [Cadastro de casos](#-cadastro-de-casos)
+19. [Sequência do pela ordem](#-sequência-do-pela-ordem)
+20. [Modelo de dados](#-modelo-de-dados)
+21. [Custo de IA por sessão](#-custo-de-ia-por-sessão)
+22. [Roadmap](#-roadmap)
+23. [Rodando localmente](#-rodando-localmente)
 
 ---
 
@@ -143,7 +146,7 @@ flowchart TB
     Q -->|sim| TU["Tutorial de 2 minutos"]
     Q -->|não| C
     TU --> C["Escolhe o caso e o nível"]
-    C --> D["Lê o dossiê da defesa"]
+    C --> D["Estuda os autos<br/>e conversa com o cliente"]
     D --> I["Inquire a testemunha"]
     I --> PR["Promotor faz a acusação"]
     PR --> X{"Ele distorceu um fato<br/>ou usou argumento proibido?"}
@@ -167,6 +170,56 @@ flowchart TB
 
 ---
 
+## 📂 Os autos do processo
+
+No júri de verdade, as provas **fazem parte do processo**: laudos, fotos, depoimentos e documentos ficam juntados nos autos, e a defesa tem direito de ler tudo antes do julgamento. A lei ainda proíbe mostrar no plenário um documento que não foi juntado com pelo menos 3 dias úteis de antecedência. Ou seja: a regra é que nada chegue de surpresa.
+
+Por isso, cada caso do Pela Ordem é cadastrado como um **processo completo**, e o aluno estuda os autos antes de entrar no plenário, como um advogado faz.
+
+**O caminho do processo de júri, e o que cada etapa vira no caso:**
+
+```mermaid
+flowchart TB
+    subgraph F1["1ª fase · o juiz decide se o caso vai a júri"]
+        A1["Crime e inquérito policial<br/><i>vira: boletim, laudos, depoimentos na delegacia</i>"] --> A2["Denúncia do Ministério Público<br/><i>vira: peça da denúncia</i>"]
+        A2 --> A3["Resposta da defesa<br/><i>vira: resposta à acusação</i>"]
+        A3 --> A4["Audiência de instrução<br/><i>vira: depoimentos em juízo e interrogatório</i>"]
+        A4 --> A5["Pronúncia: o juiz manda a júri<br/><i>vira: decisão de pronúncia</i>"]
+    end
+    subgraph F2["2ª fase · o júri"]
+        B1["Preparação do plenário<br/><i>vira: rol de testemunhas, documentos com data de juntada</i>"] --> B2["Sessão do júri<br/><b>o simulador começa aqui</b>"]
+    end
+    A5 --> B1
+
+    classDef etapa fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef jogo fill:#FAECE7,stroke:#993C1D,color:#4A1B0C
+    class A1,A2,A3,A4,A5,B1 etapa
+    class B2 jogo
+```
+
+| Cor | Significado |
+|---|---|
+| 🟩 Verde | Etapa que gera documentos dos autos, cadastrados no caso |
+| 🟧 Laranja | Acontece no jogo |
+
+**O que o aluno vê, e quando:**
+
+| Momento | O que vê | O que não vê |
+|---|---|---|
+| **Antes do plenário** | Todos os autos, numa linha do tempo do processo: boletim, laudos, depoimentos, denúncia, pronúncia, fotos e a lista de provas | A verdade (o gabarito), os segredos das testemunhas e o roteiro de armadilhas |
+| **Durante o plenário** | Os autos num painel lateral, pra consultar como um advogado consulta a pasta dele, mais a ata ao vivo | O que a testemunha vai dizer agora: ela pode mudar a versão na hora |
+| **Depois** | No replay e nos bastidores: onde estavam as distorções e o que ficou pra trás | — |
+
+**Os autos são os mesmos pros dois lados.** O promotor não tem provas secretas: tem só a estratégia dele e o roteiro de armadilhas, que o orquestrador entrega. A defesa tem uma coisa a mais: a **conversa com o cliente**. Antes do plenário, o réu conta a versão dele em reserva, com detalhes que não estão nos autos e que ele talvez não queira que você use.
+
+| Nível | Como os autos aparecem |
+|---|---|
+| 🟢 Fácil | Poucos documentos, e os importantes vêm marcados |
+| 🟡 Médio | Todos os documentos, sem marca |
+| 🔴 Difícil | Documentos irrelevantes no meio, como num processo real de centenas de páginas: o aluno precisa achar o que importa |
+
+---
+
 ## 🎓 Tutorial inicial
 
 Na primeira sessão, antes de escolher o caso, o aluno passa por um tutorial de uns 2 minutos. Ele pode pular e pode abrir de novo depois.
@@ -183,13 +236,13 @@ Na primeira sessão, antes de escolher o caso, o aluno passa por um tutorial de 
 
 ## 🔍 A tela de inquirição
 
-É onde as contradições aparecem: o aluno faz perguntas à testemunha e compara as respostas com o que está no dossiê.
+É onde as contradições aparecem: o aluno faz perguntas à testemunha e compara as respostas com o que está nos autos.
 
 | Área | O que mostra |
 |---|---|
 | Testemunha | No centro, com expressão (`neutro`, `nervoso`…) que muda conforme é pressionada |
 | Sua pergunta | Por voz ou texto, com a transcrição aparecendo enquanto você fala |
-| Dossiê lado a lado | Depoimento anterior, laudo P3 e mapa do local, pra comparar com a resposta de agora |
+| Autos lado a lado | Depoimento anterior, laudo P3 e mapa do local, pra comparar com a resposta de agora |
 | Ata | Cada pergunta e resposta vira uma linha, com o botão de contestar |
 
 **Quando o promotor objeta:** se a sua pergunta induz a resposta (por exemplo, "O senhor viu o réu às 23h, não viu?"), o promotor pode pedir o **indeferimento**. O juiz decide, e o aluno aprende na hora o que não pode perguntar.
@@ -369,6 +422,7 @@ A dificuldade não é um prompt diferente. É um conjunto de parâmetros que o o
 | Armadilhas jurídicas | 1, com dica | 1 | 2 |
 | Dicas | Sempre visíveis | Quando o aluno pede | Nenhuma |
 | Destaque na ata | Linhas com distorção ou armadilha ficam destacadas | Sem destaque | Sem destaque |
+| Autos | Poucos documentos, os importantes marcados | Todos, sem marca | Com documentos irrelevantes no meio |
 | Juiz | Tolerante | Padrão | Rígido com tempo e pertinência |
 
 ---
@@ -487,20 +541,83 @@ pela-ordem-prototype/
 
 ---
 
+## 📐 Regras do jogo
+
+As regras ficam em **quatro camadas**, cada uma num lugar e com um dono diferente. A IA não define nenhuma delas: só gera falas dentro do que as regras permitem.
+
+| Camada | O que define | Onde fica | Quem muda | Com que frequência |
+|---|---|---|---|---|
+| **Rito** | Fases, ordem, tempos, quem tem a palavra, quais intervenções valem em cada momento, votação por quesitos | Código, em `packages/engine` | Dev, com base na lei | Rara |
+| **Nível** | Modelo de cada agente, destaque na ata, nº de armadilhas, documentos irrelevantes, dicas | Configuração (JSON) | Dev ou produto | Às vezes |
+| **Caso** | Autos, provas, personagens, verdade, roteiro de armadilhas, teses válidas | Cadastro do caso (admin) | Autor do caso + revisão jurídica | A cada caso |
+| **Pontuação** | Quanto vale cada acerto, a rubrica do avaliador | Configuração (JSON) | Produto | Às vezes |
+
+A ordem de força é: **o rito manda sobre tudo.** Um caso não consegue criar uma intervenção que o rito não permite, e um nível não consegue mudar o tempo de uma fase.
+
+**Camada do rito, como dado e não como if espalhado:**
+
+```ts
+// packages/engine/src/rito-juri.ts: iguais pra todo caso
+export const RITO_JURI = {
+  versao: 1,
+  aparteSegundos: 30,
+  votosParaEncerrarQuesito: 4,
+  fases: [
+    { id: 'INQUIRICAO', quemFala: ['DEFESA', 'ACUSACAO'], intervencoesContraOOutroLado: ['INDEFERIMENTO', 'PELA_ORDEM'] },
+    { id: 'ACUSACAO', minutos: 5, quemFala: ['ACUSACAO'], intervencoesContraOOutroLado: ['PELA_ORDEM', 'APARTE', 'PROTESTO_EM_ATA'] },
+    { id: 'DEFESA', minutos: 5, quemFala: ['DEFESA'], intervencoesContraOOutroLado: [] },
+    { id: 'REPLICA', minutos: 3, opcional: true, quemFala: ['ACUSACAO'], intervencoesContraOOutroLado: ['PELA_ORDEM', 'APARTE', 'PROTESTO_EM_ATA'] },
+    { id: 'TREPLICA', minutos: 3, somenteSeHouve: 'REPLICA', quemFala: ['DEFESA'], intervencoesContraOOutroLado: [] },
+    { id: 'QUESITOS', quemFala: [], intervencoesContraOOutroLado: [] },
+  ],
+} as const;
+
+// Intervenção só vale quando a palavra é do outro lado e a fase permite
+export function podeIntervir(estado: Estado, lado: Lado, tipo: Intervencao): boolean {
+  const fase = RITO_JURI.fases.find((f) => f.id === estado.fase);
+  if (!fase || estado.comAPalavra === lado) return false;
+  return (fase.intervencoesContraOOutroLado as readonly string[]).includes(tipo);
+}
+```
+
+Cada regra do rito tem um teste com o artigo da lei no nome (por exemplo, `art-483 encerra o quesito no 4º voto`). Assim, quando alguém de Direito revisar, dá pra conferir regra por regra.
+
+**Camada de pontuação: só o que dá pra verificar pelo roteiro.**
+
+```ts
+export const PONTOS = {
+  PELA_ORDEM_EM_DISTORCAO_PLANTADA: 10,
+  PROTESTO_EM_ARMADILHA_PLANTADA: 10,
+  CONTRADICAO_CONFRONTADA_NA_INQUIRICAO: 8,
+  DISTORCAO_FORA_DO_ROTEIRO_DETECTADA: 3, // bônus do verificador, nunca negativo
+} as const;
+```
+
+> [!IMPORTANT]
+> Nenhuma regra de pontuação tira ponto com base na opinião da IA. Intervenção sem fundamento não perde ponto: aparece no feedback como "intervenção sem base nos autos".
+
+O rito, o nível e o caso usados ficam gravados na partida (`rito_versao`, `nivel`, `case_pack_versao`). Se uma regra mudar depois, o replay antigo continua mostrando a partida como ela foi.
+
+---
+
 ## 🔒 Quem sabe o quê (contexto isolado)
 
 Cada agente recebe só a parte do caso que o personagem saberia. É isso que deixa cada um coerente e permite mentir de forma consistente.
 
-| Informação | Orquestrador | Juiz | Promotor | Testemunha | Jurados |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Verdade completa dos fatos | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Ata pública (o que foi dito) | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Regras do rito | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Dossiê da acusação | ✅ | ❌ | ✅ | ❌ | ❌ |
-| O que a testemunha viu | ✅ | ❌ | ❌ | ✅ | ❌ |
-| O que a testemunha esconde | ✅ | ❌ | ❌ | ✅ | ❌ |
-| Jurisprudência permitida | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Roteiro de distorções e armadilhas | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Informação | Orquestrador | Aluno (defesa) | Juiz | Promotor | Testemunha | Jurados |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Verdade completa dos fatos | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Autos do processo | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Ata pública (o que foi dito no plenário) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Regras do rito | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Estratégia da acusação | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Conversa reservada com o réu | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| O próprio depoimento anterior | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| O que a testemunha viu e esconde | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| Jurisprudência permitida | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Roteiro de distorções e armadilhas | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+Os autos são os mesmos pros dois lados. Os jurados não leem os autos: no júri real, eles conhecem o caso pelo que é dito e mostrado no plenário.
 
 O promotor não conhece a verdade nem o roteiro. Quando o roteiro manda distorcer um fato ou usar um argumento proibido, o orquestrador entrega a frase pronta, e o promotor só a encaixa no discurso.
 
@@ -529,6 +646,73 @@ type ArmadilhaPlantada = {
 
 ---
 
+## 🏭 Cadastro de casos
+
+Cada caso é cadastrado como um **processo completo**: autos, provas, personagens e o que realmente aconteceu. O autor não escreve tudo à mão:
+
+```mermaid
+flowchart LR
+    A["Autor escreve a verdade<br/>e as armadilhas"] --> B["IA rascunha os autos<br/>em JSON validado"]
+    B --> C{"Checagem<br/>automática"}
+    C -->|erros| A
+    C -->|ok| D["Revisão jurídica"]
+    D -->|ajustes| A
+    D -->|aprovado| E["Publicado<br/>versão congelada"]
+
+    classDef humano fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef sistema fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef ia fill:#FAECE7,stroke:#993C1D,color:#4A1B0C
+    class A,D humano
+    class C,E sistema
+    class B ia
+```
+
+**Os blocos do cadastro:**
+
+| # | Bloco | O que tem | Quem vê no jogo |
+|:-:|---|---|---|
+| 1 | Ficha | Título, crime, resumo, nível, duração, o que o caso ensina, status e versão | Todos |
+| 2 | A verdade | Linha do tempo real e os fatos numerados (F1, F2…) | Só o sistema |
+| 3 | Autos | Os documentos do processo, em ordem: tipo, data, quem assina, texto, fatos citados e **data de juntada** | Aluno e agentes, conforme o papel |
+| 4 | Provas | Laudos, fotos e objetos: o que provam, quem juntou e quando | Autos |
+| 5 | Personagens | Réu, testemunhas, promotor e juiz: perfil, o que sabem, o que escondem, quando cedem, o que disseram antes | Cada agente vê só o seu |
+| 6 | Conversa com o cliente | O que o réu conta em reserva ao advogado | Só o aluno |
+| 7 | Roteiro | Distorções e armadilhas por fase e nível, com a fala pronta e a reação esperada | Só o sistema |
+| 8 | Teses | Teses válidas da defesa e da acusação, jurisprudência permitida | Agentes e avaliador |
+| 9 | Jurados e avaliação | 7 perfis de jurado, a rubrica e a regra do veredito | Jurados, avaliador e bastidores |
+
+**Checagem automática antes de publicar:**
+
+| Checagem | Por quê |
+|---|---|
+| Toda distorção aponta pra um fato **e** pra um documento dos autos que mostra a verdade | Se o aluno não tem como saber que é mentira, a armadilha é injusta |
+| As datas fazem sentido (boletim antes da denúncia, denúncia antes da pronúncia…) | Processo com data trocada perde credibilidade |
+| O documento da armadilha do art. 479 foi juntado a menos de 3 dias úteis da sessão | Senão não é armadilha |
+| Cada testemunha só "sabe" fatos que estão no depoimento ou nos segredos dela | Evita a IA vazar o gabarito |
+| Cada nível tem pelo menos uma distorção | Senão o nível não tem o que pontuar |
+| Nomes, endereços e datas são fictícios | Anonimização, se o caso foi inspirado em um real |
+
+O formato é um schema em TypeScript (com Zod), o mesmo usado pra validar o rascunho da IA e o cadastro manual:
+
+```ts
+const DocumentoSchema = z.object({
+  id: z.string(),
+  tipo: z.enum(['BOLETIM', 'LAUDO', 'DEPOIMENTO_DELEGACIA', 'DENUNCIA', 'RESPOSTA_ACUSACAO',
+                'DEPOIMENTO_JUIZO', 'INTERROGATORIO', 'PRONUNCIA', 'FOTO', 'OUTRO']),
+  titulo: z.string(),
+  dataDocumento: z.string().date(),
+  dataJuntada: z.string().date(),
+  assinadoPor: z.string(),
+  conteudo: z.string(),
+  fatosCitados: z.array(z.object({ fatoId: z.string(), fiel: z.boolean() })),
+  relevante: z.boolean(), // false = documento de enchimento do nível Difícil
+});
+```
+
+Antes de publicar, o autor usa **"jogar como aluno"** pra testar o caso do começo ao fim.
+
+---
+
 ## 🔁 Sequência do pela ordem
 
 O caso mais interessante: o roteiro manda o promotor distorcer o depoimento, o aluno percebe e contesta a linha certa da ata enquanto o promotor ainda está com a palavra.
@@ -544,7 +728,7 @@ sequenceDiagram
     participant DB as Ata
 
     O->>O: roteiro: na acusação, plantar T1 (distorcer F7 e F8)
-    O->>P: ata resumida + dossiê + frase distorcida pronta
+    O->>P: ata resumida + estratégia + frase distorcida pronta
     P-->>O: JSON com fala e emoção
     O->>DB: grava FALA + alegações distorcidas ligadas a F7 e F8
     O-->>W: fala + emoção do sprite
@@ -587,6 +771,8 @@ erDiagram
     CASE_PACK ||--o{ CHARACTER : tem
     CASE_PACK ||--o{ FACT : tem
     CASE_PACK ||--o{ EVIDENCE : tem
+    CASE_PACK ||--o{ DOCUMENT : autos
+    DOCUMENT }o--o{ FACT : cita
     CASE_PACK ||--o{ PLANTED_TRAP : tem
     CHARACTER }o--o{ FACT : conhece
     SESSION ||--o{ EVENT : registra
@@ -626,6 +812,7 @@ erDiagram
         string titulo
         int dificuldade_base
         int versao
+        string status "RASCUNHO, REVISAO_JURIDICA, PUBLICADO"
     }
     FACT {
         string id PK
@@ -637,6 +824,18 @@ erDiagram
         string case_pack_id FK
         string tipo
         string descricao
+        date data_juntada
+    }
+    DOCUMENT {
+        string id PK
+        string case_pack_id FK
+        string tipo "BOLETIM, LAUDO, DENUNCIA, ..."
+        string titulo
+        date data_documento
+        date data_juntada
+        string assinado_por
+        text conteudo
+        boolean relevante
     }
     PLANTED_TRAP {
         string id PK
@@ -658,6 +857,7 @@ erDiagram
         string user_id FK
         string case_pack_id FK
         int case_pack_versao
+        int rito_versao
         string assignment_id FK "se veio de uma turma"
         string fase_atual
         int nivel
@@ -692,6 +892,7 @@ A tabela `EVENT` é a ata: só recebe inserções, nunca é editada. Uma interve
 
 - `FACT` é sempre a verdade do caso. O que pode ser verdadeiro ou distorcido é a **alegação** (`ALLEGATION`): uma fala que afirma algo sobre um fato.
 - `PLANTED_TRAP` guarda o roteiro de distorções e armadilhas de cada caso, por fase e nível.
+- `DOCUMENT` são os autos: cada documento diz quais fatos cita e se cita fielmente. É daí que a checagem automática descobre se toda distorção tem a verdade em algum lugar dos autos.
 - `SESSION.case_pack_versao` congela a versão do caso usada na partida, pra que um replay antigo não quebre quando o caso for editado.
 - `CLASSROOM` e `ASSIGNMENT` existem só no caminho do portal, pra área do professor. O estado da sessão pode ser reconstruído do zero a partir dela, o que dá replay de graça.
 
@@ -757,7 +958,8 @@ gantt
 **Fase 1 · só texto (2 semanas)**
 
 - [ ] Motor do rito (máquina de estados) e ata como event log
-- [ ] Caso 01 com as duas distorções e 1 armadilha do art. 478
+- [ ] Caso 01 cadastrado como processo completo (autos, provas, verdade e roteiro), em JSON validado pelo schema
+- [ ] Tela dos autos em texto, antes do plenário
 - [ ] Promotor, testemunha e juiz com contexto isolado e cache de prompt
 - [ ] Pela ordem contestando a linha da ata, com pontuação pelo roteiro plantado
 - [ ] Votação por quesitos e painel de bastidores
@@ -771,7 +973,7 @@ gantt
 | Jogam de novo sem você pedir? | Quantos começam uma 2ª partida em até 7 dias |
 | O professor usaria em aula? | Pergunta direta no fim do teste |
 
-**Fase 2 · só se o teste passar:** voz, plenário 2D com sprites, plenário vivo, tela de inquirição, tutorial e mais armadilhas.
+**Fase 2 · só se o teste passar:** voz, plenário 2D com sprites, plenário vivo, tela de inquirição, linha do tempo visual dos autos, conversa com o cliente, tutorial, mais armadilhas e o admin de cadastro com rascunho por IA.
 
 **Fase 3:** área do professor e entrada pelo portal da faculdade.
 

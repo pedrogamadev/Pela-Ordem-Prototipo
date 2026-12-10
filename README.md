@@ -467,6 +467,9 @@ quadrantChart
 
 # Técnico
 
+> [!TIP]
+> Detalhes de implementação da fase 1 em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Ordem de construção, escopo e o que ficou para depois em [docs/EXECUCAO.md](docs/EXECUCAO.md).
+
 ## 🏗️ Arquitetura geral
 
 > [!IMPORTANT]
@@ -477,13 +480,13 @@ flowchart TB
     subgraph WEB["apps/web · React + Vite"]
         direction LR
         UI["Plenário 2D<br/>sprites, balões, cronômetro"]
-        VOZ["Voz<br/>Web Speech API"]
+        VOZ["Voz de entrada<br/>Web Speech API"]
     end
 
     subgraph API["apps/api · Node + TypeScript"]
         ORQ["Orquestrador<br/>máquina de estados, sem IA"]
         CTX["Montador de contexto<br/>uma visão por agente"]
-        LLM["Cliente de IA<br/>cache de prompt"]
+        LLM["Porta de IA<br/>troca modelo e provedor<br/>por configuração"]
     end
 
     subgraph DB["PostgreSQL · Prisma"]
@@ -501,7 +504,8 @@ flowchart TB
     end
 
     VOZ --> UI
-    UI <-->|WebSocket| ORQ
+    UI -->|REST: comandos| ORQ
+    ORQ -->|SSE: eventos públicos| UI
     ORQ --> CTX
     CASE --> CTX
     ATA --> CTX
@@ -529,13 +533,16 @@ flowchart TB
 ```text
 pela-ordem-prototype/
 ├── apps/
-│   ├── web/              # React + Vite: plenário, sprites, voz
-│   └── api/              # Node + TS: sessões, WebSocket, chamadas de IA
+│   ├── web/              # React + Vite: plenário, voz de entrada
+│   └── api/              # Node + TS (Fastify): sessões, REST + SSE, chamadas de IA
 │       └── prisma/       # schema e migrations
 ├── packages/
+│   ├── contracts/        # schemas Zod compartilhados: caso, comandos, eventos
 │   └── engine/           # TS puro: máquina de estados do rito (100% testável)
 ├── cases/
-│   └── demo-01.json      # caso fictício de demonstração
+│   └── 01-bar-da-esquina/caso.json
+├── scripts/              # validar casos, gerar convites, jogar no terminal, evals
+├── docs/                 # ARQUITETURA.md, EXECUCAO.md, prints
 └── README.md
 ```
 
@@ -619,7 +626,7 @@ Cada agente recebe só a parte do caso que o personagem saberia. É isso que dei
 
 Os autos são os mesmos pros dois lados. Os jurados não leem os autos: no júri real, eles conhecem o caso pelo que é dito e mostrado no plenário.
 
-O promotor não conhece a verdade nem o roteiro. Quando o roteiro manda distorcer um fato ou usar um argumento proibido, o orquestrador entrega a frase pronta, e o promotor só a encaixa no discurso.
+O promotor não conhece a verdade nem o roteiro. Quando o roteiro manda distorcer um fato ou usar um argumento proibido, o promotor escreve só um marcador (`{{T1}}`) no discurso, e o orquestrador troca o marcador pela frase cadastrada. Assim a frase falsa sai exatamente como foi escrita no caso, e a linha da ata já nasce ligada aos fatos que ela distorce.
 
 Todo agente devolve JSON, nunca texto solto:
 
@@ -728,18 +735,25 @@ sequenceDiagram
     participant DB as Ata
 
     O->>O: roteiro: na acusação, plantar T1 (distorcer F7 e F8)
-    O->>P: ata resumida + estratégia + frase distorcida pronta
-    P-->>O: JSON com fala e emoção
-    O->>DB: grava FALA + alegações distorcidas ligadas a F7 e F8
-    O-->>W: fala + emoção do sprite
+    O->>P: ata resumida + estratégia + marcador T1
+    P-->>O: segmentos com fala e emoção, em stream
+    O->>O: troca o marcador T1 pela frase do roteiro
+    loop no ritmo da fala
+        O->>DB: grava cada segmento como linha da ata (T1 ligada a F7 e F8)
+        O-->>W: linha + emoção do sprite, por SSE
+    end
     A->>W: contesta a linha 22:03 e fala
     W->>O: id da linha + transcrição
+    O->>O: pausa a fala do promotor
     O->>O: a linha tem alegação distorcida? (sim: F7 e F8)
     O->>J: fatos F7 e F8 + transcrição, a correção está certa?
     J-->>O: JSON com decisão e fala
     O->>DB: grava PELA_ORDEM com pontuação
     O-->>W: juiz concede a palavra
+    O->>O: retoma a fala do promotor
 ```
+
+A fala do promotor sai em pedaços, no ritmo de quem fala, e cada pedaço vira uma linha da ata. Se a IA devolvesse o discurso inteiro de uma vez, não existiria o "durante a fala do promotor".
 
 > [!NOTE]
 > A IA não decide o que é falso: a distorção foi plantada pelo roteiro, então o orquestrador já sabe a resposta antes de o aluno reagir. O juiz (IA) só avalia se a explicação do aluno corrige os fatos. Se o promotor inventar uma distorção fora do roteiro, um verificador com modelo pequeno pode dar **bônus** a quem pegar, mas **nunca tira ponto**.
@@ -896,6 +910,9 @@ A tabela `EVENT` é a ata: só recebe inserções, nunca é editada. Uma interve
 - `SESSION.case_pack_versao` congela a versão do caso usada na partida, pra que um replay antigo não quebre quando o caso for editado.
 - `CLASSROOM` e `ASSIGNMENT` existem só no caminho do portal, pra área do professor. O estado da sessão pode ser reconstruído do zero a partir dela, o que dá replay de graça.
 
+> [!NOTE]
+> Este é o modelo do produto. Na fase 1 o banco tem só 5 tabelas (`Tester`, `Session`, `Event`, `LlmCall`, `Evaluation`): o caso fica em JSON no repositório e as alegações ficam dentro do evento. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#12-banco-da-fase-1).
+
 ---
 
 ## 💸 Custo de IA por sessão
@@ -922,14 +939,14 @@ pie showData title Onde vão os tokens numa sessão (estimativa, %)
 - ✅ Modelo pequeno para testemunhas e jurados
 - ✅ 7 jurados em **uma** chamada com 7 perfis
 - ✅ Ata resumida por fase, em vez da transcrição inteira
-- ✅ Avaliador roda depois da sessão, em lote
+- ✅ Avaliador roda uma vez só, no fim da partida (em lote quando o volume justificar)
 - ✅ A linha marcada na ata diz o que o aluno contesta, sem gastar uma chamada de IA pra descobrir
 
 ---
 
 ## 🗺️ Roadmap
 
-A pergunta que importa vem primeiro: **o aluno termina a partida e joga de novo sem ninguém pedir?** Por isso a fase 1 é só texto, sem sprite e sem voz.
+A pergunta que importa vem primeiro: **o aluno termina a partida e joga de novo sem ninguém pedir?** Por isso a fase 1 é em texto, sem sprite e sem voz da IA. Só o aluno fala, com a voz de entrada do navegador.
 
 ```mermaid
 gantt
@@ -937,7 +954,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
 
-    section Fase 1 · só texto
+    section Fase 1 · texto + voz de entrada
     Motor do rito + ata (event log)          :a1, 2026-12-14, 5d
     Caso 01 com distorções e 1 armadilha     :a2, after a1, 3d
     Promotor, testemunha e juiz              :a3, after a1, 4d
@@ -947,7 +964,7 @@ gantt
     Teste com 5 a 10 alunos e 1 professor    :milestone, m1, after a4, 0d
 
     section Fase 2 · só se o teste passar
-    Voz                                      :b1, after m1, 5d
+    Voz da IA                                :b1, after m1, 5d
     Plenário 2D e plenário vivo              :b2, after m1, 8d
     Tutorial e mais armadilhas               :b3, after b2, 5d
 
@@ -955,15 +972,20 @@ gantt
     Área do professor + portal               :c1, after b3, 10d
 ```
 
-**Fase 1 · só texto (2 semanas)**
+**Fase 1 · texto + voz de entrada** (plano detalhado em [docs/EXECUCAO.md](docs/EXECUCAO.md))
 
 - [ ] Motor do rito (máquina de estados) e ata como event log
 - [ ] Caso 01 cadastrado como processo completo (autos, provas, verdade e roteiro), em JSON validado pelo schema
 - [ ] Tela dos autos em texto, antes do plenário
 - [ ] Promotor, testemunha e juiz com contexto isolado e cache de prompt
+- [ ] Camada de IA trocável: modelo e provedor de cada agente definidos por configuração
 - [ ] Pela ordem contestando a linha da ata, com pontuação pelo roteiro plantado
-- [ ] Votação por quesitos e painel de bastidores
+- [ ] Voz de entrada do aluno (Web Speech API, Chrome e Edge), com texto como alternativa
+- [ ] Votação por quesitos (7 jurados num JSON, apuração no motor) e painel de bastidores
 - [ ] Avaliador pós-partida
+- [ ] Convite por código para cada aluno do teste
+
+**Fica para quando possível:** interrogatório do réu, réplica e tréplica. Já estão previstos no motor, só desligados no rito do protótipo.
 
 **Teste com 5 a 10 alunos de Direito e 1 professor de prática penal.** Métricas:
 
@@ -973,7 +995,7 @@ gantt
 | Jogam de novo sem você pedir? | Quantos começam uma 2ª partida em até 7 dias |
 | O professor usaria em aula? | Pergunta direta no fim do teste |
 
-**Fase 2 · só se o teste passar:** voz, plenário 2D com sprites, plenário vivo, tela de inquirição, linha do tempo visual dos autos, conversa com o cliente, tutorial, mais armadilhas e o admin de cadastro com rascunho por IA.
+**Fase 2 · só se o teste passar:** voz da IA, plenário 2D com sprites, plenário vivo, tela de inquirição, linha do tempo visual dos autos, conversa com o cliente, tutorial, mais armadilhas e o admin de cadastro com rascunho por IA.
 
 **Fase 3:** área do professor e entrada pelo portal da faculdade.
 
@@ -988,7 +1010,7 @@ gantt
 
 <br/>
 
-**Pré-requisitos:** Node 20+, pnpm, PostgreSQL e uma chave de API de IA.
+**Pré-requisitos:** Node 24+, pnpm, PostgreSQL e uma chave de API de IA.
 
 ```bash
 git clone https://github.com/<seu-usuario>/pela-ordem-prototype.git
@@ -996,7 +1018,7 @@ cd pela-ordem-prototype
 pnpm install
 
 cp apps/api/.env.example apps/api/.env
-# preencha DATABASE_URL e a chave da API de IA
+# preencha DATABASE_URL, DIRECT_URL e a chave da API de IA
 
 pnpm --filter api prisma migrate dev
 pnpm dev

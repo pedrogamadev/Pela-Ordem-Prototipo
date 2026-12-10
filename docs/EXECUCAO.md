@@ -1,0 +1,301 @@
+# 🛠️ Plano de execução: fase 1
+
+> [!NOTE]
+> Como sair do README para um protótipo que 5 a 10 alunos conseguem jogar.
+> A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md). Atualizado em 10/12/2026.
+
+## 📑 Sumário
+
+1. [Objetivo](#objetivo)
+2. [Escopo](#escopo)
+3. [Marcos](#marcos)
+4. [Metas dos evals](#metas-dos-evals)
+5. [Validação com alunos](#validação-com-alunos)
+6. [Riscos](#riscos)
+7. [Fazer quando possível](#fazer-quando-possível)
+
+---
+
+## Objetivo
+
+Uma partida completa do caso 01 ("O bar da esquina"), em texto, com voz de entrada, jogável por link de convite, para responder três perguntas:
+
+| Pergunta | Como medir |
+|---|---|
+| O aluno termina a partida? | % de partidas que chegam ao veredito |
+| Joga de novo sem ninguém pedir? | Quantos começam a 2ª partida em até 7 dias |
+| O professor usaria em aula? | Pergunta direta no fim do teste |
+
+---
+
+## Escopo
+
+**Fases jogáveis** (rito `juri-prototipo@1`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Abertura
+    Abertura --> Inquiricao
+    Inquiricao --> Acusacao
+    Acusacao --> Defesa
+    Defesa --> Quesitos
+    Quesitos --> Veredito
+    Veredito --> Feedback
+    Feedback --> [*]
+
+    Abertura: Abertura (roteirizada)
+    Inquiricao: Inquirição da testemunha (você)
+    Acusacao: Debate da acusação (IA)
+    Defesa: Debate da defesa (você)
+    Quesitos: Votação por quesitos
+    Feedback: Nota, replay e bastidores
+
+    note right of Acusacao
+        Pela ordem e protesto em ata
+        durante a fala do promotor
+    end note
+```
+
+| Entra na fase 1 | Fica para depois |
+|---|---|
+| Convite por código | Login próprio, portal da faculdade |
+| Escolha do caso e do nível: Fácil e Médio | Nível Difícil (depende do documento surpresa, art. 479) |
+| Autos em texto antes do plenário | Linha do tempo visual dos autos, conversa com o cliente |
+| Inquirição: o aluno faz até 6 perguntas à testemunha | Inquirição pelo promotor e pedido de indeferimento |
+| Acusação com a fala liberada no ritmo da fala | Aparte de 30 s |
+| Pela ordem contestando a linha da ata | — |
+| 1 armadilha: silêncio do réu usado contra ele (art. 478, II), com protesto em ata | Pronúncia como argumento de autoridade (art. 478, I), documento surpresa (art. 479) |
+| Defesa por voz (Web Speech API) ou texto | Voz da IA |
+| Quesitos com os 7 jurados num JSON + apuração no motor + bastidores | Recusa de jurados (art. 468) |
+| Nota pelos pontos do roteiro + avaliador no fim da partida | Avaliador em lote |
+| Camada de IA trocável (perfis, preços, `LlmCall`) | Segundo provedor de IA |
+| — | **Interrogatório do réu, réplica e tréplica** (ver [Fazer quando possível](#fazer-quando-possível)) |
+
+**Pontuação na fase 1:**
+
+| Acerto | Como é verificado |
+|---|---|
+| Pela ordem numa distorção plantada | A linha contestada tem alegação plantada e o juiz confirma a correção |
+| Protesto em ata na armadilha do art. 478, II | A linha contestada é a armadilha plantada |
+| Confronto da testemunha com os autos na inquirição | Avaliador no fim da partida (sem ponto ao vivo na fase 1) |
+| Clareza e tempo | Palavras por minuto e vícios, só quando a fala veio por voz |
+
+**Roteiro do caso 01 por nível:**
+
+| | 🟢 Fácil | 🟡 Médio |
+|---|---|---|
+| Distorções | 1 ("viu o réu", com destaque na ata) | 2 ("viu o réu" + "às 22h") |
+| Armadilha do art. 478, II | Com dica | Sem dica |
+| Autos | Poucos documentos, os importantes marcados | Todos, sem marca |
+| Ritmo da fala | 130 palavras/min | 150 palavras/min |
+| Promotor | Haiku 5.5 | Sonnet 5.5 |
+
+---
+
+## Marcos
+
+```mermaid
+flowchart LR
+    M0["M0<br/>Fundação"] --> M1["M1<br/>Contratos<br/>+ caso 01"]
+    M1 --> M2["M2<br/>Motor"]
+    M2 --> M3["M3<br/>Partida no<br/>terminal"]
+    M3 --> M4["M4<br/>IA real<br/>+ evals"]
+    M2 --> M5["M5<br/>API"]
+    M4 --> M6["M6<br/>Web"]
+    M5 --> M6
+    M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
+
+    classDef base fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef ia fill:#FAECE7,stroke:#993C1D,color:#4A1B0C
+    classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    class M0,M1,M2,M5 base
+    class M3,M4 ia
+    class M6,M7 entrega
+```
+
+| Marco | Dias de foco |
+|---|:---:|
+| M0 Fundação | 0,5 |
+| M1 Contratos + caso 01 | 1,5 |
+| M2 Motor | 2 |
+| M3 Partida no terminal | 1 |
+| M4 IA real + evals | 2 |
+| M5 API | 1,5 |
+| M6 Web | 3 |
+| M7 Deploy + piloto | 1 |
+| **Total** | **12,5** |
+
+> [!WARNING]
+> 12,5 dias de foco não cabem em 2 semanas com estágio no meio. Contando o calendário real, são 3 a 4 semanas. O teste com alunos também precisa fugir das férias da faculdade.
+
+### M0 · Fundação
+
+- [ ] Monorepo pnpm com `apps/web`, `apps/api`, `packages/contracts`, `packages/engine`
+- [ ] Node 24 (`.nvmrc` e `engines` no `package.json`)
+- [ ] `tsconfig` base compartilhado, Biome, Vitest
+- [ ] GitHub Actions: `biome check` → `tsc` → `vitest` → `validar-casos`
+- [ ] `.env.example` da API
+
+**Pronto quando:** o CI passa num repositório vazio.
+
+### M1 · Contratos + caso 01
+
+- [ ] Schemas Zod: `CasePack`, `Comando`, `EventoInterno`, `EventoPublico`, `FalaAgente`, `VotosDoJuri`, `MetricasFala`
+- [ ] `cases/01-bar-da-esquina/caso.json` completo: ficha, verdade (F1…Fn), autos com data de juntada, personagens, roteiro por nível, 7 perfis de jurado
+- [ ] `scripts/validar-casos.ts` com as checagens do README (toda distorção aponta para um fato e para um documento com a verdade, datas coerentes, cada nível com pelo menos uma distorção…)
+
+**Pronto quando:** `pnpm validar-casos` passa, e falha se eu apagar o documento que prova uma distorção.
+
+### M2 · Motor
+
+- [ ] `RITO_JURI` completo + `RITO_PROTOTIPO` com interrogatório, réplica e tréplica desligados
+- [ ] `decide`, `evolve`, `estadoInicial`
+- [ ] Prazos de fase e `EXPIRAR_TEMPO`
+- [ ] Pausa e retomada da fala
+- [ ] `apurarQuesitos` com semente (para no 4º voto, sigilo do resto)
+- [ ] Pontos do roteiro
+- [ ] `projetarPublico` + teste de vazamento
+
+**Pronto quando:** os testes com o artigo no nome passam e nenhuma projeção pública tem chave proibida.
+
+### M3 · Partida no terminal
+
+- [ ] `LlmPorta` + `LlmServico` + provedor `fake` com respostas gravadas
+- [ ] Orquestrador em memória: ritmo da fala, timers, troca do marcador `{{T1}}`
+- [ ] `scripts/jogar-no-terminal.ts`: escolhe o nível, mostra a ata, aceita perguntas, pela ordem e defesa digitadas
+
+**Pronto quando:** dá para jogar do início ao veredito no terminal, com IA falsa e sem banco.
+
+### M4 · IA real + evals
+
+- [ ] Provedor `anthropic` com saída estruturada, cache do bloco estável e stream em segmentos
+- [ ] `perfis.ts`, `precos.ts`, validação na subida
+- [ ] Montador de contexto por papel + teste de contexto isolado
+- [ ] Prompts `v1`: promotor, testemunha, juiz, jurados, avaliador
+- [ ] Bateria das 10 situações em `scripts/evals/`, aceitando `--perfil papel=provedor:modelo`
+
+**Pronto quando:** as [metas dos evals](#metas-dos-evals) batem. É aqui que se decide Haiku ou Sonnet para cada papel, com números.
+
+### M5 · API
+
+- [ ] Fastify + Prisma 7 (5 tabelas) + `prisma.config.ts`
+- [ ] Convites: código → token
+- [ ] `POST /sessoes`, `POST /sessoes/:id/comandos`, `GET /sessoes/:id/eventos` (SSE)
+- [ ] Fila por sessão, `comandoId` idempotente, recarga das sessões ativas na subida
+- [ ] Limites: chamadas por partida, partidas por dia, orçamento diário
+
+**Pronto quando:** uma partida completa roda por um cliente HTTP, e derrubar o SSE no meio não perde nenhuma linha da ata.
+
+### M6 · Web
+
+- [ ] Entrada pelo convite
+- [ ] Escolha do caso e do nível
+- [ ] Autos em texto
+- [ ] Plenário: ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, painel de autos
+- [ ] `CampoDeFala` com a porta `ReconhecimentoDeVoz` (segurar ESPAÇO, transcrição parcial, cair para texto sem suporte)
+- [ ] Veredito: quesitos abrindo voto a voto, nota separada do veredito, bastidores, replay em lista
+
+**Pronto quando:** uma partida completa no Chrome, por voz, sem erro no console.
+
+### M7 · Deploy + piloto
+
+- [ ] Vercel (web), Render (API, instância paga na semana do teste), Supabase (Postgres)
+- [ ] Limite de gasto ligado no Console da Anthropic + `ORCAMENTO_DIARIO_USD`
+- [ ] Gerar os convites
+- [ ] 3 partidas próprias + 1 partida com alguém de Direito antes de chamar a turma
+
+**Pronto quando:** o link de convite funciona num computador que não é o seu.
+
+---
+
+## Metas dos evals
+
+Rodadas com a bateria das 10 situações do caso 01, antes de fechar o modelo de cada papel e a cada mudança de prompt.
+
+| Métrica | Meta |
+|---|:---:|
+| JSON válido | 100% |
+| Marcador `{{T1}}` exatamente uma vez na fala do promotor | ≥ 95% |
+| Testemunha sem revelar o que não deveria saber | 10 de 10 |
+| Testemunha sustenta a versão até ser confrontada (Médio) | ≥ 8 de 10 |
+| Juiz acerta se a correção do aluno está certa (5 certas, 5 erradas) | ≥ 9 de 10 |
+| Jurados unânimes (7 a 0) | ≤ 80% |
+| Tempo até o 1º segmento do promotor | < 3 s |
+| Custo médio por partida | ≤ US$ 0,20 |
+| Português jurídico (nota manual de 1 a 5) | ≥ 4 |
+
+---
+
+## Validação com alunos
+
+**Quem:** 5 a 10 alunos de Direito + 1 professor de prática penal.
+
+**Consultas das métricas:**
+
+```sql
+-- % de partidas que chegam ao veredito
+SELECT round(100.0 * count(*) FILTER (WHERE veredito IS NOT NULL) / count(*), 1) AS pct_veredito
+FROM "Session";
+
+-- testadores que começaram a 2ª partida em até 7 dias da 1ª
+WITH ordem AS (
+  SELECT "testerId", "criadaEm",
+         row_number() OVER (PARTITION BY "testerId" ORDER BY "criadaEm") AS n
+  FROM "Session"
+)
+SELECT count(*) AS voltaram_em_7_dias
+FROM ordem a
+JOIN ordem b ON b."testerId" = a."testerId" AND a.n = 1 AND b.n = 2
+WHERE b."criadaEm" <= a."criadaEm" + interval '7 days';
+
+-- custo médio de IA por partida
+SELECT round(avg(total), 4) AS custo_medio_usd
+FROM (
+  SELECT "sessionId", sum("custoUsd") AS total
+  FROM "LlmCall"
+  WHERE "sessionId" IS NOT NULL
+  GROUP BY "sessionId"
+) t;
+```
+
+**Custo esperado do teste:** 10 alunos × 3 partidas × US$ 0,15 ≈ US$ 4,50.
+
+---
+
+## Riscos
+
+| Risco | Mitigação |
+|---|---|
+| Testemunha no Haiku não sustenta a mentira | Evals no M4. Se não bater a meta, sobe o perfil para Sonnet (uma linha) |
+| Os 7 jurados numa chamada sempre votam igual | Perfis com vieses explícitos no caso. Se a unanimidade passar de 80%, jurados em chamadas separadas |
+| O promotor "corrige" a distorção | Marcador `{{T1}}` trocado pelo orquestrador + meta de 95% nos evals |
+| Aluno joga bem e é condenado | Nota e veredito separados na tela |
+| Voz só funciona em Chrome e Edge | Cai para texto. O convite pede o Chrome |
+| Primeiro acesso lento na API | Instância paga do Render na semana do teste |
+| Alunos de férias no fim do ano | Marcar o teste para a volta às aulas, ou recrutar quem está em estágio ou estudando para a OAB |
+| Gasto fora de controle | Limite no Console + orçamento diário no servidor + limite de partidas por dia |
+| Escopo crescendo no meio do caminho | Tudo o que não está na tabela de escopo vai para a lista abaixo |
+
+---
+
+## Fazer quando possível
+
+Cortado da fase 1 de propósito, na ordem em que deve voltar. Os três primeiros já existem no motor e nos testes: voltar é religar a fase numa nova versão do rito (`juri-prototipo@2`) e preencher o que falta.
+
+| # | Item | O que falta | Onde mexe |
+|:-:|---|---|---|
+| 1 | **Interrogatório do réu** | Agente do réu com a versão dele e a conversa reservada com o advogado. Bloco do réu no caso | Religar `INTERROGATORIO` no rito, perfil `reu` em `perfis.ts`, prompt `reu.v1.md`, caso 01 |
+| 2 | **Réplica (IA)** | Regra de quando o promotor pede réplica, por nível. Armadilhas também na réplica | Religar `REPLICA`. Itens do roteiro com `fase: 'REPLICA'` |
+| 3 | **Tréplica (aluno)** | Nada além de religar: o rito já diz que ela só existe se houve réplica | Religar `TREPLICA`. Tela de defesa reaproveitada |
+| 4 | Aparte de 30 s | Contador e decisão do juiz. A pausa da fala já existe | Engine + plenário |
+| 5 | Inquirição pelo promotor + pedido de indeferimento de pergunta indutiva | Classificador de pergunta indutiva | Perfil novo + engine + tela |
+| 6 | Documento surpresa (art. 479) + nível Difícil | Foto juntada na véspera, janela para protestar antes de os jurados verem, documentos irrelevantes nos autos, 3 distorções sutis | Caso 01 + orquestrador |
+| 7 | Pronúncia como argumento de autoridade (art. 478, I) | Item novo no roteiro | Caso 01 |
+| 8 | Ponto ao vivo por confrontar a testemunha com os autos | Regra verificável no roteiro | Engine + caso |
+| 9 | Recusa imotivada de jurados (art. 468) | Tela de sorteio. Os perfis já estão no JSON | Engine + web |
+| 10 | Verificador de distorções fora do roteiro | Modelo pequeno, só dá bônus | Perfil `verificador` |
+| 11 | Voz da IA | Adaptador da porta `SinteseDeVoz` | Web |
+| 12 | Avaliador em lote | Batch API, quando o volume justificar | `avaliacao/` |
+| 13 | Escala | Redis ou BullMQ para timers e pub/sub, quando houver uma 2ª instância | API |
+
+Fases 2 e 3 do produto (plenário 2D, tutorial, admin de casos, área do professor, portal) seguem o [roadmap do README](../README.md#-roadmap) e só começam se o teste da fase 1 passar.

@@ -82,6 +82,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       maxTokens: cfg.maxTokens,
       sistemaEstavel: p.sistemaEstavel,
       mensagens: p.mensagens,
+      cache: provedor.capacidades.cacheExplicito,
       timeoutMs: cfg.timeoutMs,
     };
     const variavel: string[] = p.sistemaVariavel ? [p.sistemaVariavel] : [];

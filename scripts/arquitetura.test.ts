@@ -21,16 +21,19 @@ type Arquivo = { rel: string; texto: string; imports: string[]; teste: boolean }
 const IMPORT =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g;
 
-const arquivos: Arquivo[] = PASTAS.flatMap((p) => arquivosTs(join(RAIZ, p))).map((caminho) => {
-  const texto = readFileSync(caminho, 'utf8');
-  const imports = [...texto.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
-  return {
-    rel: relative(RAIZ, caminho).replaceAll('\\', '/'),
-    texto,
-    imports,
-    teste: caminho.endsWith('.test.ts'),
-  };
-});
+// Este arquivo fica de fora: ele cita imports proibidos de propósito, no autoteste.
+const arquivos: Arquivo[] = PASTAS.flatMap((p) => arquivosTs(join(RAIZ, p)))
+  .filter((caminho) => !caminho.endsWith('arquitetura.test.ts'))
+  .map((caminho) => {
+    const texto = readFileSync(caminho, 'utf8');
+    const imports = [...texto.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+    return {
+      rel: relative(RAIZ, caminho).replaceAll('\\', '/'),
+      texto,
+      imports,
+      teste: caminho.endsWith('.test.ts'),
+    };
+  });
 
 /** Resolve um import relativo para o caminho a partir da raiz. Pacotes ficam como estão. */
 function alvo(a: Arquivo, imp: string): string {
@@ -98,6 +101,34 @@ describe('arquitetura: quem pode importar quem (ARQUITETURA.md, seção 3)', () 
           (t.startsWith('apps/api/src/llm/') && t !== 'apps/api/src/llm/porta.ts') || SDKS_DE_IA.test(t),
       ),
     ).toEqual([]);
+  });
+
+  it('nenhum SDK de IA é importado fora de apps/api/src/llm/provedores/', () => {
+    expect(
+      violacoes(
+        (a) => !a.rel.startsWith('apps/api/src/llm/provedores/'),
+        (_a, t) => SDKS_DE_IA.test(t),
+      ),
+    ).toEqual([]);
+  });
+
+  it('o SDK da Anthropic só aparece em apps/api/src/llm/provedores/anthropic/', () => {
+    expect(
+      violacoes(
+        (a) => !a.rel.startsWith('apps/api/src/llm/provedores/anthropic/'),
+        (_a, t) => t.startsWith('@anthropic-ai/'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('a regra pega um import de SDK fora dos provedores (autoteste da varredura)', () => {
+    const falso: Arquivo = {
+      rel: 'apps/api/src/agentes/x.ts',
+      texto: "import Anthropic from '@anthropic-ai/sdk';",
+      imports: ['@anthropic-ai/sdk'],
+      teste: false,
+    };
+    expect(falso.imports.filter((i) => SDKS_DE_IA.test(alvo(falso, i)))).toEqual(['@anthropic-ai/sdk']);
   });
 
   it('provedores não importam agentes nem sessões', () => {

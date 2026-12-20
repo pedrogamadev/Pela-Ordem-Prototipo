@@ -149,4 +149,21 @@ export const avaliador: Gravacao = (req) => {
   });
 };
 
-export const GRAVACOES: Record<string, Gravacao> = { testemunha, promotor, juiz, jurados, avaliador };
+/** Modelo da suíte de contrato: JSON se pedirem objeto, NDJSON se pedirem linhas. */
+export const contrato: Gravacao = (req) =>
+  /linha/i.test(ultimaMensagem(req))
+    ? [
+        '{"texto": "Primeira linha.", "emocao": "neutro"}',
+        '{"texto": "Segunda linha.", "emocao": "confiante"}',
+      ].join('\n')
+    : JSON.stringify({ resposta: 'ok' });
+
+export const GRAVACOES: Record<string, Gravacao> = {
+  testemunha,
+  promotor,
+  juiz,
+  jurados,
+  avaliador,
+  contrato,
+  lento: contrato,
+};

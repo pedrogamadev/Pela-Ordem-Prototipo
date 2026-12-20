@@ -18,6 +18,8 @@ export type RequisicaoNormalizada = {
   mensagens: { papel: 'usuario' | 'assistente'; texto: string }[];
   /** Gerado a partir do Zod pelo serviço. */
   jsonSchema?: Record<string, unknown>;
+  /** Marca o bloco estável para cache, quando o provedor tem cache explícito. */
+  cache: boolean;
   timeoutMs: number;
 };
 

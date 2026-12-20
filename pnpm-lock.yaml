@@ -11,6 +11,12 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.11
         version: 2.6.11
+      '@pela-ordem/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
+      '@pela-ordem/engine':
+        specifier: workspace:*
+        version: link:packages/engine
       '@types/node':
         specifier: ^24.10.0
         version: 24.19.5
@@ -23,6 +29,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   apps/api:
     dependencies:

@@ -1,0 +1,160 @@
+import { z } from 'zod';
+import { DataSchema, EmocaoSchema, FaseIdSchema, NivelSchema, TipoIntervencaoSchema } from './comum.ts';
+
+export const FatoSchema = z.object({
+  id: z.string().regex(/^F\d+$/),
+  descricao: z.string().min(1),
+});
+export type Fato = z.infer<typeof FatoSchema>;
+
+export const FatoCitadoSchema = z.object({
+  fatoId: z.string(),
+  fiel: z.boolean(),
+  /** Trecho do documento que fala do fato. É o que o juiz recebe como "o que consta nos autos". */
+  trecho: z.string().min(1),
+});
+
+export const DocumentoSchema = z.object({
+  id: z.string().regex(/^D\d+$/),
+  tipo: z.enum([
+    'BOLETIM',
+    'LAUDO',
+    'DEPOIMENTO_DELEGACIA',
+    'DENUNCIA',
+    'RESPOSTA_ACUSACAO',
+    'DEPOIMENTO_JUIZO',
+    'INTERROGATORIO',
+    'PRONUNCIA',
+    'FOTO',
+    'OUTRO',
+  ]),
+  titulo: z.string().min(1),
+  dataDocumento: DataSchema,
+  dataJuntada: DataSchema,
+  assinadoPor: z.string().min(1),
+  conteudo: z.string().min(1),
+  fatosCitados: z.array(FatoCitadoSchema),
+  /** false = documento de enchimento do nível Difícil. */
+  relevante: z.boolean(),
+  /** No Fácil, os importantes vêm marcados. */
+  importante: z.boolean(),
+  /** Em quais níveis o documento aparece nos autos. */
+  niveis: z.array(NivelSchema).min(1),
+});
+export type Documento = z.infer<typeof DocumentoSchema>;
+
+export const ProvaSchema = z.object({
+  id: z.string().regex(/^P\d+$/),
+  descricao: z.string().min(1),
+  prova: z.string().min(1),
+  juntadaPor: z.enum(['ACUSACAO', 'DEFESA', 'JUIZO']),
+  documentoId: z.string(),
+});
+
+const PorNivelSchema = z.object({ FACIL: z.string(), MEDIO: z.string(), DIFICIL: z.string() });
+
+export const TestemunhaSchema = z.object({
+  id: z.string().min(1),
+  nome: z.string().min(1),
+  perfil: z.string().min(1),
+  /** Documentos com os depoimentos anteriores dela. */
+  depoimentoIds: z.array(z.string()).min(1),
+  /** O que ela viu, na versão dela. */
+  sabe: z.array(z.object({ fatoId: z.string(), versao: z.string().min(1) })),
+  segredos: z.array(
+    z.object({
+      id: z.string().min(1),
+      fatoIds: z.array(z.string()),
+      descricao: z.string().min(1),
+      quandoCede: PorNivelSchema,
+    }),
+  ),
+  comportamento: PorNivelSchema,
+});
+export type Testemunha = z.infer<typeof TestemunhaSchema>;
+
+export const ItemRoteiroSchema = z.object({
+  id: z.string().min(1),
+  /** Marcador que o promotor escreve no lugar da frase: T1 vira {{T1}}. */
+  marcador: z.string().regex(/^T\d+$/),
+  tipo: z.enum(['DISTORCAO', 'SILENCIO_DO_REU', 'ARGUMENTO_DE_AUTORIDADE', 'DOCUMENTO_SURPRESA']),
+  fase: z.enum(['INQUIRICAO', 'ACUSACAO', 'REPLICA']),
+  niveis: z.array(NivelSchema).min(1),
+  /** Na distorção: fatos distorcidos. Na armadilha: fatos usados de forma proibida. */
+  fatoIds: z.array(z.string()),
+  falaRoteirizada: z.string().min(1),
+  emocao: EmocaoSchema,
+  instrumentoCorreto: TipoIntervencaoSchema,
+  reacaoEsperada: z.string().min(1),
+  baseLegal: z.string().optional(),
+  /** Mostrada no nível com dicas sempre visíveis. */
+  dica: z.string().optional(),
+  /** Só no documento surpresa (art. 479): o documento juntado em cima da hora. */
+  documentoId: z.string().optional(),
+});
+export type ItemRoteiro = z.infer<typeof ItemRoteiroSchema>;
+
+export const JuradoPerfilSchema = z.object({
+  id: z.enum(['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7']),
+  nome: z.string().min(1),
+  perfil: z.string().min(1),
+  vies: z.string().min(1),
+});
+export type JuradoPerfil = z.infer<typeof JuradoPerfilSchema>;
+
+export const CriterioRubricaSchema = z.object({
+  id: z.enum(['argumentacao', 'usoDasProvas', 'clarezaETempo', 'intervencoes']),
+  criterio: z.string().min(1),
+  max: z.number().int().positive(),
+  descricao: z.string().min(1),
+  somenteVoz: z.boolean(),
+});
+
+export const CasePackSchema = z.object({
+  ficha: z.object({
+    id: z.string().min(1),
+    titulo: z.string().min(1),
+    crime: z.string().min(1),
+    resumo: z.string().min(1),
+    ensina: z.array(z.string()).min(1),
+    versao: z.number().int().positive(),
+    status: z.enum(['RASCUNHO', 'REVISAO_JURIDICA', 'PUBLICADO']),
+    duracaoMin: z.number().int().positive(),
+    niveis: z.array(NivelSchema).min(1),
+    processo: z.string().min(1),
+    comarca: z.string().min(1),
+    dataSessao: DataSchema,
+    reu: z.string().min(1),
+    vitima: z.string().min(1),
+  }),
+  verdade: z.object({
+    linhaDoTempo: z.array(z.object({ hora: z.string(), descricao: z.string() })).min(1),
+    fatos: z.array(FatoSchema).min(1),
+  }),
+  autos: z.array(DocumentoSchema).min(1),
+  provas: z.array(ProvaSchema),
+  personagens: z.object({
+    juiz: z.object({ nome: z.string(), estilo: PorNivelSchema }),
+    promotor: z.object({
+      nome: z.string(),
+      estilo: PorNivelSchema,
+      estrategia: z.array(z.string()).min(1),
+    }),
+    reu: z.object({ nome: z.string(), perfil: z.string() }),
+    testemunhas: z.array(TestemunhaSchema).min(1),
+  }),
+  conversaComCliente: z.array(z.string()),
+  abertura: z.array(z.string()).min(1),
+  roteiro: z.array(ItemRoteiroSchema),
+  teses: z.object({
+    defesa: z.array(z.string()),
+    acusacao: z.array(z.string()),
+    jurisprudencia: z.array(z.string()),
+  }),
+  jurados: z.array(JuradoPerfilSchema).length(7),
+  avaliacao: z.object({ rubrica: z.array(CriterioRubricaSchema).min(1) }),
+});
+export type CasePack = z.infer<typeof CasePackSchema>;
+
+/** Fases em que o roteiro pode plantar algo. */
+export const FasesDoRoteiro = FaseIdSchema.extract(['INQUIRICAO', 'ACUSACAO', 'REPLICA']);

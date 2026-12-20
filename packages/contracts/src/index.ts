@@ -1,1 +1,9 @@
-export {};
+export * from './avaliacao.ts';
+export * from './caso.ts';
+export * from './checagens-do-caso.ts';
+export * from './comandos.ts';
+export * from './comum.ts';
+export * from './eventos.ts';
+export * from './fala.ts';
+export * from './juiz.ts';
+export * from './juri.ts';

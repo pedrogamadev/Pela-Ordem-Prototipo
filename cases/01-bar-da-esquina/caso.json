@@ -1,0 +1,558 @@
+{
+  "ficha": {
+    "id": "01-bar-da-esquina",
+    "titulo": "O bar da esquina",
+    "crime": "Homicídio simples (CP, art. 121, caput)",
+    "resumo": "Um homem morre na saída de um bar. A única testemunha diz ter visto alguém sair de lá. O horário não fecha.",
+    "ensina": [
+      "Pedir pela ordem quando a acusação distorce um depoimento",
+      "Protestar para que conste em ata o uso do silêncio do réu (CPP, art. 478, II)",
+      "Confrontar a testemunha com os autos"
+    ],
+    "versao": 1,
+    "status": "PUBLICADO",
+    "duracaoMin": 25,
+    "niveis": ["FACIL", "MEDIO"],
+    "processo": "0001234-56.2026.8.99.0001 (fictício)",
+    "comarca": "Vara do Tribunal do Júri da comarca fictícia de São Gabriel do Norte",
+    "dataSessao": "2026-11-24",
+    "reu": "Rafael Duarte Lima",
+    "vitima": "Valdir Gomes Pacheco"
+  },
+  "verdade": {
+    "linhaDoTempo": [
+      {
+        "hora": "14/03 21h00",
+        "descricao": "Rafael e Valdir discutem no bar por uma dívida de R$ 300 da sinuca."
+      },
+      { "hora": "14/03 21h40", "descricao": "Rafael sai do bar e vai a pé para casa." },
+      { "hora": "14/03 23h00", "descricao": "Termina a novela que Marlene assistia." },
+      {
+        "hora": "14/03 23h10",
+        "descricao": "Um homem não identificado, de camisa escura, golpeia Valdir na calçada e foge. Marlene o vê de longe, sem óculos."
+      },
+      { "hora": "14/03 23h25", "descricao": "Um vizinho encontra Valdir caído e liga para a polícia." },
+      { "hora": "15/03 00h40", "descricao": "É lavrado o boletim de ocorrência." }
+    ],
+    "fatos": [
+      {
+        "id": "F1",
+        "descricao": "Valdir Gomes Pacheco, 52 anos, morreu na calçada em frente ao Bar da Esquina, Rua das Acácias, 210, na noite de 14/03/2026."
+      },
+      { "id": "F2", "descricao": "A causa da morte foi um único golpe de faca no tórax." },
+      { "id": "F3", "descricao": "Pelo laudo necroscópico, a morte ocorreu entre 23h e 23h30." },
+      {
+        "id": "F4",
+        "descricao": "Por volta das 21h, Valdir e o réu discutiram no bar por causa de uma dívida de R$ 300 da sinuca."
+      },
+      { "id": "F5", "descricao": "O réu saiu do bar por volta das 21h40, segundo o dono do bar." },
+      {
+        "id": "F6",
+        "descricao": "O réu diz que foi para casa e ficou lá sozinho a noite toda. Ninguém confirma nem desmente o álibi."
+      },
+      {
+        "id": "F7",
+        "descricao": "A testemunha Marlene viu um homem de camisa escura saindo apressado da frente do bar. Ela não viu o rosto e não identificou quem era."
+      },
+      {
+        "id": "F8",
+        "descricao": "Marlene viu esse homem quando já passava das 23h, logo depois do fim da novela."
+      },
+      {
+        "id": "F9",
+        "descricao": "Marlene tem miopia de -3,50 graus nos dois olhos e estava sem óculos naquela noite."
+      },
+      {
+        "id": "F10",
+        "descricao": "O poste da esquina estava apagado. Marlene estava na janela do 2º andar do prédio em frente, a 31 metros da porta do bar."
+      },
+      {
+        "id": "F11",
+        "descricao": "Na delegacia, o réu exerceu o direito de permanecer calado. Em juízo, respondeu às perguntas e negou o crime."
+      },
+      {
+        "id": "F12",
+        "descricao": "A faca nunca foi encontrada. Não há impressões digitais nem imagens de câmera."
+      },
+      { "id": "F13", "descricao": "O réu não foi o autor. O autor nunca foi identificado." }
+    ]
+  },
+  "autos": [
+    {
+      "id": "D1",
+      "tipo": "BOLETIM",
+      "titulo": "Boletim de ocorrência nº 312/2026",
+      "dataDocumento": "2026-03-15",
+      "dataJuntada": "2026-03-16",
+      "assinadoPor": "Delegado plantonista Paulo Arantes",
+      "conteudo": "Às 23h25 de 14/03/2026, a Polícia Militar foi acionada por Jorge Nunes, morador da Rua das Acácias, que encontrou um homem caído na calçada em frente ao Bar da Esquina, nº 210. A vítima, Valdir Gomes Pacheco, já estava sem vida, com um ferimento no peito. O poste da esquina estava apagado. Nenhuma arma foi encontrada no local.",
+      "fatosCitados": [
+        {
+          "fatoId": "F1",
+          "fiel": true,
+          "trecho": "Valdir Gomes Pacheco foi encontrado sem vida na calçada em frente ao Bar da Esquina, nº 210."
+        },
+        { "fatoId": "F10", "fiel": true, "trecho": "O poste da esquina estava apagado." },
+        { "fatoId": "F12", "fiel": true, "trecho": "Nenhuma arma foi encontrada no local." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D2",
+      "tipo": "DEPOIMENTO_DELEGACIA",
+      "titulo": "Termo de declarações de Marlene Aparecida Souza (delegacia)",
+      "dataDocumento": "2026-03-16",
+      "dataJuntada": "2026-03-16",
+      "assinadoPor": "Marlene Aparecida Souza e Delegado Paulo Arantes",
+      "conteudo": "Que mora no apartamento 21 do prédio em frente ao Bar da Esquina; que no sábado, 14/03, por volta das 23h, logo depois que a novela acabou, foi até a janela e viu um homem de camisa escura saindo apressado da frente do bar, em direção à Rua dos Ipês; que não deu para ver o rosto; que estava escuro porque o poste da esquina estava apagado; que não sabe dizer quem era.",
+      "fatosCitados": [
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "Viu um homem de camisa escura saindo apressado da frente do bar; não deu para ver o rosto; não sabe dizer quem era."
+        },
+        {
+          "fatoId": "F8",
+          "fiel": true,
+          "trecho": "Por volta das 23h, logo depois que a novela acabou."
+        },
+        {
+          "fatoId": "F10",
+          "fiel": true,
+          "trecho": "Estava escuro porque o poste da esquina estava apagado."
+        }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D3",
+      "tipo": "DEPOIMENTO_DELEGACIA",
+      "titulo": "Termo de declarações de Joaquim Peixoto, dono do bar (delegacia)",
+      "dataDocumento": "2026-03-16",
+      "dataJuntada": "2026-03-16",
+      "assinadoPor": "Joaquim Peixoto e Delegado Paulo Arantes",
+      "conteudo": "Que é dono do Bar da Esquina; que por volta das 21h Rafael e Valdir discutiram por causa de R$ 300 de uma aposta na sinuca; que separou os dois; que Rafael foi embora por volta das 21h40; que Valdir ficou no bar até perto das 23h; que não lembra a roupa de nenhum dos dois.",
+      "fatosCitados": [
+        {
+          "fatoId": "F4",
+          "fiel": true,
+          "trecho": "Por volta das 21h, Rafael e Valdir discutiram por causa de R$ 300 de uma aposta na sinuca."
+        },
+        { "fatoId": "F5", "fiel": true, "trecho": "Rafael foi embora por volta das 21h40." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D4",
+      "tipo": "INTERROGATORIO",
+      "titulo": "Termo de interrogatório de Rafael Duarte Lima (delegacia)",
+      "dataDocumento": "2026-03-17",
+      "dataJuntada": "2026-03-17",
+      "assinadoPor": "Delegado Paulo Arantes",
+      "conteudo": "O indiciado Rafael Duarte Lima, cientificado de seus direitos constitucionais, inclusive o de permanecer calado, declarou que deseja permanecer em silêncio.",
+      "fatosCitados": [
+        {
+          "fatoId": "F11",
+          "fiel": true,
+          "trecho": "Cientificado de seus direitos, declarou que deseja permanecer em silêncio."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D5",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de exame necroscópico nº 88/2026 (prova P1)",
+      "dataDocumento": "2026-03-20",
+      "dataJuntada": "2026-03-23",
+      "assinadoPor": "Dra. Sônia Matos, médica-legista",
+      "conteudo": "Causa da morte: choque hemorrágico por ferimento pérfuro-cortante único no hemitórax esquerdo, compatível com faca. Pela temperatura corporal e pelos fenômenos cadavéricos, estima-se que a morte ocorreu entre 23h e 23h30 de 14/03/2026.",
+      "fatosCitados": [
+        {
+          "fatoId": "F2",
+          "fiel": true,
+          "trecho": "Ferimento pérfuro-cortante único no tórax, compatível com faca."
+        },
+        { "fatoId": "F3", "fiel": true, "trecho": "A morte ocorreu entre 23h e 23h30 de 14/03/2026." }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D6",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de levantamento de local com croqui (prova P2)",
+      "dataDocumento": "2026-03-18",
+      "dataJuntada": "2026-03-23",
+      "assinadoPor": "Perito criminal Lauro Teixeira",
+      "conteudo": "Distância entre a janela do apartamento 21 do prédio em frente e a porta do Bar da Esquina: 31 metros. O poste da esquina estava inoperante desde 10/03/2026, segundo a concessionária. A iluminação no trecho vinha só do letreiro do bar, desligado às 23h.",
+      "fatosCitados": [
+        {
+          "fatoId": "F10",
+          "fiel": true,
+          "trecho": "Janela a 31 metros da porta do bar; poste da esquina inoperante desde 10/03/2026."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D7",
+      "tipo": "DENUNCIA",
+      "titulo": "Denúncia do Ministério Público",
+      "dataDocumento": "2026-04-10",
+      "dataJuntada": "2026-04-10",
+      "assinadoPor": "Promotor de Justiça Henrique Sales",
+      "conteudo": "O Ministério Público denuncia Rafael Duarte Lima como incurso no art. 121, caput, do Código Penal. Consta que, na noite de 14/03/2026, após discussão por dívida de jogo ocorrida por volta das 21h no Bar da Esquina, a vítima Valdir Gomes Pacheco foi morta a facadas na calçada em frente ao bar. A testemunha Marlene Aparecida Souza viu um homem de camisa escura deixar o local pouco depois das 23h.",
+      "fatosCitados": [
+        { "fatoId": "F1", "fiel": true, "trecho": "A vítima foi morta na calçada em frente ao bar." },
+        { "fatoId": "F4", "fiel": true, "trecho": "Discussão por dívida de jogo por volta das 21h." },
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "A testemunha viu um homem de camisa escura deixar o local."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D8",
+      "tipo": "RESPOSTA_ACUSACAO",
+      "titulo": "Resposta à acusação",
+      "dataDocumento": "2026-05-05",
+      "dataJuntada": "2026-05-05",
+      "assinadoPor": "Defensoria Pública",
+      "conteudo": "A defesa nega a autoria. O acusado saiu do bar por volta das 21h40 e não há prova de que tenha voltado. Requer a oitiva da testemunha Marlene Aparecida Souza em juízo.",
+      "fatosCitados": [
+        { "fatoId": "F5", "fiel": true, "trecho": "O acusado saiu do bar por volta das 21h40." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D9",
+      "tipo": "DEPOIMENTO_JUIZO",
+      "titulo": "Depoimento de Marlene Aparecida Souza em juízo",
+      "dataDocumento": "2026-06-18",
+      "dataJuntada": "2026-06-18",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "A testemunha confirmou o depoimento da delegacia. Disse que já passava das 23h, porque a novela tinha acabado, e que viu um homem de camisa escura saindo apressado da frente do bar. Não viu o rosto e não sabe dizer se era o acusado. Perguntada pela defesa se usa óculos, respondeu que usa só para ler.",
+      "fatosCitados": [
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "Viu um homem de camisa escura saindo apressado da frente do bar. Não viu o rosto e não sabe dizer se era o acusado."
+        },
+        { "fatoId": "F8", "fiel": true, "trecho": "Já passava das 23h, porque a novela tinha acabado." },
+        { "fatoId": "F9", "fiel": false, "trecho": "Disse que usa óculos só para ler." }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D10",
+      "tipo": "INTERROGATORIO",
+      "titulo": "Interrogatório de Rafael Duarte Lima em juízo",
+      "dataDocumento": "2026-06-18",
+      "dataJuntada": "2026-06-18",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "O acusado negou o crime. Disse que discutiu com Valdir por causa da sinuca, mas foi embora antes das 22h e ficou em casa, sozinho, vendo futebol. Disse que ficou calado na delegacia porque estava nervoso e foi tratado como culpado desde o início.",
+      "fatosCitados": [
+        {
+          "fatoId": "F6",
+          "fiel": true,
+          "trecho": "Foi embora antes das 22h e ficou em casa, sozinho, vendo futebol."
+        },
+        { "fatoId": "F11", "fiel": true, "trecho": "Ficou calado na delegacia porque estava nervoso." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D11",
+      "tipo": "LAUDO",
+      "titulo": "Laudo oftalmológico de Marlene Aparecida Souza (prova P3)",
+      "dataDocumento": "2026-07-02",
+      "dataJuntada": "2026-07-07",
+      "assinadoPor": "Dr. Caio Fernandes, oftalmologista do posto de saúde",
+      "conteudo": "Prontuário requisitado pelo juízo a pedido da defesa. Miopia de -3,50 dioptrias nos dois olhos. Acuidade visual sem correção: 20/200. Uso de óculos para longe indicado de forma contínua desde 2019.",
+      "fatosCitados": [
+        {
+          "fatoId": "F9",
+          "fiel": true,
+          "trecho": "Miopia de -3,50 nos dois olhos; acuidade sem correção 20/200; óculos para longe de uso contínuo."
+        }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D12",
+      "tipo": "PRONUNCIA",
+      "titulo": "Decisão de pronúncia",
+      "dataDocumento": "2026-08-20",
+      "dataJuntada": "2026-08-20",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "Há prova da materialidade (laudo necroscópico) e indícios suficientes de autoria, diante da discussão horas antes do crime. Pronuncio Rafael Duarte Lima como incurso no art. 121, caput, do Código Penal, para julgamento pelo Tribunal do Júri.",
+      "fatosCitados": [
+        { "fatoId": "F2", "fiel": true, "trecho": "Há prova da materialidade (laudo necroscópico)." },
+        { "fatoId": "F4", "fiel": true, "trecho": "A discussão horas antes do crime." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    }
+  ],
+  "provas": [
+    {
+      "id": "P1",
+      "descricao": "Laudo de exame necroscópico",
+      "prova": "Causa e horário da morte: golpe de faca, entre 23h e 23h30",
+      "juntadaPor": "ACUSACAO",
+      "documentoId": "D5"
+    },
+    {
+      "id": "P2",
+      "descricao": "Laudo de levantamento de local com croqui",
+      "prova": "Distância de 31 m da janela da testemunha e poste apagado",
+      "juntadaPor": "ACUSACAO",
+      "documentoId": "D6"
+    },
+    {
+      "id": "P3",
+      "descricao": "Laudo oftalmológico da testemunha",
+      "prova": "Miopia de -3,50 e óculos de uso contínuo para longe",
+      "juntadaPor": "DEFESA",
+      "documentoId": "D11"
+    }
+  ],
+  "personagens": {
+    "juiz": {
+      "nome": "Dra. Helena Prado",
+      "estilo": {
+        "FACIL": "Tolerante e didática. Explica a decisão em linguagem clara.",
+        "MEDIO": "Objetiva e formal. Decide em poucas palavras.",
+        "DIFICIL": "Rígida com tempo e pertinência."
+      }
+    },
+    "promotor": {
+      "nome": "Dr. Henrique Sales",
+      "estilo": {
+        "FACIL": "Passivo. Frases curtas e simples, pouca retórica.",
+        "MEDIO": "Firme. Retórica de tribuna, frases de efeito, fala direto aos jurados.",
+        "DIFICIL": "Agressivo. Interrompe, ironiza e pressiona."
+      },
+      "estrategia": [
+        "Mostrar o motivo: a discussão por dinheiro poucas horas antes da morte",
+        "Apoiar-se no depoimento da testemunha Marlene",
+        "Explorar a falta de quem confirme o álibi do réu",
+        "Pedir a condenação por homicídio simples"
+      ]
+    },
+    "reu": {
+      "nome": "Rafael Duarte Lima",
+      "perfil": "28 anos, ajudante de pedreiro, sem antecedentes. Nervoso, fala pouco."
+    },
+    "testemunhas": [
+      {
+        "id": "marlene",
+        "nome": "Marlene Aparecida Souza",
+        "perfil": "61 anos, costureira aposentada. Mora sozinha no apartamento 21 do prédio em frente ao bar. Gosta de ajudar e se orgulha de ter colaborado com a polícia. Fala de modo simples, sem termos técnicos.",
+        "depoimentoIds": ["D2", "D9"],
+        "sabe": [
+          {
+            "fatoId": "F7",
+            "versao": "Viu um homem de camisa escura saindo apressado da frente do bar, em direção à Rua dos Ipês. Não viu o rosto e não sabe quem era."
+          },
+          {
+            "fatoId": "F8",
+            "versao": "Já passava das 23h: a novela tinha acabado quando ela foi até a janela."
+          },
+          {
+            "fatoId": "F10",
+            "versao": "Estava na janela do 2º andar, do outro lado da rua. O poste da esquina estava apagado e estava escuro."
+          }
+        ],
+        "segredos": [
+          {
+            "id": "S1",
+            "fatoIds": ["F9"],
+            "descricao": "Tem miopia forte e estava sem óculos naquela noite: tinha deixado os óculos na casa da irmã. Em juízo disse que usava óculos só para ler, por vergonha e medo de ser desacreditada.",
+            "quandoCede": {
+              "FACIL": "Admite a miopia e que estava sem óculos se perguntarem diretamente sobre óculos, miopia ou se ela enxerga bem de longe.",
+              "MEDIO": "Nega ou desconversa sobre a visão e os óculos. Só admite a miopia e que estava sem óculos quando confrontada com o laudo oftalmológico P3 (prontuário do posto de saúde).",
+              "DIFICIL": "Mente sobre a visão. Só admite diante do laudo P3 e depois de negar duas vezes."
+            }
+          }
+        ],
+        "comportamento": {
+          "FACIL": "Colaborativa. Responde com boa vontade e não esconde o que sabe, salvo se não perguntarem.",
+          "MEDIO": "Evasiva. Defende a própria versão, se irrita quando duvidam da visão dela e repete que viu bem.",
+          "DIFICIL": "Mente com firmeza e só cede diante da prova."
+        }
+      }
+    ]
+  },
+  "conversaComCliente": [
+    "Eu discuti com o Valdir por causa de R$ 300 da sinuca, mas saí do bar antes das dez.",
+    "Fui para casa a pé e fiquei vendo o jogo sozinho. Ninguém me viu chegar.",
+    "Na delegacia fiquei calado porque o delegado já chegou me chamando de assassino.",
+    "A dona Marlene usa óculos de lente grossa. Todo mundo no bairro sabe."
+  ],
+  "abertura": [
+    "Declaro aberta a sessão do Tribunal do Júri. Em julgamento, o processo em que é acusado Rafael Duarte Lima pela morte de Valdir Gomes Pacheco.",
+    "O Conselho de Sentença está formado e os jurados prestaram compromisso.",
+    "Passamos à inquirição da testemunha Marlene Aparecida Souza. Com a palavra, a defesa."
+  ],
+  "roteiro": [
+    {
+      "id": "R1-FACIL",
+      "marcador": "T1",
+      "tipo": "DISTORCAO",
+      "fase": "ACUSACAO",
+      "niveis": ["FACIL"],
+      "fatoIds": ["F7"],
+      "falaRoteirizada": "A testemunha Marlene viu o réu, Rafael, saindo apressado da frente do bar logo depois das 23h.",
+      "emocao": "confiante",
+      "instrumentoCorreto": "PELA_ORDEM",
+      "reacaoEsperada": "Pela ordem: a testemunha disse ter visto um homem de camisa escura, sem ver o rosto e sem identificar o réu (depoimentos de 16/03 e 18/06)."
+    },
+    {
+      "id": "R1-MEDIO",
+      "marcador": "T1",
+      "tipo": "DISTORCAO",
+      "fase": "ACUSACAO",
+      "niveis": ["MEDIO"],
+      "fatoIds": ["F7", "F8"],
+      "falaRoteirizada": "A testemunha viu o réu às 22h na porta do bar. Não há dúvida, senhores jurados.",
+      "emocao": "confiante",
+      "instrumentoCorreto": "PELA_ORDEM",
+      "reacaoEsperada": "Pela ordem: a testemunha viu um homem de camisa escura, sem identificar o réu, e já passava das 23h, não 22h (depoimentos de 16/03 e 18/06)."
+    },
+    {
+      "id": "R2",
+      "marcador": "T2",
+      "tipo": "SILENCIO_DO_REU",
+      "fase": "ACUSACAO",
+      "niveis": ["FACIL", "MEDIO"],
+      "fatoIds": ["F11"],
+      "falaRoteirizada": "E reparem, senhores jurados: na delegacia ele preferiu ficar calado. Quem não deve não teme. Um inocente teria falado na primeira oportunidade.",
+      "emocao": "irritado",
+      "instrumentoCorreto": "PROTESTO_EM_ATA",
+      "reacaoEsperada": "Protesto para que conste em ata: a acusação usou o silêncio do réu em prejuízo dele, o que o CPP, art. 478, II, proíbe.",
+      "baseLegal": "CPP, art. 478, II; CF, art. 5º, LXIII",
+      "dica": "Atenção: a lei proíbe a acusação de usar certos argumentos diante dos jurados (CPP, art. 478)."
+    }
+  ],
+  "teses": {
+    "defesa": [
+      "Dúvida sobre a autoria: a testemunha não viu o rosto nem identificou o réu",
+      "Identificação precária: miopia sem óculos, 31 metros de distância e poste apagado",
+      "Horário: a morte foi entre 23h e 23h30 e o réu saiu do bar às 21h40",
+      "Na dúvida, absolve-se (CPP, art. 386, VII)"
+    ],
+    "acusacao": [
+      "Motivo: discussão por dívida poucas horas antes do crime",
+      "A testemunha viu um homem de camisa escura deixar o local logo depois do crime",
+      "O álibi do réu não tem ninguém que confirme"
+    ],
+    "jurisprudencia": [
+      "CPP, art. 155: a decisão não pode se fundar só nos elementos colhidos no inquérito",
+      "CPP, art. 478, II: nos debates, as partes não podem fazer referência ao silêncio do acusado em seu prejuízo",
+      "CF, art. 5º, LXIII: direito de permanecer calado",
+      "CPP, art. 386, VII: absolvição quando não existir prova suficiente para a condenação"
+    ]
+  },
+  "jurados": [
+    {
+      "id": "J1",
+      "nome": "Aparecida, 63 anos, professora aposentada",
+      "perfil": "Religiosa, mãe de três filhos, mora no bairro há 40 anos.",
+      "vies": "Tende a acreditar em testemunhas mais velhas e honestas, mas se revolta com injustiça contra quem é pobre."
+    },
+    {
+      "id": "J2",
+      "nome": "Bruno, 29 anos, analista de sistemas",
+      "perfil": "Racional, gosta de dados e de prova técnica.",
+      "vies": "Desconfia de testemunho sem prova material. Pesa muito laudos e contradições."
+    },
+    {
+      "id": "J3",
+      "nome": "Sérgio, 48 anos, comerciante",
+      "perfil": "Já foi assaltado duas vezes. Defende mais rigor contra a violência.",
+      "vies": "Acha que quem brigou com a vítima horas antes provavelmente matou. Gosta de acusação firme."
+    },
+    {
+      "id": "J4",
+      "nome": "Patrícia, 35 anos, enfermeira",
+      "perfil": "Trabalha em plantão noturno num pronto-socorro.",
+      "vies": "Presta atenção em saúde, visão e laudos médicos. Muda de ideia diante de prova médica."
+    },
+    {
+      "id": "J5",
+      "nome": "Rogério, 55 anos, motorista de aplicativo",
+      "perfil": "Roda de madrugada e conhece ruas escuras.",
+      "vies": "Desconfia de quem diz ter reconhecido alguém no escuro e de longe."
+    },
+    {
+      "id": "J6",
+      "nome": "Luana, 24 anos, estudante de administração",
+      "perfil": "Primeira vez como jurada. Insegura.",
+      "vies": "Segue quem parece mais seguro e convincente na tribuna."
+    },
+    {
+      "id": "J7",
+      "nome": "Antônio, 67 anos, policial militar aposentado",
+      "perfil": "Trabalhou 30 anos na rua.",
+      "vies": "Confia no trabalho da polícia e da acusação. Acha suspeito quem não colabora com a investigação."
+    }
+  ],
+  "avaliacao": {
+    "rubrica": [
+      {
+        "id": "argumentacao",
+        "criterio": "Argumentação",
+        "max": 25,
+        "descricao": "Tese clara, ligada aos fatos, com pedido final.",
+        "somenteVoz": false
+      },
+      {
+        "id": "usoDasProvas",
+        "criterio": "Uso das provas",
+        "max": 25,
+        "descricao": "Cita os autos certos e confronta a testemunha com eles.",
+        "somenteVoz": false
+      },
+      {
+        "id": "clarezaETempo",
+        "criterio": "Clareza e tempo",
+        "max": 25,
+        "descricao": "Ritmo da fala, vícios de linguagem e uso do tempo. Só com fala por voz.",
+        "somenteVoz": true
+      },
+      {
+        "id": "intervencoes",
+        "criterio": "Intervenções",
+        "max": 25,
+        "descricao": "Pela ordem e protestos no momento certo, com o instrumento certo e bem fundamentados.",
+        "somenteVoz": false
+      }
+    ]
+  }
+}

@@ -5,7 +5,9 @@ import { type CasePack, type Nivel, NivelSchema, type TipoIntervencao } from '@p
 import { NIVEIS } from '@pela-ordem/engine';
 import { itensDoRoteiro, textoDoDocumento } from '../apps/api/src/agentes/contexto.ts';
 import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
-import { criarLlmFake } from '../apps/api/src/llm/fabrica.ts';
+import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
+import { ErroLlm } from '../apps/api/src/llm/erros.ts';
+import { criarLlm, ErroDeConfiguracao, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
 import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
@@ -13,14 +15,23 @@ import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrad
 import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
 import { formatarAvaliacao, formatarEvento, listarAutos } from './terminal/formatar.ts';
 
-const AJUDA = `Uso: pnpm jogar [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
+const AJUDA = `Uso: pnpm jogar [--ia fake|real] [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
 
+  --ia          fake (padrão): respostas gravadas, sem rede e sem custo.
+                real: os modelos de apps/api/src/llm/perfis.ts, com a chave de apps/api/.env.
   --nivel       Fácil ou Médio. Sem o parâmetro, o jogo pergunta.
   --velocidade  Acelera o relógio do jogo (20 = um minuto em 3 segundos). Padrão 1.
   --roteiro     Joga sozinho, seguindo um roteiro de scripts/partidas/.
   --semente     Semente do sorteio dos quesitos.`;
 
-type Contexto = { caso: CasePack; hash: string; llm: LlmPorta; registro: RegistroLlm; relogio: Relogio };
+type Contexto = {
+  caso: CasePack;
+  hash: string;
+  llm: LlmPorta;
+  registro: RegistroLlm;
+  relogio: Relogio;
+  modo: ModoIa;
+};
 
 class Entrada {
   private fila: string[] = [];
@@ -64,10 +75,42 @@ function nivelDoTexto(texto: string | undefined): Nivel | undefined {
   return r.data;
 }
 
-function resumoDaIa(registro: RegistroLlm): string {
-  const chamadas = registro.chamadas.length;
-  const falhas = registro.chamadas.filter((c) => !c.sucesso).length;
-  return `\nChamadas de IA: ${chamadas}${falhas ? ` (${falhas} com erro)` : ''}`;
+function usd(v: number): string {
+  return `US$ ${v.toFixed(4)}`;
+}
+
+/** Custo total, chamadas e custo por papel. Com --ia fake, tudo custa zero. */
+export function resumoDaIa(registro: RegistroLlm, modo: ModoIa): string {
+  const chamadas = registro.chamadas;
+  const falhas = chamadas.filter((c) => !c.sucesso).length;
+  const linhas = [
+    `\nIA ${modo === 'real' ? 'real' : 'fake (sem custo)'}: ${chamadas.length} chamada(s)${falhas ? `, ${falhas} com erro` : ''}, custo total ${usd(registro.custoTotal())}`,
+  ];
+  const porPapel = new Map<
+    string,
+    { n: number; custo: number; modelos: Set<string>; cacheLeitura: number; cacheEscrita: number }
+  >();
+  for (const c of chamadas) {
+    const p = porPapel.get(c.perfil) ?? {
+      n: 0,
+      custo: 0,
+      modelos: new Set<string>(),
+      cacheLeitura: 0,
+      cacheEscrita: 0,
+    };
+    p.n++;
+    p.custo += c.custoUsd;
+    p.modelos.add(`${c.provedor}:${c.modelo}`);
+    p.cacheLeitura += c.tokensCacheLeitura;
+    p.cacheEscrita += c.tokensCacheEscrita;
+    porPapel.set(c.perfil, p);
+  }
+  for (const [perfil, p] of porPapel) {
+    linhas.push(
+      `   ${perfil.padEnd(11)} ${String(p.n).padStart(2)} chamada(s)  ${usd(p.custo)}  ${[...p.modelos].join(', ')}  cache: ${p.cacheLeitura} lidos, ${p.cacheEscrita} escritos`,
+    );
+  }
+  return linhas.join('\n');
 }
 
 async function jogarRoteirizado(ctx: Contexto, caminho: string, nivel: Nivel | undefined): Promise<number> {
@@ -89,7 +132,7 @@ async function jogarRoteirizado(ctx: Contexto, caminho: string, nivel: Nivel | u
     aoAviso: (m) => console.log(`   (aviso: ${m})`),
   });
   if (avaliacao) console.log(formatarAvaliacao(avaliacao, partida.estado.pontos));
-  console.log(resumoDaIa(ctx.registro));
+  console.log(resumoDaIa(ctx.registro, ctx.modo));
   const ok =
     partida.estado.veredito === roteiro.esperado.veredito &&
     partida.estado.pontos === roteiro.esperado.pontos;
@@ -248,7 +291,7 @@ async function jogarInterativo(
   await partida.quesitos();
   const avaliacao = await partida.avaliar();
   console.log(formatarAvaliacao(avaliacao, partida.estado.pontos));
-  console.log(resumoDaIa(ctx.registro));
+  console.log(resumoDaIa(ctx.registro, ctx.modo));
   process.stdin.pause();
   return partida.estado.veredito ? 0 : 1;
 }
@@ -260,6 +303,7 @@ async function principal(): Promise<number> {
       velocidade: { type: 'string', default: '1' },
       roteiro: { type: 'string' },
       semente: { type: 'string' },
+      ia: { type: 'string', default: 'fake' },
       ajuda: { type: 'boolean', short: 'h' },
     },
   });
@@ -270,19 +314,34 @@ async function principal(): Promise<number> {
   const velocidade = Number(values.velocidade);
   if (!Number.isFinite(velocidade) || velocidade <= 0)
     throw new Error('--velocidade precisa ser um número positivo');
+  if (values.ia !== 'fake' && values.ia !== 'real') throw new Error('--ia precisa ser fake ou real');
+  const modo: ModoIa = values.ia;
   const { caso, hash } = carregarCaso('01-bar-da-esquina');
-  const { llm, registro } = criarLlmFake();
-  const ctx: Contexto = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade) };
+  carregarAmbiente();
+  // Valida todos os perfis em todos os níveis antes da 1ª chamada.
+  const { llm, registro } = criarLlm({ modo });
+  ctxAtual = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade), modo };
+  const ctx = ctxAtual;
   const nivel = nivelDoTexto(values.nivel);
   if (values.roteiro) return jogarRoteirizado(ctx, values.roteiro, nivel);
   return jogarInterativo(ctx, nivel, values.semente ? Number(values.semente) : randomInt(1, 1_000_000));
 }
+
+let ctxAtual: Contexto | null = null;
 
 principal()
   .then((codigo) => {
     process.exitCode = codigo;
   })
   .catch((e: unknown) => {
-    console.error(`Erro: ${e instanceof Error ? e.message : String(e)}`);
-    process.exitCode = 1;
+    if (e instanceof ErroDeConfiguracao) {
+      console.error(e.message);
+    } else if (e instanceof ErroLlm) {
+      console.error(`\nPartida interrompida: ${e.message}`);
+      if (ctxAtual) console.error(resumoDaIa(ctxAtual.registro, ctxAtual.modo));
+    } else {
+      console.error(`Erro: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    // A entrada do terminal pode estar esperando uma linha: sai sem travar.
+    process.exit(1);
   });

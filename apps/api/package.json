@@ -1,0 +1,11 @@
+{
+  "name": "@pela-ordem/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pela-ordem/contracts": "workspace:*",
+    "@pela-ordem/engine": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

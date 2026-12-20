@@ -16,6 +16,22 @@ export type OpcoesFake = {
   pedaco?: number;
   /** Atraso simulado por modelo, em ms. Acima do timeout da requisição, vira erro de timeout. */
   atrasoMs?: Record<string, number>;
+  /** Falhas programadas, consumidas em ordem a cada chamada (para testar retentativa e reserva). */
+  falhas?: FalhaProgramada[];
+};
+
+export type FalhaProgramada = {
+  /** Só vale para este modelo. Sem modelo, vale para a próxima chamada de qualquer um. */
+  modelo?: string;
+  tipo:
+    | 'limite'
+    | 'servidor'
+    | 'timeout'
+    | 'recusa'
+    | 'json_invalido'
+    | 'linha_quebrada'
+    | 'queda_antes'
+    | 'queda_depois';
 };
 
 function estimarTokens(texto: string): number {
@@ -35,8 +51,28 @@ export class ProvedorFake implements ProvedorLlm {
   readonly capacidades: Capacidades = { saidaEstruturada: false, cacheExplicito: false, streaming: true };
   private readonly gravacoes: Record<string, Gravacao>;
 
+  readonly chamadas: string[] = [];
+  private readonly falhas: FalhaProgramada[];
+
   constructor(private readonly opcoes: OpcoesFake = {}) {
     this.gravacoes = { ...GRAVACOES, ...(opcoes.gravacoes ?? {}) };
+    this.falhas = [...(opcoes.falhas ?? [])];
+  }
+
+  /** Tira a próxima falha programada que vale para este modelo. */
+  private proximaFalha(modelo: string): FalhaProgramada['tipo'] | null {
+    const i = this.falhas.findIndex((f) => !f.modelo || f.modelo === modelo);
+    if (i < 0) return null;
+    const [f] = this.falhas.splice(i, 1);
+    return f?.tipo ?? null;
+  }
+
+  private lancar(tipo: FalhaProgramada['tipo']): void {
+    if (tipo === 'limite') throw new ErroProvedor('limite', 'fake: limite de requisições (429)', 429);
+    if (tipo === 'servidor') throw new ErroProvedor('servidor', 'fake: erro do servidor (529)', 529);
+    if (tipo === 'timeout') throw new ErroProvedor('timeout', 'fake: tempo esgotado');
+    if (tipo === 'recusa') throw new ErroProvedor('recusa', 'fake: o modelo recusou responder');
+    if (tipo === 'queda_antes') throw new ErroProvedor('conexao', 'fake: conexão caiu antes do 1º segmento');
   }
 
   protected async responder(req: RequisicaoNormalizada): Promise<string> {
@@ -51,16 +87,35 @@ export class ProvedorFake implements ProvedorLlm {
   }
 
   async gerar(req: RequisicaoNormalizada): Promise<RespostaBruta> {
-    const texto = await this.responder(req);
+    this.chamadas.push(req.modelo);
+    const falha = this.proximaFalha(req.modelo);
+    if (falha) this.lancar(falha);
+    const texto =
+      falha === 'json_invalido' ? 'Claro! Aqui está a resposta: {"incompleto": ' : await this.responder(req);
     return { texto, uso: usoEstimado(req, texto) };
   }
 
   async *stream(req: RequisicaoNormalizada): AsyncIterable<PedacoStream> {
-    const texto = await this.responder(req);
+    this.chamadas.push(req.modelo);
+    const falha = this.proximaFalha(req.modelo);
+    if (falha) this.lancar(falha);
+    let texto = await this.responder(req);
+    let corteEm = Number.POSITIVE_INFINITY;
+    if (falha === 'linha_quebrada') {
+      const linhas = texto.split('\n');
+      linhas.splice(1, 0, '{"texto": "linha quebrada no mei');
+      texto = linhas.join('\n');
+    }
+    if (falha === 'queda_depois') {
+      // Cai depois de liberar as 3 primeiras linhas inteiras.
+      const linhas = texto.split('\n');
+      corteEm = linhas.slice(0, 3).join('\n').length + 1;
+    }
     const tamanho = this.opcoes.pedaco ?? 23;
     for (let i = 0; i < texto.length; i += tamanho) {
+      if (i >= corteEm) throw new ErroProvedor('conexao', 'fake: conexão caiu no meio do stream');
       await Promise.resolve();
-      yield { tipo: 'texto', texto: texto.slice(i, i + tamanho) };
+      yield { tipo: 'texto', texto: texto.slice(i, Math.min(i + tamanho, corteEm)) };
     }
     yield { tipo: 'fim', uso: usoEstimado(req, texto) };
   }

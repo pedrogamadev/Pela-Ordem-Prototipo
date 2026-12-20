@@ -16,8 +16,10 @@ export type LlmCall = {
   custoUsd: number;
   sucesso: boolean;
   erro?: string;
-  /** 1 = primeira tentativa. */
+  /** 1 = primeira tentativa no modelo. */
   tentativa: number;
+  /** A chamada foi para o modelo reserva do perfil. */
+  reserva?: boolean;
   /** Só no stream. */
   segmentosValidos?: number;
   linhasInvalidas?: number;

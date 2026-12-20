@@ -1,0 +1,255 @@
+import { SegmentoSchema } from '@pela-ordem/contracts';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { ErroLlm } from './erros.ts';
+import { criarLlm, ErroDeConfiguracao } from './fabrica.ts';
+import { Orcamento } from './orcamento.ts';
+import type { ConfigPerfil } from './perfis.ts';
+import type { PedidoLlm } from './porta.ts';
+import { custoUsd, PRECOS } from './precos.ts';
+import { type FalhaProgramada, ProvedorFake } from './provedores/fake/fake.ts';
+import type { Gravacao } from './provedores/fake/respostas.ts';
+import type { RequisicaoNormalizada } from './provedores/tipos.ts';
+import { RegistroLlm } from './registro.ts';
+
+type Perfil = 'objeto' | 'fala';
+
+const RespostaSchema = z.object({ resposta: z.string() });
+const GRAVACOES: Record<string, Gravacao> = {
+  principal: () => JSON.stringify({ resposta: 'principal' }),
+  reserva: () => JSON.stringify({ resposta: 'reserva' }),
+  'fala-principal': () =>
+    Array.from({ length: 6 }, (_, i) => JSON.stringify({ texto: `Frase ${i + 1}.`, emocao: 'neutro' })).join(
+      '\n',
+    ),
+  'fala-reserva': () => JSON.stringify({ texto: 'Frase da reserva.', emocao: 'neutro' }),
+};
+
+const PERFIS: Record<Perfil, ConfigPerfil> = {
+  objeto: {
+    modelo: 'fake:principal',
+    reserva: 'fake:reserva',
+    temperatura: 0,
+    maxTokens: 100,
+    timeoutMs: 1000,
+    cache: true,
+  },
+  fala: {
+    modelo: 'fake:fala-principal',
+    reserva: 'fake:fala-reserva',
+    temperatura: 0,
+    maxTokens: 100,
+    timeoutMs: 1000,
+    cache: false,
+  },
+};
+
+function montar(
+  falhas: FalhaProgramada[] = [],
+  extra: { orcamento?: Orcamento; perfis?: Record<Perfil, ConfigPerfil> } = {},
+) {
+  const fake = new ProvedorFake({ gravacoes: GRAVACOES, falhas, pedaco: 7 });
+  const esperas: number[] = [];
+  const m = criarLlm<Perfil>({
+    modo: 'real',
+    perfis: extra.perfis ?? PERFIS,
+    provedores: [fake],
+    ambiente: {},
+    esperar: async (ms) => {
+      esperas.push(ms);
+    },
+    ...(extra.orcamento ? { orcamento: extra.orcamento } : {}),
+  });
+  return { ...m, fake, esperas };
+}
+
+const pedido = (perfil: Perfil = 'objeto'): PedidoLlm<z.ZodType, Perfil> => ({
+  perfil,
+  nivel: 'MEDIO',
+  promptVersao: 'teste.v1',
+  sistemaEstavel: 'regras',
+  mensagens: [{ papel: 'usuario', texto: 'oi' }],
+  saida: perfil === 'objeto' ? RespostaSchema : SegmentoSchema,
+  sessaoId: 's1',
+});
+
+async function coletar(m: ReturnType<typeof montar>) {
+  const segs: unknown[] = [];
+  let erro: unknown = null;
+  try {
+    for await (const s of m.llm.gerarSegmentos(pedido('fala'))) segs.push(s);
+  } catch (e) {
+    erro = e;
+  }
+  return { segs, erro };
+}
+
+describe('LlmServico: retentativas e reserva (gerarObjeto)', () => {
+  it('429: repete 2 vezes com espera crescente e responde na 3ª tentativa', async () => {
+    const m = montar([{ tipo: 'limite' }, { tipo: 'limite' }]);
+    const r = await m.llm.gerarObjeto(pedido());
+    expect(r.dado).toEqual({ resposta: 'principal' });
+    expect(m.esperas).toEqual([500, 1000]);
+    expect(m.registro.chamadas.map((c) => c.sucesso)).toEqual([false, false, true]);
+  });
+
+  it('429 três vezes no principal: cai para o modelo reserva', async () => {
+    const m = montar([{ tipo: 'limite' }, { tipo: 'servidor' }, { tipo: 'limite' }]);
+    const r = await m.llm.gerarObjeto(pedido());
+    expect(r.dado).toEqual({ resposta: 'reserva' });
+    expect(r.modelo).toBe('fake:reserva');
+    expect(m.fake.chamadas).toEqual(['principal', 'principal', 'principal', 'reserva']);
+    expect(m.registro.chamadas.at(-1)?.reserva).toBe(true);
+  });
+
+  it('timeout conta como falha repetível', async () => {
+    const m = montar([{ tipo: 'timeout' }]);
+    expect((await m.llm.gerarObjeto(pedido())).dado).toEqual({ resposta: 'principal' });
+    expect(m.registro.chamadas[0]?.erro).toMatch(/tempo esgotado/);
+  });
+
+  it('sem reserva, depois das retentativas a chamada falha com erro claro', async () => {
+    const semReserva = { ...PERFIS, objeto: { ...PERFIS.objeto, reserva: undefined } } as Record<
+      Perfil,
+      ConfigPerfil
+    >;
+    const m = montar([{ tipo: 'limite' }, { tipo: 'limite' }, { tipo: 'limite' }], { perfis: semReserva });
+    await expect(m.llm.gerarObjeto(pedido())).rejects.toThrow(/falhou no modelo principal/);
+  });
+
+  it('recusa do modelo vai direto para a reserva, sem retentar', async () => {
+    const m = montar([{ tipo: 'recusa' }]);
+    expect((await m.llm.gerarObjeto(pedido())).dado).toEqual({ resposta: 'reserva' });
+    expect(m.esperas).toEqual([]);
+  });
+
+  it('JSON inválido: 1 nova tentativa no mesmo modelo, sem ir para a reserva', async () => {
+    const m = montar([{ tipo: 'json_invalido' }]);
+    expect((await m.llm.gerarObjeto(pedido())).dado).toEqual({ resposta: 'principal' });
+    expect(m.fake.chamadas).toEqual(['principal', 'principal']);
+    expect(m.registro.chamadas[0]?.erro).toMatch(/JSON inválido/);
+  });
+
+  it('JSON inválido duas vezes: falha com JSON_INVALIDO', async () => {
+    const m = montar([{ tipo: 'json_invalido' }, { tipo: 'json_invalido' }]);
+    const erro = await m.llm.gerarObjeto(pedido()).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroLlm);
+    expect((erro as ErroLlm).tipo).toBe('JSON_INVALIDO');
+  });
+});
+
+describe('LlmServico: stream em NDJSON (gerarSegmentos)', () => {
+  it('libera cada linha válida assim que fecha, mesmo com pedaços cortando a linha no meio', async () => {
+    const { segs, erro } = await coletar(montar());
+    expect(erro).toBeNull();
+    expect(segs).toHaveLength(6);
+  });
+
+  it('linha NDJSON quebrada é descartada e contada, e a fala segue', async () => {
+    const m = montar([{ tipo: 'linha_quebrada' }]);
+    const { segs, erro } = await coletar(m);
+    expect(erro).toBeNull();
+    expect(segs).toHaveLength(6);
+    expect(m.registro.chamadas[0]?.linhasInvalidas).toBe(1);
+    expect(m.registro.chamadas[0]?.segmentosValidos).toBe(6);
+  });
+
+  it('queda antes do 1º segmento: mais 1 tentativa no mesmo modelo', async () => {
+    const m = montar([{ tipo: 'queda_antes' }]);
+    const { segs, erro } = await coletar(m);
+    expect(erro).toBeNull();
+    expect(segs).toHaveLength(6);
+    expect(m.fake.chamadas).toEqual(['fala-principal', 'fala-principal']);
+  });
+
+  it('timeout antes do 1º segmento duas vezes: vai para a reserva', async () => {
+    const m = montar([{ tipo: 'timeout' }, { tipo: 'queda_antes' }]);
+    const { segs, erro } = await coletar(m);
+    expect(erro).toBeNull();
+    expect(segs).toEqual([{ texto: 'Frase da reserva.', emocao: 'neutro' }]);
+    expect(m.fake.chamadas).toEqual(['fala-principal', 'fala-principal', 'fala-reserva']);
+  });
+
+  it('queda depois de segmentos liberados: não repete e avisa quantos já saíram', async () => {
+    const m = montar([{ tipo: 'queda_depois' }]);
+    const { segs, erro } = await coletar(m);
+    expect(segs).toHaveLength(3);
+    expect(erro).toBeInstanceOf(ErroLlm);
+    expect((erro as ErroLlm).tipo).toBe('STREAM_INTERROMPIDO');
+    expect((erro as ErroLlm).segmentosLiberados).toBe(3);
+    expect(m.fake.chamadas).toEqual(['fala-principal']);
+    expect(m.registro.chamadas[0]?.sucesso).toBe(false);
+  });
+
+  it('registra o tempo até o 1º segmento válido', async () => {
+    const m = montar();
+    await coletar(m);
+    expect(m.registro.chamadas[0]?.latenciaPrimeiroSegmentoMs).toBeTypeOf('number');
+  });
+});
+
+describe('LlmServico: limites, cache e custo', () => {
+  it('orçamento em memória: ao atingir, a chamada falha com erro claro, sem chamar o provedor', async () => {
+    const m = montar([], { orcamento: new Orcamento(0) });
+    // O fake custa zero; um gasto anterior basta para esgotar um orçamento zerado.
+    m.orcamento.somar(0.01);
+    const erro = await m.llm.gerarObjeto(pedido()).catch((e: unknown) => e);
+    expect((erro as ErroLlm).tipo).toBe('ORCAMENTO_ESGOTADO');
+    expect((erro as ErroLlm).fatal).toBe(true);
+    expect((erro as Error).message).toMatch(/Orçamento de IA esgotado/);
+    expect(m.fake.chamadas).toEqual([]);
+  });
+
+  it('teto de 60 chamadas por partida', async () => {
+    const m = montar();
+    for (let i = 0; i < 60; i++) await m.llm.gerarObjeto(pedido());
+    const erro = await m.llm.gerarObjeto(pedido()).catch((e: unknown) => e);
+    expect((erro as ErroLlm).tipo).toBe('LIMITE_DE_CHAMADAS');
+  });
+
+  it('cache por perfil: liga só no perfil com cache e só em provedor com cache explícito', async () => {
+    const vistos: RequisicaoNormalizada[] = [];
+    class FakeComCache extends ProvedorFake {
+      override readonly capacidades = { saidaEstruturada: false, cacheExplicito: true, streaming: true };
+      override async gerar(req: RequisicaoNormalizada) {
+        vistos.push(req);
+        return super.gerar(req);
+      }
+      override stream(req: RequisicaoNormalizada) {
+        vistos.push(req);
+        return super.stream(req);
+      }
+    }
+    const fake = new FakeComCache({ gravacoes: GRAVACOES });
+    const { llm } = criarLlm<Perfil>({ modo: 'real', perfis: PERFIS, provedores: [fake], ambiente: {} });
+    await llm.gerarObjeto(pedido('objeto'));
+    for await (const _ of llm.gerarSegmentos(pedido('fala'))) break;
+    expect(vistos.map((r) => r.cache)).toEqual([true, false]);
+  });
+
+  it('custo com escrita e leitura de cache, na tabela de preços', () => {
+    const haiku = PRECOS['anthropic:claude-haiku-5-5'];
+    if (!haiku) throw new Error('sem preço');
+    const uso = { entrada: 1_000_000, saida: 1_000_000, cacheLeitura: 1_000_000, cacheEscrita: 1_000_000 };
+    expect(custoUsd(haiku, uso)).toBeCloseTo(0.1 + 0.5 + 0.01 + 0.125, 10);
+    expect(PRECOS['anthropic:claude-sonnet-5-5']).toEqual({
+      entrada: 2,
+      saida: 10,
+      cacheLeitura: 0.1,
+      cacheEscrita: 2.5,
+    });
+  });
+
+  it('a validação dos perfis para antes da 1ª chamada quando falta preço', () => {
+    const semPreco = { ...PERFIS, objeto: { ...PERFIS.objeto, modelo: 'anthropic:claude-inexistente' } };
+    expect(() =>
+      criarLlm<Perfil>({
+        modo: 'real',
+        perfis: semPreco,
+        provedores: [new ProvedorFake()],
+        registro: new RegistroLlm(),
+        ambiente: { ANTHROPIC_API_KEY: 'x' },
+      }),
+    ).toThrow(ErroDeConfiguracao);
+  });
+});

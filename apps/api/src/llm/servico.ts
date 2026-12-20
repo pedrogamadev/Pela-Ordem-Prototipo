@@ -1,19 +1,29 @@
 import type { Nivel } from '@pela-ordem/contracts';
 import { z } from 'zod';
 import { ErroLlm } from './erros.ts';
+import { Orcamento } from './orcamento.ts';
+import type { ConfigPerfil } from './perfis.ts';
 import type { LlmPorta, PedidoLlm, PerfilId, RespostaLlm, UsoTokens } from './porta.ts';
+import { custoUsd, entradaTotal, LIMITE_DA_FAIXA_DE_PRECO, precoDe } from './precos.ts';
+import { ErroProvedor } from './provedores/erros.ts';
 import type { ProvedorLlm, RequisicaoNormalizada } from './provedores/tipos.ts';
 import type { LlmCall, RegistroLlm } from './registro.ts';
-
-export type ConfigDeChamada = { temperatura: number; maxTokens: number; timeoutMs: number };
+import type { ModeloResolvido } from './resolucao.ts';
 
 export type OpcoesServico<P extends string> = {
   provedores: ProvedorLlm[];
-  /** 'provedor:modelo' para o perfil e o nível. */
-  resolverModelo: (perfil: P, nivel: Nivel) => string;
-  configDoPerfil: (perfil: P) => ConfigDeChamada;
+  perfis: Record<P, ConfigPerfil>;
+  /** Modelo e reserva de cada perfil em cada nível (resolucao.ts). */
+  resolver: (perfil: P, nivel: Nivel) => ModeloResolvido;
   registro: RegistroLlm;
+  orcamento?: Orcamento;
   maxChamadasPorSessao?: number;
+  /** Retentativas de rede (429, 5xx, timeout) antes de ir para a reserva. */
+  retentativas?: number;
+  /** Espera da 1ª retentativa; dobra a cada nova. */
+  esperaBaseMs?: number;
+  /** Injetável nos testes. */
+  esperar?: (ms: number) => Promise<void>;
   agora?: () => number;
 };
 
@@ -28,39 +38,50 @@ export function extrairJson(texto: string): unknown {
   return JSON.parse(limpo.slice(inicio, fim + 1));
 }
 
+function extrairJsonSeguro(texto: string): unknown {
+  try {
+    return extrairJson(texto);
+  } catch {
+    return undefined;
+  }
+}
+
 export function separarModelo(completo: string): { provedor: string; modelo: string } {
   const i = completo.indexOf(':');
   if (i <= 0) throw new ErroLlm('PROVEDOR_DESCONHECIDO', `modelo sem provedor: ${completo}`);
   return { provedor: completo.slice(0, i), modelo: completo.slice(i + 1) };
 }
 
+const mensagemDe = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 /**
- * Implementa a LlmPorta: resolve o perfil, compensa o que o provedor não tem (saída estruturada),
- * valida com Zod, conta chamadas e registra cada LlmCall.
+ * Implementa a LlmPorta: resolve o perfil, compensa o que o provedor não tem (saída estruturada), valida com
+ * Zod, repete o que vale repetir, cai para a reserva, controla teto de chamadas e orçamento, calcula o custo e
+ * registra cada LlmCall. Os agentes não sabem nada disso.
  */
 export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   private readonly provedores: Map<string, ProvedorLlm>;
   private readonly chamadasPorSessao = new Map<string, number>();
   private readonly agora: () => number;
+  private readonly esperar: (ms: number) => Promise<void>;
+  readonly orcamento: Orcamento;
   private sequencia = 0;
 
   constructor(private readonly opcoes: OpcoesServico<P>) {
     this.provedores = new Map(opcoes.provedores.map((p) => [p.id, p]));
     this.agora = opcoes.agora ?? (() => performance.now());
+    this.esperar = opcoes.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.orcamento = opcoes.orcamento ?? new Orcamento(5);
   }
 
   anotar(correlacao: string, desvio: string): void {
     this.opcoes.registro.anotar(correlacao, desvio);
   }
 
-  private contarChamada(sessaoId: string | undefined): void {
-    if (!sessaoId) return;
-    const max = this.opcoes.maxChamadasPorSessao ?? 60;
-    const feitas = this.chamadasPorSessao.get(sessaoId) ?? 0;
-    if (feitas >= max) {
-      throw new ErroLlm('LIMITE_DE_CHAMADAS', `A partida atingiu o teto de ${max} chamadas de IA.`);
-    }
-    this.chamadasPorSessao.set(sessaoId, feitas + 1);
+  private config(perfil: P): ConfigPerfil {
+    const cfg = this.opcoes.perfis[perfil];
+    if (!cfg) throw new ErroLlm('PERFIL_DESCONHECIDO', `perfil não configurado: ${perfil}`);
+    return cfg;
   }
 
   private provedor(nome: string): ProvedorLlm {
@@ -69,20 +90,52 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     return p;
   }
 
-  private requisicao<S extends z.ZodType>(
-    p: PedidoLlm<S, P>,
+  /** Teto de chamadas por partida e orçamento do processo, conferidos antes de cada chamada. */
+  private autorizar(p: PedidoLlm<z.ZodType, P>, completo: string, req: RequisicaoNormalizada): void {
+    if (p.sessaoId) {
+      const max = this.opcoes.maxChamadasPorSessao ?? 60;
+      const feitas = this.chamadasPorSessao.get(p.sessaoId) ?? 0;
+      if (feitas >= max) {
+        throw new ErroLlm('LIMITE_DE_CHAMADAS', `A partida atingiu o teto de ${max} chamadas de IA.`);
+      }
+      this.chamadasPorSessao.set(p.sessaoId, feitas + 1);
+    }
+    const preco = precoDe(completo);
+    if (!preco) throw new ErroLlm('PROVEDOR_DESCONHECIDO', `modelo sem preço cadastrado: ${completo}`);
+    const caracteres = [
+      req.sistemaEstavel,
+      req.sistemaVariavel ?? '',
+      ...req.mensagens.map((m) => m.texto),
+    ].join('').length;
+    const entrada = Math.ceil(caracteres / 3);
+    const estimado = custoUsd(preco, {
+      entrada: req.cache ? 0 : entrada,
+      cacheEscrita: req.cache ? entrada : 0,
+      cacheLeitura: 0,
+      saida: req.maxTokens,
+    });
+    if (!this.orcamento.cabe(estimado)) {
+      throw new ErroLlm(
+        'ORCAMENTO_ESGOTADO',
+        `Orçamento de IA esgotado: gasto US$ ${this.orcamento.gastoUsd.toFixed(4)} de US$ ${this.orcamento.limiteUsd.toFixed(2)} (a próxima chamada estimava US$ ${estimado.toFixed(4)}).`,
+      );
+    }
+  }
+
+  private requisicao(
+    p: PedidoLlm<z.ZodType, P>,
     modelo: string,
     provedor: ProvedorLlm,
     modo: 'objeto' | 'segmentos',
   ): RequisicaoNormalizada {
-    const cfg = this.opcoes.configDoPerfil(p.perfil);
+    const cfg = this.config(p.perfil);
     const req: RequisicaoNormalizada = {
       modelo,
       temperatura: cfg.temperatura,
       maxTokens: cfg.maxTokens,
       sistemaEstavel: p.sistemaEstavel,
       mensagens: p.mensagens,
-      cache: provedor.capacidades.cacheExplicito,
+      cache: cfg.cache && provedor.capacidades.cacheExplicito,
       timeoutMs: cfg.timeoutMs,
     };
     const variavel: string[] = p.sistemaVariavel ? [p.sistemaVariavel] : [];
@@ -100,7 +153,12 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     return req;
   }
 
-  private novaChamada(p: PedidoLlm<z.ZodType, P>, completo: string, tentativa: number): LlmCall {
+  private novaChamada(
+    p: PedidoLlm<z.ZodType, P>,
+    completo: string,
+    tentativa: number,
+    reserva: boolean,
+  ): LlmCall {
     const { provedor, modelo } = separarModelo(completo);
     return {
       id: `llm-${++this.sequencia}`,
@@ -117,129 +175,192 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       custoUsd: 0,
       sucesso: false,
       tentativa,
+      reserva,
       desvios: [],
       ...(p.correlacao ? { correlacao: p.correlacao } : {}),
       criadoEm: Date.now(),
     };
   }
 
+  /** Grava tokens e custo na chamada e soma no orçamento. Entrada acima da faixa de preço vira erro registrado. */
+  private contabilizar(call: LlmCall, completo: string, uso: UsoTokens): void {
+    call.tokensEntrada = uso.entrada;
+    call.tokensSaida = uso.saida;
+    call.tokensCacheLeitura = uso.cacheLeitura;
+    call.tokensCacheEscrita = uso.cacheEscrita;
+    const preco = precoDe(completo);
+    call.custoUsd = preco ? custoUsd(preco, uso) : 0;
+    this.orcamento.somar(call.custoUsd);
+    if (entradaTotal(uso) > LIMITE_DA_FAIXA_DE_PRECO) {
+      call.erro = `entrada de ${entradaTotal(uso)} tokens, acima de ${LIMITE_DA_FAIXA_DE_PRECO}: o custo registrado usa a faixa de preço errada`;
+    }
+  }
+
+  private candidatos(p: PedidoLlm<z.ZodType, P>): { completo: string; reserva: boolean }[] {
+    const r = this.opcoes.resolver(p.perfil, p.nivel);
+    return [
+      { completo: r.modelo, reserva: false },
+      ...(r.reserva ? [{ completo: r.reserva, reserva: true }] : []),
+    ];
+  }
+
+  /**
+   * 429, 5xx ou timeout: mais `retentativas` com espera crescente, depois a reserva. Recusa do modelo: direto
+   * para a reserva. Erro de requisição: falha na hora. JSON inválido: 1 nova tentativa no mesmo modelo.
+   */
   async gerarObjeto<S extends z.ZodType>(p: PedidoLlm<S, P>): Promise<RespostaLlm<z.infer<S>>> {
-    const completo = this.opcoes.resolverModelo(p.perfil, p.nivel);
-    const { provedor: nomeProvedor, modelo } = separarModelo(completo);
-    const provedor = this.provedor(nomeProvedor);
-    // JSON inválido: 1 nova tentativa.
-    for (let tentativa = 1; tentativa <= 2; tentativa++) {
-      this.contarChamada(p.sessaoId);
-      const call = this.novaChamada(p, completo, tentativa);
-      const inicio = this.agora();
-      try {
-        const bruta = await provedor.gerar(this.requisicao(p, modelo, provedor, 'objeto'));
-        call.latenciaMs = Math.round(this.agora() - inicio);
-        Object.assign(call, {
-          tokensEntrada: bruta.uso.entrada,
-          tokensSaida: bruta.uso.saida,
-          tokensCacheLeitura: bruta.uso.cacheLeitura,
-          tokensCacheEscrita: bruta.uso.cacheEscrita,
-        });
-        const validado = p.saida.safeParse(extrairJsonSeguro(bruta.texto));
-        if (!validado.success) {
-          call.erro = `JSON inválido: ${validado.error.issues
-            .slice(0, 3)
-            .map((i) => `${i.path.join('.')}: ${i.message}`)
-            .join('; ')}`;
-          this.opcoes.registro.registrar(call);
-          if (tentativa === 2) throw new ErroLlm('JSON_INVALIDO', `${p.perfil}: ${call.erro}`);
-          continue;
-        }
-        call.sucesso = true;
-        this.opcoes.registro.registrar(call);
-        return {
-          dado: validado.data,
-          modelo: completo,
-          uso: bruta.uso,
-          latenciaMs: call.latenciaMs,
-          custoUsd: call.custoUsd,
-        };
-      } catch (e) {
-        if (e instanceof ErroLlm) throw e;
-        call.latenciaMs = Math.round(this.agora() - inicio);
-        call.erro = e instanceof Error ? e.message : String(e);
-        this.opcoes.registro.registrar(call);
-        throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
-      }
-    }
-    throw new ErroLlm('JSON_INVALIDO', `${p.perfil}: sem resposta válida`);
-  }
-
-  async *gerarSegmentos<S extends z.ZodType>(p: PedidoLlm<S, P>): AsyncIterable<z.infer<S>> {
-    const completo = this.opcoes.resolverModelo(p.perfil, p.nivel);
-    const { provedor: nomeProvedor, modelo } = separarModelo(completo);
-    const provedor = this.provedor(nomeProvedor);
-    this.contarChamada(p.sessaoId);
-    const call = this.novaChamada(p, completo, 1);
-    const inicio = this.agora();
-    let uso = USO_ZERO;
-    let buffer = '';
-    call.segmentosValidos = 0;
-    call.linhasInvalidas = 0;
-    const linha = (texto: string): z.infer<S> | null => {
-      const t = texto.trim();
-      if (!t || t.startsWith('```')) return null;
-      try {
-        const r = p.saida.safeParse(JSON.parse(t));
-        if (r.success) return r.data;
-      } catch {
-        // linha quebrada: descarta e conta
-      }
-      call.linhasInvalidas = (call.linhasInvalidas ?? 0) + 1;
-      return null;
-    };
-    try {
-      for await (const pedaco of provedor.stream(this.requisicao(p, modelo, provedor, 'segmentos'))) {
-        if (pedaco.tipo === 'fim') {
-          uso = pedaco.uso;
-          continue;
-        }
-        buffer += pedaco.texto;
-        let quebra = buffer.indexOf('\n');
-        while (quebra >= 0) {
-          const seg = linha(buffer.slice(0, quebra));
-          buffer = buffer.slice(quebra + 1);
-          if (seg !== null) {
-            call.segmentosValidos++;
-            call.latenciaPrimeiroSegmentoMs ??= Math.round(this.agora() - inicio);
-            yield seg;
+    const retentativas = this.opcoes.retentativas ?? 2;
+    const base = this.opcoes.esperaBaseMs ?? 500;
+    let ultimoErro = '';
+    let jsonInvalido = 0;
+    for (const { completo, reserva } of this.candidatos(p)) {
+      const { provedor: nomeProvedor, modelo } = separarModelo(completo);
+      const provedor = this.provedor(nomeProvedor);
+      let falhasDeRede = 0;
+      let tentativa = 0;
+      for (;;) {
+        tentativa++;
+        const req = this.requisicao(p, modelo, provedor, 'objeto');
+        this.autorizar(p, completo, req);
+        const call = this.novaChamada(p, completo, tentativa, reserva);
+        const inicio = this.agora();
+        try {
+          const bruta = await provedor.gerar(req);
+          call.latenciaMs = Math.round(this.agora() - inicio);
+          this.contabilizar(call, completo, bruta.uso);
+          if (call.erro) {
+            this.opcoes.registro.registrar(call);
+            throw new ErroLlm('ENTRADA_ACIMA_DA_FAIXA', `${p.perfil}: ${call.erro}`);
           }
-          quebra = buffer.indexOf('\n');
+          const validado = p.saida.safeParse(extrairJsonSeguro(bruta.texto));
+          if (!validado.success) {
+            call.erro = `JSON inválido: ${validado.error.issues
+              .slice(0, 3)
+              .map((i) => `${i.path.join('.') || '(raiz)'}: ${i.message}`)
+              .join('; ')}`;
+            this.opcoes.registro.registrar(call);
+            jsonInvalido++;
+            if (jsonInvalido >= 2) throw new ErroLlm('JSON_INVALIDO', `${p.perfil}: ${call.erro}`);
+            continue;
+          }
+          call.sucesso = true;
+          this.opcoes.registro.registrar(call);
+          return {
+            dado: validado.data,
+            modelo: completo,
+            uso: bruta.uso,
+            latenciaMs: call.latenciaMs,
+            custoUsd: call.custoUsd,
+          };
+        } catch (e) {
+          if (e instanceof ErroLlm) throw e;
+          call.latenciaMs = Math.round(this.agora() - inicio);
+          call.erro = mensagemDe(e);
+          this.opcoes.registro.registrar(call);
+          ultimoErro = call.erro;
+          if (!(e instanceof ErroProvedor)) throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
+          if (e.repetivel && falhasDeRede < retentativas) {
+            await this.esperar(base * 2 ** falhasDeRede);
+            falhasDeRede++;
+            continue;
+          }
+          if (e.repetivel || e.tipo === 'recusa') break; // próxima: a reserva
+          throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
         }
       }
-      const ultimo = linha(buffer);
-      if (ultimo !== null) {
-        call.segmentosValidos++;
-        call.latenciaPrimeiroSegmentoMs ??= Math.round(this.agora() - inicio);
-        yield ultimo;
-      }
-      call.sucesso = true;
-    } catch (e) {
-      call.erro = e instanceof Error ? e.message : String(e);
-      throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
-    } finally {
-      call.latenciaMs = Math.round(this.agora() - inicio);
-      Object.assign(call, {
-        tokensEntrada: uso.entrada,
-        tokensSaida: uso.saida,
-        tokensCacheLeitura: uso.cacheLeitura,
-        tokensCacheEscrita: uso.cacheEscrita,
-      });
-      this.opcoes.registro.registrar(call);
     }
+    throw new ErroLlm('PROVEDOR', `${p.perfil}: falhou no modelo principal e na reserva (${ultimoErro})`);
   }
-}
 
-function extrairJsonSeguro(texto: string): unknown {
-  try {
-    return extrairJson(texto);
-  } catch {
-    return undefined;
+  /**
+   * Stream em NDJSON: cada linha que fecha é validada com Zod e liberada na hora; linha inválida é descartada
+   * e contada. Erro antes do 1º segmento válido: mais 1 tentativa no mesmo modelo, depois a reserva. Erro depois
+   * de segmentos liberados: não repete (a ata não volta atrás) e sobe STREAM_INTERROMPIDO para o orquestrador.
+   */
+  async *gerarSegmentos<S extends z.ZodType>(p: PedidoLlm<S, P>): AsyncIterable<z.infer<S>> {
+    const base = this.opcoes.esperaBaseMs ?? 500;
+    let ultimoErro = '';
+    for (const { completo, reserva } of this.candidatos(p)) {
+      const { provedor: nomeProvedor, modelo } = separarModelo(completo);
+      const provedor = this.provedor(nomeProvedor);
+      for (let tentativa = 1; tentativa <= 2; tentativa++) {
+        const req = this.requisicao(p, modelo, provedor, 'segmentos');
+        this.autorizar(p, completo, req);
+        const call = this.novaChamada(p, completo, tentativa, reserva);
+        call.segmentosValidos = 0;
+        call.linhasInvalidas = 0;
+        const inicio = this.agora();
+        let uso = USO_ZERO;
+        let buffer = '';
+        let falha: unknown = null;
+        let liberados = 0;
+        const linha = (texto: string): z.infer<S> | null => {
+          const t = texto.trim();
+          if (!t || t.startsWith('```')) return null;
+          try {
+            const r = p.saida.safeParse(JSON.parse(t));
+            if (r.success) return r.data;
+          } catch {
+            // linha quebrada: descarta e conta
+          }
+          call.linhasInvalidas = (call.linhasInvalidas ?? 0) + 1;
+          return null;
+        };
+        const liberar = (seg: z.infer<S>) => {
+          call.segmentosValidos = (call.segmentosValidos ?? 0) + 1;
+          call.latenciaPrimeiroSegmentoMs ??= Math.round(this.agora() - inicio);
+          liberados++;
+          return seg;
+        };
+        try {
+          for await (const pedaco of provedor.stream(req)) {
+            if (pedaco.tipo === 'fim') {
+              uso = pedaco.uso;
+              continue;
+            }
+            buffer += pedaco.texto;
+            let quebra = buffer.indexOf('\n');
+            while (quebra >= 0) {
+              const seg = linha(buffer.slice(0, quebra));
+              buffer = buffer.slice(quebra + 1);
+              if (seg !== null) yield liberar(seg);
+              quebra = buffer.indexOf('\n');
+            }
+          }
+          const ultimo = linha(buffer);
+          if (ultimo !== null) yield liberar(ultimo);
+          call.sucesso = true;
+        } catch (e) {
+          falha = e;
+          call.erro = mensagemDe(e);
+        } finally {
+          if (!call.sucesso && !falha) {
+            // Quem consome parou antes do fim (prazo vencido): não é falha do provedor.
+            call.sucesso = true;
+            call.desvios.push('consumo encerrado antes do fim do stream');
+          }
+          call.latenciaMs = Math.round(this.agora() - inicio);
+          this.contabilizar(call, completo, uso);
+          this.opcoes.registro.registrar(call);
+        }
+        if (!falha) return;
+        ultimoErro = call.erro ?? '';
+        if (liberados > 0) {
+          throw new ErroLlm(
+            'STREAM_INTERROMPIDO',
+            `${p.perfil}: o stream caiu depois de ${liberados} segmento(s): ${ultimoErro}`,
+            liberados,
+          );
+        }
+        if (falha instanceof ErroProvedor && !falha.repetivel && falha.tipo !== 'recusa') {
+          throw new ErroLlm('PROVEDOR', `${p.perfil}: ${ultimoErro}`);
+        }
+        if (tentativa === 1) await this.esperar(base);
+      }
+    }
+    throw new ErroLlm(
+      'PROVEDOR',
+      `${p.perfil}: o stream falhou no modelo principal e na reserva (${ultimoErro})`,
+    );
   }
 }

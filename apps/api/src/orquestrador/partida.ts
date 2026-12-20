@@ -23,6 +23,7 @@ import { decidirComoJuiz } from '../agentes/juiz.ts';
 import { type VotacaoDosJurados, votarComoJurados } from '../agentes/jurados.ts';
 import { falarComoPromotor } from '../agentes/promotor.ts';
 import { responderComoTestemunha } from '../agentes/testemunha.ts';
+import { ehFatal } from '../llm/erros.ts';
 import type { LlmPorta } from '../llm/porta.ts';
 import { duracaoDaFalaMs, inserirNaPosicaoPadrao, MontadorDeFala, type SegmentoFinal } from './marcadores.ts';
 import { pausaReal, type Relogio } from './relogio.ts';
@@ -57,6 +58,10 @@ export const FALAS_DO_JUIZ = {
 
 export const RESPOSTA_DE_RESERVA_DA_TESTEMUNHA = 'Desculpe, doutor, não entendi a pergunta.';
 
+/** Fecha a fala quando o stream do promotor cai depois de já ter começado. A ata não volta atrás. */
+export const FRASE_DE_FECHAMENTO =
+  'Por tudo isso, senhores jurados, o Ministério Público pede a condenação do réu.';
+
 /**
  * Orquestrador em memória de uma partida. Decide quem fala e quando, chama os agentes e transforma o que
  * eles devolvem em comandos do sistema, que passam pelo mesmo `decide` do motor. A IA nunca escreve na ata.
@@ -67,6 +72,8 @@ export class Partida {
   readonly desvios: string[] = [];
   private esperandoRetomada: (() => void)[] = [];
   private decisoesPendentes: Promise<void>[] = [];
+  /** Orçamento esgotado ou teto de chamadas: a partida para com erro claro. */
+  private erroFatal: Error | null = null;
 
   constructor(readonly opcoes: OpcoesPartida) {}
 
@@ -97,8 +104,20 @@ export class Partida {
   }
 
   private aguardarRetomada(): Promise<void> {
+    if (this.erroFatal) return Promise.reject(this.erroFatal);
     if (!this.estado.pausa) return Promise.resolve();
-    return new Promise((r) => this.esperandoRetomada.push(r));
+    return new Promise<void>((r) => this.esperandoRetomada.push(r)).then(() => {
+      if (this.erroFatal) throw this.erroFatal;
+    });
+  }
+
+  /** Para a partida: acorda quem espera a retomada para que ninguém fique travado. */
+  private falhar(e: Error): never {
+    this.erroFatal ??= e;
+    const fila = this.esperandoRetomada;
+    this.esperandoRetomada = [];
+    for (const acordar of fila) acordar();
+    throw e;
   }
 
   prazoVencido(): boolean {
@@ -151,6 +170,7 @@ export class Partida {
       fala = resposta.dado.fala;
       emocao = resposta.dado.emocao;
     } catch (e) {
+      if (ehFatal(e)) this.falhar(e);
       this.aviso(`testemunha indisponível: ${(e as Error).message}`);
     }
     return this.comandar({
@@ -210,9 +230,14 @@ export class Partida {
     while (this.estado.fase === 'ACUSACAO') {
       if (streamAcabou && !faltantesInseridos) {
         faltantesInseridos = true;
+        if (ehFatal(erroDoStream)) this.falhar(erroDoStream);
         const faltam = montador.faltantes();
         if (faltam.length > 0) inserirNaPosicaoPadrao(fila, faltam);
-        if (erroDoStream) this.aviso(`fala da acusação interrompida: ${(erroDoStream as Error).message}`);
+        if (erroDoStream) {
+          this.aviso(`fala da acusação interrompida: ${(erroDoStream as Error).message}`);
+          this.opcoes.llm.anotar(correlacao, 'fala encerrada com a frase fixa de fechamento');
+          fila.push({ texto: FRASE_DE_FECHAMENTO, emocao: 'confiante', alegacoes: [], destacar: false });
+        }
       }
       const seg = fila.shift();
       if (!seg) {
@@ -252,6 +277,7 @@ export class Partida {
 
     // Intervenção pendente precisa ser decidida antes de a fala terminar.
     await Promise.all(this.decisoesPendentes);
+    if (this.erroFatal) throw this.erroFatal;
     await this.aguardarRetomada();
     if (this.estado.fase === 'ACUSACAO') {
       if (this.prazoVencido()) this.exigir({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
@@ -285,7 +311,12 @@ export class Partida {
     if (!r.ok) return r;
     const pedido = r.valor[0];
     if (!pedido) throw new Error('intervenção sem evento');
-    const decisao = this.decidirIntervencao(pedido.seq, linhaContestadaSeq, transcricao);
+    // Erro fatal na decisão não vira rejeição solta: ele para a partida pela acusação em curso.
+    const decisao = this.decidirIntervencao(pedido.seq, linhaContestadaSeq, transcricao).catch(
+      (e: unknown) => {
+        if (!this.erroFatal) this.erroFatal = e instanceof Error ? e : new Error(String(e));
+      },
+    );
     this.decisoesPendentes.push(decisao);
     return { ok: true, pedidoSeq: pedido.seq, decisao };
   }
@@ -354,6 +385,7 @@ export class Partida {
           });
           cmd = { ...base, ...r.dado, avaliadoPor: 'JUIZ_IA' };
         } catch (e) {
+          if (ehFatal(e)) this.falhar(e);
           this.aviso(`juiz indisponível: ${(e as Error).message}`);
           cmd = {
             ...base,

@@ -1,1 +1,11 @@
-export {};
+export * from './aleatorio.ts';
+export * from './decide.ts';
+export * from './estado.ts';
+export * from './evolve.ts';
+export * from './intervencao.ts';
+export * from './niveis.ts';
+export * from './pontos.ts';
+export * from './projecao.ts';
+export * from './quesitos.ts';
+export * from './rito-juri.ts';
+export * from './rito-prototipo.ts';

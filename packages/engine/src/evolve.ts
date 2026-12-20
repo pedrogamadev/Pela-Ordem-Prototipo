@@ -1,0 +1,93 @@
+import type { EventoInterno } from '@pela-ordem/contracts';
+import type { Estado } from './estado.ts';
+
+/** Aplica um evento ao estado. Roda igual na API, no navegador e no replay. */
+export function evolve(estado: Estado, ev: EventoInterno): Estado {
+  const e: Estado = { ...estado, ultimoSeq: Math.max(estado.ultimoSeq, ev.seq) };
+  switch (ev.tipo) {
+    case 'SESSAO_INICIADA':
+      return {
+        ...e,
+        status: 'EM_ANDAMENTO',
+        sessao: {
+          casoId: ev.casoId,
+          casoVersao: ev.casoVersao,
+          casoHash: ev.casoHash,
+          nivel: ev.nivel,
+          semente: ev.semente,
+          ritoVersao: ev.ritoVersao,
+        },
+      };
+    case 'FASE_INICIADA':
+      return {
+        ...e,
+        fase: ev.fase,
+        prazoEm: ev.prazoEm,
+        comAPalavra: null,
+        pausa: null,
+        fasesOcorridas: [...e.fasesOcorridas, ev.fase],
+        status: ev.fase === 'ENCERRADA' ? 'ENCERRADA' : e.status,
+      };
+    case 'PALAVRA_CONCEDIDA':
+      return { ...e, comAPalavra: ev.participante };
+    case 'SEGMENTO_FALADO':
+      return {
+        ...e,
+        linhas: {
+          ...e.linhas,
+          [ev.seq]: { seq: ev.seq, autor: ev.autor, fase: e.fase ?? 'ABERTURA', alegacoes: ev.alegacoes },
+        },
+      };
+    case 'PERGUNTA_FEITA':
+      return { ...e, perguntas: ev.numero };
+    case 'FALA_DO_ALUNO':
+      return e;
+    case 'INTERVENCAO_PEDIDA':
+      return {
+        ...e,
+        intervencoes: {
+          ...e.intervencoes,
+          [ev.seq]: {
+            seq: ev.seq,
+            intervencao: ev.intervencao,
+            linhaContestadaSeq: ev.linhaContestadaSeq,
+            decidida: false,
+          },
+        },
+      };
+    case 'FALA_PAUSADA': {
+      const pendente = Object.values(e.intervencoes).find((i) => !i.decidida);
+      return { ...e, pausa: { desde: ev.em, intervencaoSeq: pendente?.seq ?? 0 } };
+    }
+    case 'FALA_RETOMADA':
+      return { ...e, pausa: null, prazoEm: ev.prazoEm, comAPalavra: ev.participante };
+    case 'TEMPO_ESGOTADO':
+      return e;
+    case 'INTERVENCAO_DECIDIDA': {
+      const anterior = e.intervencoes[ev.intervencaoSeq];
+      if (!anterior) return e;
+      return {
+        ...e,
+        intervencoes: { ...e.intervencoes, [ev.intervencaoSeq]: { ...anterior, decidida: true } },
+      };
+    }
+    case 'PONTOS_CONCEDIDOS':
+      return {
+        ...e,
+        pontos: e.pontos + ev.pontos,
+        armadilhasPontuadas: [...e.armadilhasPontuadas, ev.armadilhaId],
+      };
+    case 'VOTOS_REGISTRADOS':
+      return { ...e, votos: ev.votos };
+    case 'VOTO_ABERTO':
+      return e;
+    case 'VEREDITO_PROFERIDO':
+      return { ...e, veredito: ev.veredito };
+    case 'BASTIDORES_LIBERADOS':
+      return e;
+  }
+}
+
+export function reconstruir(eventos: readonly EventoInterno[], inicial: Estado): Estado {
+  return eventos.reduce(evolve, inicial);
+}

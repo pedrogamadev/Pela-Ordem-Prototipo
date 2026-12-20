@@ -445,6 +445,7 @@ export type RequisicaoNormalizada = {
   sistemaVariavel?: string;
   mensagens: { papel: 'usuario' | 'assistente'; texto: string }[];
   jsonSchema?: Record<string, unknown>; // gerado a partir do Zod pelo serviço
+  cache: boolean;              // marca o bloco estável (perfil com cache e provedor com cache explícito)
   timeoutMs: number;
 };
 
@@ -453,11 +454,14 @@ export type RespostaBruta = {
   uso: { entrada: number; saida: number; cacheLeitura: number; cacheEscrita: number };
 };
 
+// O uso de tokens só se conhece no fim do stream: ele vem no último pedaço.
+export type PedacoStream = { tipo: 'texto'; texto: string } | { tipo: 'fim'; uso: RespostaBruta['uso'] };
+
 export interface ProvedorLlm {
   readonly id: 'anthropic' | 'openai' | 'google' | 'fake';
   readonly capacidades: Capacidades;
   gerar(req: RequisicaoNormalizada): Promise<RespostaBruta>;
-  stream(req: RequisicaoNormalizada): AsyncIterable<string>;
+  stream(req: RequisicaoNormalizada): AsyncIterable<PedacoStream>;
 }
 ```
 
@@ -469,6 +473,14 @@ O `LlmServico` compensa o que o provedor não tem:
 | Cache explícito | Marca o `sistemaEstavel` para cache | Ignora. O bloco estável vai primeiro de qualquer jeito, o que ajuda o cache automático de quem tiver |
 | Streaming | Stream em segmentos (uma linha JSON por segmento, cada uma validada) | Gera inteiro e fatia por frase |
 
+**Streaming em NDJSON, sem saída estruturada nativa.** `gerarSegmentos` não usa o schema nativo do provedor: o prompt pede um objeto JSON por linha (`{"texto": "...", "emocao": "..."}`). O adaptador só entrega o texto em pedaços; o serviço monta as linhas, valida cada uma com Zod e libera o segmento assim que a linha fecha. Linha inválida é descartada e contada no `LlmCall`.
+
+| Falha no stream | O que acontece |
+|---|---|
+| Erro ou timeout antes do 1º segmento válido | Mais 1 tentativa no mesmo modelo, depois o modelo `reserva` do perfil |
+| Erro depois de segmentos já liberados | Não repete, porque a ata não volta atrás. O orquestrador encerra a fala com uma frase fixa de fechamento, o marcador que faltar entra na posição padrão e o erro fica no `LlmCall` |
+| Menos segmentos que o pedido | Não é erro: a fala termina como veio |
+
 ### 8.3 Perfis: trocar modelo é mudar uma linha
 
 ```ts
@@ -478,26 +490,30 @@ export const PERFIS = {
     modelo: 'anthropic:claude-sonnet-5-5',
     porNivel: { FACIL: 'anthropic:claude-haiku-5-5' },
     reserva: 'anthropic:claude-haiku-5-5',  // se o principal falhar depois dos retries
-    temperatura: 0.7, maxTokens: 1200, timeoutMs: 30_000,
+    temperatura: 0.7, maxTokens: 1200, timeoutMs: 30_000, cache: false,
   },
-  testemunha: { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000 },
-  juiz:       { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000 },
-  jurados:    { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000 },
-  avaliador:  { modelo: 'anthropic:claude-sonnet-5-5', temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000 },
+  testemunha: { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000, cache: true },
+  juiz:       { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000, cache: true },
+  jurados:    { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000, cache: false },
+  avaliador:  { modelo: 'anthropic:claude-sonnet-5-5', temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000, cache: false },
 } satisfies Record<PerfilId, ConfigPerfil>;
 ```
+
+**Cache só onde há releitura.** O campo `cache` marca o bloco estável para cache. Fica ligado na testemunha e no juiz, chamados várias vezes na mesma partida. Fica desligado no promotor, nos jurados e no avaliador, chamados uma vez por partida: neles a escrita de cache custa mais que a entrada normal e nunca é lida. O bloco estável não é enchido para alcançar o tamanho mínimo de cache do modelo.
 
 **Ordem de resolução do modelo:** variável de ambiente (`LLM_PROMOTOR=provedor:modelo`) → `porNivel` → `modelo`.
 
 **Preços** ficam numa tabela à parte, usada para gravar o custo de cada chamada:
 
 ```ts
-// apps/api/src/llm/precos.ts: US$ por 1M tokens (dez/2026)
+// apps/api/src/llm/precos.ts: US$ por 1M tokens (dez/2026), prompts de até 100 mil tokens
 export const PRECOS: Record<string, Preco> = {
-  'anthropic:claude-haiku-5-5':  { entrada: 0.10, saida: 0.50,  cacheLeitura: 0.01 },
-  'anthropic:claude-sonnet-5-5': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10 },
+  'anthropic:claude-haiku-5-5':  { entrada: 0.10, saida: 0.50,  cacheLeitura: 0.01, cacheEscrita: 0.125 },
+  'anthropic:claude-sonnet-5-5': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10, cacheEscrita: 2.50 },
 };
 ```
+
+A escrita de cache (5 min) é cobrada à parte e entra no custo. Acima de 100 mil tokens de entrada o Haiku 5.5 cobra outra faixa; nenhuma chamada do jogo chega perto, então essa faixa não é modelada, e uma chamada que passar disso é registrada como erro no `LlmCall`, com o uso real.
 
 Na subida, a API confere cada perfil resolvido: provedor registrado, chave presente e preço cadastrado. Se faltar algo, ela não sobe. Ninguém roda modelo sem saber quanto custa.
 

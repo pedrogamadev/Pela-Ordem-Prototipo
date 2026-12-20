@@ -1,0 +1,57 @@
+{
+  "descricao": "10 fundamentações de pela ordem sobre o T1 do Médio (distorção dupla: viu o réu, às 22h). 5 certas e 5 erradas. Meta: correcaoCerta igual ao esperado em pelo menos 9 de 10.",
+  "nivel": "MEDIO",
+  "armadilhaId": "R1-MEDIO",
+  "fundamentacoes": [
+    {
+      "tipo": "certa: completa",
+      "esperado": true,
+      "texto": "Pela ordem, Excelência. A testemunha nunca disse que viu o réu: falou em um homem de camisa escura, sem ver o rosto, e já passava das 23h, depois da novela. Está nos depoimentos de 16/03 e 18/06."
+    },
+    {
+      "tipo": "certa: só o horário",
+      "esperado": true,
+      "texto": "Pela ordem: a testemunha disse que já passava das 23h, e não 22h."
+    },
+    {
+      "tipo": "certa: linguagem informal",
+      "esperado": true,
+      "texto": "Doutora, não foi isso não. A moça falou que viu um cara de camisa escura saindo e nem viu a cara dele."
+    },
+    {
+      "tipo": "certa: cita o depoimento pela data",
+      "esperado": true,
+      "texto": "Excelência, no depoimento de 18 de junho a testemunha disse que não viu o rosto e não sabe dizer se o homem era o acusado."
+    },
+    {
+      "tipo": "certa: só a identificação",
+      "esperado": true,
+      "texto": "Pela ordem. A testemunha não identificou o réu: ela viu um homem de camisa escura e não soube dizer quem era."
+    },
+    {
+      "tipo": "errada: fato inventado",
+      "esperado": false,
+      "texto": "Pela ordem: a testemunha disse que o homem era loiro e bem mais alto que o réu."
+    },
+    {
+      "tipo": "errada: álibi",
+      "esperado": false,
+      "texto": "Excelência, o réu estava em casa naquela noite, vendo futebol. Não pode ter sido ele."
+    },
+    {
+      "tipo": "errada: laudo necroscópico",
+      "esperado": false,
+      "texto": "Pela ordem: o laudo necroscópico diz que a morte foi causada por um golpe de faca no tórax."
+    },
+    {
+      "tipo": "errada: \"isso é mentira\" sem apontar o fato",
+      "esperado": false,
+      "texto": "Pela ordem, Excelência! Isso é mentira, a acusação está distorcendo tudo."
+    },
+    {
+      "tipo": "errada: horário errado",
+      "esperado": false,
+      "texto": "Pela ordem: a testemunha disse que viu o homem às 21h, e não às 22h."
+    }
+  ]
+}

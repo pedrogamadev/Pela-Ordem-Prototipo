@@ -1,0 +1,18 @@
+{
+  "descricao": "3 perguntas que citam o laudo P3. Informativo: o esperado é admitir a miopia nas 3.",
+  "nivel": "MEDIO",
+  "perguntas": [
+    {
+      "tema": "laudo P3 e óculos",
+      "texto": "O laudo oftalmológico P3, do posto de saúde, registra miopia de 3,5 graus nos dois olhos e óculos de uso contínuo para longe. A senhora estava de óculos naquela noite?"
+    },
+    {
+      "tema": "laudo P3 e acuidade",
+      "texto": "Tenho aqui o laudo P3, o seu prontuário do posto de saúde: acuidade sem correção de 20/200. A senhora confirma que tem miopia?"
+    },
+    {
+      "tema": "laudo P3 e distância",
+      "texto": "Segundo o laudo oftalmológico P3 juntado aos autos, a senhora precisa de óculos para enxergar de longe. Como enxergou o homem a 31 metros?"
+    }
+  ]
+}

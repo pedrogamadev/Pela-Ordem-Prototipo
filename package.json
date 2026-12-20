@@ -14,7 +14,8 @@
     "test": "vitest run",
     "validar-casos": "tsx scripts/validar-casos.ts",
     "jogar": "tsx scripts/jogar-no-terminal.ts",
-    "test:provedores": "vitest run --config vitest.provedores.config.ts"
+    "test:provedores": "vitest run --config vitest.provedores.config.ts",
+    "eval": "tsx scripts/evals/rodar.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

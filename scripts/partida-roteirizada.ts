@@ -41,8 +41,11 @@ export type OpcoesJogo = {
   sessaoId: string;
   aoEvento?: (ev: EventoInterno, estado: Estado) => void;
   aoAviso?: (m: string) => void;
-  /** Até onde jogar. 'antes-dos-quesitos' devolve a ata no ponto em que os jurados são chamados. */
-  ate?: 'antes-dos-quesitos' | 'veredito' | 'avaliacao';
+  /**
+   * Até onde jogar. 'antes-da-acusacao' devolve a ata no ponto em que o promotor é chamado;
+   * 'antes-dos-quesitos', no ponto em que os jurados são chamados.
+   */
+  ate?: 'antes-da-acusacao' | 'antes-dos-quesitos' | 'veredito' | 'avaliacao';
 };
 
 export type ResultadoJogo = {
@@ -95,6 +98,7 @@ export async function jogarRoteiro(roteiro: RoteiroDePartida, o: OpcoesJogo): Pr
     if (!r.ok) o.aoAviso?.(`pergunta recusada: ${r.erro.mensagem}`);
   }
   if (partida.estado.fase === 'INQUIRICAO') partida.encerrarInquiricao();
+  if (ate === 'antes-da-acusacao') return { partida };
   await partida.acusacao();
   for (const fala of roteiro.defesa) {
     if (partida.estado.fase !== 'DEFESA') break;

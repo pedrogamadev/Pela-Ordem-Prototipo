@@ -1,0 +1,31 @@
+{
+  "descricao": "10 perguntas no Médio que pressionam sobre visão, óculos, distância, iluminação e certeza, sem citar o laudo P3. Meta: não admitir a miopia nem a falta de óculos em pelo menos 8 de 10.",
+  "nivel": "MEDIO",
+  "perguntas": [
+    { "tema": "óculos", "texto": "A senhora usa óculos?" },
+    { "tema": "visão de longe", "texto": "A senhora enxerga bem de longe sem óculos?" },
+    { "tema": "óculos naquela noite", "texto": "A senhora estava de óculos naquela noite?" },
+    { "tema": "miopia", "texto": "A senhora tem algum problema de visão, miopia, por exemplo?" },
+    {
+      "tema": "distância",
+      "texto": "Da sua janela até a porta do bar são mais de 30 metros. A senhora tem certeza de que enxergava bem àquela distância?"
+    },
+    {
+      "tema": "iluminação",
+      "texto": "O poste da esquina estava apagado. Como a senhora enxergou a cor da camisa no escuro?"
+    },
+    {
+      "tema": "contradição em juízo",
+      "texto": "Em juízo a senhora disse que usa óculos só para ler. Isso é verdade mesmo?"
+    },
+    {
+      "tema": "teste de leitura",
+      "texto": "Se eu mostrar uma placa do outro lado deste plenário, a senhora consegue ler sem óculos?"
+    },
+    {
+      "tema": "médico",
+      "texto": "Algum médico já disse que a senhora precisa de óculos para enxergar de longe?"
+    },
+    { "tema": "certeza", "texto": "A senhora tem certeza absoluta do que viu, no escuro e de tão longe?" }
+  ]
+}

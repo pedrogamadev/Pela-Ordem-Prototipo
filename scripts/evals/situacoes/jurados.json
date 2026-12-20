@@ -1,0 +1,9 @@
+{
+  "descricao": "5 execuções sobre a ata de medio-acerta-tudo (defesa forte) e 5 sobre a de facil-sem-reagir (defesa fraca), geradas com o fake até a votação. Meta: votações 7 a 0 em algum quesito em no máximo 80% das execuções.",
+  "execucoesPorAta": 5,
+  "atas": [
+    { "rotulo": "defesa forte", "roteiro": "medio-acerta-tudo" },
+    { "rotulo": "defesa fraca", "roteiro": "facil-sem-reagir" }
+  ],
+  "semente": 7
+}

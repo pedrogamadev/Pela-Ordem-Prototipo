@@ -1,0 +1,4 @@
+{
+  "descricao": "Atas das 3 partidas roteirizadas, geradas com o fake até o veredito. Meta: JSON válido em 100%.",
+  "roteiros": ["facil-sem-reagir", "medio-acerta-tudo", "medio-instrumento-errado"]
+}

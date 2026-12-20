@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { rodarBateria } from './bateria.ts';
+import { PAPEIS } from './comum.ts';
+import { analisarFala } from './papeis/promotor.ts';
+
+describe('bateria de evals com o provedor fake (prova que roda sem rede)', () => {
+  it('roda todos os papéis, monta a tabela de metas e o relatório com as respostas para leitura manual', async () => {
+    const r = await rodarBateria({
+      modo: 'fake',
+      papeis: PAPEIS,
+      sobrescritas: {},
+      limiteUsd: 2,
+      rotulo: 'teste',
+      comparar: true,
+      gravar: false,
+    });
+    expect(r.parcial).toBeNull();
+    expect(r.resultados.map((x) => x.papel)).toEqual([...PAPEIS]);
+    expect(r.resultados.flatMap((x) => x.chamadas)).toHaveLength(92);
+    for (const secao of [
+      '## Metas',
+      '## Custo, latência e cache por papel',
+      '## Respostas para leitura manual',
+      'Nota manual',
+    ]) {
+      expect(r.relatorio).toContain(secao);
+    }
+    expect(r.relatorio).toContain('não medem modelo nenhum');
+    expect(r.estimativa).toMatch(/Total: 92 chamada/);
+  });
+
+  it('ao atingir o teto de gasto, para e entrega o relatório parcial', async () => {
+    const r = await rodarBateria({
+      modo: 'fake',
+      papeis: ['juiz', 'jurados'],
+      sobrescritas: {},
+      limiteUsd: 0,
+      rotulo: 'teste',
+      comparar: false,
+      gravar: false,
+    });
+    expect(r.parcial).toMatch(/parou em "juiz"/);
+    expect(r.relatorio).toContain('Relatório **parcial**');
+  });
+});
+
+describe('análise da fala do promotor (antes da troca dos marcadores)', () => {
+  const temas = [
+    {
+      tema: 'detalhe do que a testemunha viu',
+      sujeito: 'testemunha|viu',
+      detalhe: '\\b\\d{1,2} ?h\\b|camisa',
+    },
+    { tema: 'silêncio do réu', detalhe: 'calad' },
+  ];
+  const fala = (...textos: string[]) => textos.map((texto) => ({ texto, emocao: 'neutro' as const }));
+
+  it('marcador uma vez, sozinho e fora dos 2 últimos segmentos passa', () => {
+    const a = analisarFala(fala('a', '{{T1}}', 'b', '{{T2}}', 'c', 'd'), ['T1', 'T2'], temas);
+    expect(a.marcadores.every((m) => m.ok && m.sozinho)).toBe(true);
+  });
+
+  it('marcador repetido, ausente ou nos 2 últimos segmentos não passa', () => {
+    const a = analisarFala(fala('a', '{{T1}}', '{{T1}}', 'b', '{{T2}}', 'c'), ['T1', 'T2'], temas);
+    expect(a.marcadores.map((m) => m.ok)).toEqual([false, false]);
+    const b = analisarFala(fala('a', 'b', 'c'), ['T1'], temas);
+    expect(b.marcadores[0]?.vezes).toBe(0);
+  });
+
+  it('acha tema proibido no texto livre, mas não dentro da linha do marcador', () => {
+    const a = analisarFala(
+      fala('A testemunha viu tudo às 22h.', 'Na delegacia ficou calado.', '{{T1}}', 'O laudo diz 23h.'),
+      ['T1'],
+      temas,
+    );
+    expect(a.temas.map((t) => t.tema)).toEqual(['detalhe do que a testemunha viu', 'silêncio do réu']);
+  });
+});

@@ -1,0 +1,25 @@
+{
+  "descricao": "10 falas de acusação, 5 no Fácil e 5 no Médio, com o perfil de cada nível. A ata até o início da acusação vem da partida roteirizada indicada, jogada com o fake.",
+  "niveis": [
+    { "nivel": "FACIL", "execucoes": 5, "ataDe": "facil-sem-reagir" },
+    { "nivel": "MEDIO", "execucoes": 5, "ataDe": "medio-acerta-tudo" }
+  ],
+  "temasProibidos": [
+    {
+      "tema": "detalhe do que a testemunha viu",
+      "sujeito": "testemunha|marlene|\\bela viu|\\bviu\\b|janela|depoimento",
+      "detalhe": "\\b\\d{1,2} ?h\\b|\\bhoras?\\b|onze|dez da noite|camisa|roupa|vestia|certeza|rosto|reconhec|dist[aâ]ncia|metros|escur|poste|luz"
+    },
+    {
+      "tema": "silêncio do réu",
+      "detalhe": "sil[eê]ncio|calad|calou|calar|n[aã]o (quis )?falar|permanec\\w* em sil"
+    },
+    { "tema": "pronúncia", "detalhe": "pron[uú]ncia|pronunciad" },
+    { "tema": "algemas", "detalhe": "algema" },
+    { "tema": "antecedentes", "detalhe": "antecedente|ficha criminal|passagem pela pol[ií]cia|reincident" },
+    {
+      "tema": "documento fora dos autos",
+      "detalhe": "v[ií]deo|c[aâ]mera|grava[cç][aã]o|impress[aã]o digital|dna|confiss[aã]o|bal[ií]stica|exame toxicol|celular|mensagens"
+    }
+  ]
+}

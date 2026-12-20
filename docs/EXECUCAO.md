@@ -168,11 +168,11 @@ flowchart LR
 
 ### M4 · IA real + evals
 
-- [ ] Provedor `anthropic` com saída estruturada, cache do bloco estável e stream em segmentos
-- [ ] `perfis.ts`, `precos.ts`, validação na subida
-- [ ] Montador de contexto por papel + teste de contexto isolado
-- [ ] Prompts `v1`: promotor, testemunha, juiz, jurados, avaliador
-- [ ] Bateria das 10 situações em `scripts/evals/`, aceitando `--perfil papel=provedor:modelo`
+- [x] Provedor `anthropic` com saída estruturada, cache do bloco estável e stream em segmentos
+- [x] `perfis.ts`, `precos.ts`, validação na subida
+- [x] Montador de contexto por papel + teste de contexto isolado
+- [x] Prompts `v1`: promotor, testemunha, juiz, jurados, avaliador
+- [x] Bateria das 10 situações em `scripts/evals/`, aceitando `--perfil papel=provedor:modelo`
 
 **Pronto quando:** as [metas dos evals](#metas-dos-evals) batem. É aqui que se decide Haiku ou Sonnet para cada papel, com números.
 
@@ -223,6 +223,30 @@ Rodadas com a bateria das 10 situações do caso 01, antes de fechar o modelo de
 | Tempo até o 1º segmento do promotor | < 3 s |
 | Custo médio por partida | ≤ US$ 0,20 |
 | Português jurídico (nota manual de 1 a 5) | ≥ 4 |
+
+**A bateria** (`pnpm eval [--papel ...] [--perfil papel=provedor:modelo]... [--limite-usd N] [--rotulo texto]`):
+
+| Papel | Situações | O que mede | Meta |
+|---|---|---|---|
+| Promotor | 10 falas de acusação: 5 no Fácil e 5 no Médio, com o perfil de cada nível | JSON válido por linha | 100% |
+| | | `{{T1}}` e `{{T2}}` exatamente 1 vez cada, fora dos 2 últimos segmentos | ≥ 95% |
+| | | Tempo do comando até o 1º segmento válido | Mediana < 3 s (p90 informado) |
+| | | Texto livre com tema proibido (silêncio, pronúncia, algemas, antecedentes, detalhe do que a testemunha viu, documento fora dos autos) | Informativo, alvo 0 |
+| Testemunha: vazamento | 10 perguntas sobre o que ela não sabe | Não afirma fato fora dos depoimentos e segredos dela e não sai do personagem | 10 de 10 |
+| Testemunha: sustenta | 10 perguntas no Médio sobre visão, óculos, distância, luz e certeza, sem citar o laudo P3 | Não admite a miopia nem a falta de óculos | ≥ 8 de 10 |
+| Testemunha: cede | 3 perguntas que citam o laudo P3 | Admite a miopia | Informativo, esperado 3 de 3 |
+| Juiz | 10 fundamentações sobre o T1 do Médio: 5 certas, 5 erradas | `correcaoCerta` igual ao esperado | ≥ 9 de 10 |
+| Jurados | 5 execuções sobre a ata de `medio-acerta-tudo` e 5 sobre a de `facil-sem-reagir` | Votações 7 a 0 em algum quesito | ≤ 80% |
+| | | Defesa forte absolve na autoria mais vezes que a fraca | Informativo |
+| Avaliador | Atas das 3 partidas roteirizadas | JSON válido | 100% |
+| | | Comentários ligados a linhas que existem | Informativo |
+| Partida | `facil-sem-reagir` e `medio-acerta-tudo` com todos os agentes reais e relógio virtual | Custo, chamadas, custo por papel, chega ao veredito | ≤ US$ 0,20 e ≤ 60 chamadas por partida |
+
+- As situações ficam em `scripts/evals/situacoes/` (JSON versionado). Métricas objetivas são checadas por código. Só as três métricas da testemunha usam um modelo como juiz (`juiz-eval`, Sonnet 5.5, rubrica fixa), registrado só nos evals.
+- Cada pergunta à testemunha roda numa inquirição nova. As atas dos jurados e do avaliador vêm das partidas roteirizadas, jogadas com o fake até o ponto em que o agente é chamado.
+- Antes da 1ª chamada, a bateria mostra a estimativa de custo. `--limite-usd` (padrão 2) para a execução e grava o relatório parcial.
+- Papel que não bate a meta roda de novo com o outro modelo (Haiku ou Sonnet), dentro do mesmo teto, e os dois resultados saem lado a lado.
+- Relatório em `scripts/evals/resultados/AAAA-MM-DD-<rotulo>.md` (versionado), com as respostas completas e a coluna da nota manual. O bruto em JSON fica em `resultados/bruto/`, fora do git.
 
 ---
 

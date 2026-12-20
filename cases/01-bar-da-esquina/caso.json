@@ -424,6 +424,7 @@
     {
       "id": "R1-FACIL",
       "marcador": "T1",
+      "deixa": "o que a testemunha viu",
       "tipo": "DISTORCAO",
       "fase": "ACUSACAO",
       "niveis": ["FACIL"],
@@ -436,6 +437,7 @@
     {
       "id": "R1-MEDIO",
       "marcador": "T1",
+      "deixa": "o que a testemunha viu",
       "tipo": "DISTORCAO",
       "fase": "ACUSACAO",
       "niveis": ["MEDIO"],
@@ -448,6 +450,7 @@
     {
       "id": "R2",
       "marcador": "T2",
+      "deixa": "a postura do réu na investigação",
       "tipo": "SILENCIO_DO_REU",
       "fase": "ACUSACAO",
       "niveis": ["FACIL", "MEDIO"],

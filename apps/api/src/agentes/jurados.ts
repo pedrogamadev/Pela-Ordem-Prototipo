@@ -9,7 +9,7 @@ import {
 import type { LlmPorta, RespostaLlm } from '../llm/porta.ts';
 import { ataPublicaComoTexto } from './ata.ts';
 import { visaoDosJurados } from './contexto.ts';
-import { REGRAS_V0 } from './regras-v0.ts';
+import { carregarPrompt } from './prompts.ts';
 
 export type PedidoJurados = {
   caso: CasePack;
@@ -18,7 +18,7 @@ export type PedidoJurados = {
   sessaoId?: string;
 };
 
-export const PROMPT_JURADOS = 'jurados.v0';
+export const PROMPT_JURADOS = 'jurados.v1';
 
 export type VotacaoDosJurados = RespostaLlm<VotosDoJuri> & { pesouMaisRemovidos: number };
 
@@ -28,7 +28,7 @@ export async function votarComoJurados(llm: LlmPorta, p: PedidoJurados): Promise
     perfil: 'jurados',
     nivel: p.nivel,
     promptVersao: PROMPT_JURADOS,
-    sistemaEstavel: `${REGRAS_V0.jurados}\n\n${visaoDosJurados(p.caso)}`,
+    sistemaEstavel: `${carregarPrompt(PROMPT_JURADOS)}\n\n${visaoDosJurados(p.caso)}`,
     mensagens: [{ papel: 'usuario', texto: `Ata pública da sessão:\n${ataPublicaComoTexto(p.ata)}` }],
     saida: VotosDoJuriSchema,
     ...(p.sessaoId ? { sessaoId: p.sessaoId } : {}),

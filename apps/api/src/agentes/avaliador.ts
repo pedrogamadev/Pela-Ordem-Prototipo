@@ -8,7 +8,7 @@ import {
 import type { LlmPorta, RespostaLlm } from '../llm/porta.ts';
 import { ataPublicaComoTexto } from './ata.ts';
 import { visaoDoAvaliador } from './contexto.ts';
-import { REGRAS_V0 } from './regras-v0.ts';
+import { carregarPrompt } from './prompts.ts';
 
 export type PedidoAvaliador = {
   caso: CasePack;
@@ -17,7 +17,7 @@ export type PedidoAvaliador = {
   sessaoId?: string;
 };
 
-export const PROMPT_AVALIADOR = 'avaliador.v0';
+export const PROMPT_AVALIADOR = 'avaliador.v1';
 
 export type AvaliacaoDaPartida = RespostaLlm<AvaliacaoSaida> & {
   comentariosDescartados: number;
@@ -35,7 +35,7 @@ export async function avaliarPartida(llm: LlmPorta, p: PedidoAvaliador): Promise
     perfil: 'avaliador',
     nivel: p.nivel,
     promptVersao: PROMPT_AVALIADOR,
-    sistemaEstavel: `${REGRAS_V0.avaliador}\n\n${visaoDoAvaliador(p.caso, p.nivel)}`,
+    sistemaEstavel: `${carregarPrompt(PROMPT_AVALIADOR)}\n\n${visaoDoAvaliador(p.caso, p.nivel)}`,
     mensagens: [
       {
         papel: 'usuario',

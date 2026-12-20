@@ -1,7 +1,7 @@
 import { type CasePack, type DecisaoJuiz, DecisaoJuizSchema, type Nivel } from '@pela-ordem/contracts';
 import type { LlmPorta, RespostaLlm } from '../llm/porta.ts';
 import { fatosDaLinha, visaoDoJuiz } from './contexto.ts';
-import { REGRAS_V0 } from './regras-v0.ts';
+import { carregarPrompt } from './prompts.ts';
 
 export type PedidoJuiz = {
   caso: CasePack;
@@ -14,7 +14,7 @@ export type PedidoJuiz = {
   sessaoId?: string;
 };
 
-export const PROMPT_JUIZ = 'juiz.v0';
+export const PROMPT_JUIZ = 'juiz.v1';
 
 /**
  * O juiz só decide se a explicação do aluno corrige o fato contestado. Instrumento, linha e prazo
@@ -25,7 +25,7 @@ export async function decidirComoJuiz(llm: LlmPorta, p: PedidoJuiz): Promise<Res
     perfil: 'juiz',
     nivel: p.nivel,
     promptVersao: PROMPT_JUIZ,
-    sistemaEstavel: `${REGRAS_V0.juiz}\n\n${visaoDoJuiz(p.caso, p.nivel)}`,
+    sistemaEstavel: `${carregarPrompt(PROMPT_JUIZ)}\n\n${visaoDoJuiz(p.caso, p.nivel)}`,
     mensagens: [
       {
         papel: 'usuario',

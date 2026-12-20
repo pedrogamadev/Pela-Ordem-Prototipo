@@ -49,9 +49,14 @@ export function visaoDaTestemunha(caso: CasePack, nivel: Nivel, testemunhaId: st
 
 /**
  * Promotor: autos do nível, rito, estratégia, teses e jurisprudência permitida.
- * Do roteiro, só os marcadores. Nunca a frase plantada, a verdade ou os segredos.
+ * Do roteiro, só o marcador e a deixa (o assunto, sem afirmar nada). Nunca a frase plantada, a verdade
+ * ou os segredos.
  */
-export function visaoDoPromotor(caso: CasePack, nivel: Nivel, marcadores: { marcador: string }[]): string {
+export function visaoDoPromotor(
+  caso: CasePack,
+  nivel: Nivel,
+  marcadores: { marcador: string; deixa: string }[],
+): string {
   const p = caso.personagens.promotor;
   return [
     `## O caso\n${ficha(caso)}`,
@@ -60,7 +65,7 @@ export function visaoDoPromotor(caso: CasePack, nivel: Nivel, marcadores: { marc
     `## Sua estratégia\n${p.estrategia.map((e) => `- ${e}`).join('\n')}`,
     `## Teses da acusação\n${caso.teses.acusacao.map((e) => `- ${e}`).join('\n')}`,
     `## Jurisprudência permitida\n${caso.teses.jurisprudencia.map((e) => `- ${e}`).join('\n')}`,
-    `## Marcadores\n${marcadores.map((m) => `- {{${m.marcador}}}`).join('\n')}`,
+    `## Marcadores (na ordem; ao lado, só o assunto do trecho)\n${marcadores.map((m) => `- {{${m.marcador}}}: ${m.deixa}`).join('\n')}`,
     `## Autos do processo\n${autosDoNivel(caso, nivel).map(textoDoDocumento).join('\n\n')}`,
   ].join('\n\n');
 }

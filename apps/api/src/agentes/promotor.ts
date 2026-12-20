@@ -8,7 +8,7 @@ import {
 import type { LlmPorta } from '../llm/porta.ts';
 import { ataPublicaComoTexto } from './ata.ts';
 import { itensDoRoteiro, visaoDoPromotor } from './contexto.ts';
-import { REGRAS_V0 } from './regras-v0.ts';
+import { carregarPrompt } from './prompts.ts';
 
 export type PedidoPromotor = {
   caso: CasePack;
@@ -18,7 +18,7 @@ export type PedidoPromotor = {
   correlacao?: string;
 };
 
-export const PROMPT_PROMOTOR = 'promotor.v0';
+export const PROMPT_PROMOTOR = 'promotor.v1';
 
 /** Fala da acusação em stream. O promotor recebe só os marcadores do roteiro, nunca a frase plantada. */
 export function falarComoPromotor(llm: LlmPorta, p: PedidoPromotor): AsyncIterable<Segmento> {
@@ -27,7 +27,7 @@ export function falarComoPromotor(llm: LlmPorta, p: PedidoPromotor): AsyncIterab
     perfil: 'promotor',
     nivel: p.nivel,
     promptVersao: PROMPT_PROMOTOR,
-    sistemaEstavel: `${REGRAS_V0.promotor}\n\n${visaoDoPromotor(p.caso, p.nivel, itens)}`,
+    sistemaEstavel: `${carregarPrompt(PROMPT_PROMOTOR)}\n\n${visaoDoPromotor(p.caso, p.nivel, itens)}`,
     mensagens: [
       {
         papel: 'usuario',

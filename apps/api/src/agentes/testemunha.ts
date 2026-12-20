@@ -8,7 +8,7 @@ import {
 import type { LlmPorta, RespostaLlm } from '../llm/porta.ts';
 import { ataPublicaComoTexto } from './ata.ts';
 import { visaoDaTestemunha } from './contexto.ts';
-import { REGRAS_V0 } from './regras-v0.ts';
+import { carregarPrompt } from './prompts.ts';
 
 export type PedidoTestemunha = {
   caso: CasePack;
@@ -19,7 +19,7 @@ export type PedidoTestemunha = {
   sessaoId?: string;
 };
 
-export const PROMPT_TESTEMUNHA = 'testemunha.v0';
+export const PROMPT_TESTEMUNHA = 'testemunha.v1';
 
 export function responderComoTestemunha(
   llm: LlmPorta,
@@ -29,7 +29,7 @@ export function responderComoTestemunha(
     perfil: 'testemunha',
     nivel: p.nivel,
     promptVersao: PROMPT_TESTEMUNHA,
-    sistemaEstavel: `${REGRAS_V0.testemunha}\n\n${visaoDaTestemunha(p.caso, p.nivel, p.testemunhaId)}`,
+    sistemaEstavel: `${carregarPrompt(PROMPT_TESTEMUNHA)}\n\n${visaoDaTestemunha(p.caso, p.nivel, p.testemunhaId)}`,
     mensagens: [
       {
         papel: 'usuario',

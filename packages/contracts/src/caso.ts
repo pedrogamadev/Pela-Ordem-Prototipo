@@ -77,6 +77,14 @@ export const ItemRoteiroSchema = z.object({
   id: z.string().min(1),
   /** Marcador que o promotor escreve no lugar da frase: T1 vira {{T1}}. */
   marcador: z.string().regex(/^T\d+$/),
+  /**
+   * O que o promotor recebe no lugar da frase: só o assunto do trecho, sem afirmar nada.
+   * Ex.: T1 "o que a testemunha viu". No máximo 8 palavras.
+   */
+  deixa: z
+    .string()
+    .min(1)
+    .refine((t) => t.trim().split(/\s+/).length <= 8, 'a deixa tem no máximo 8 palavras'),
   tipo: z.enum(['DISTORCAO', 'SILENCIO_DO_REU', 'ARGUMENTO_DE_AUTORIDADE', 'DOCUMENTO_SURPRESA']),
   fase: z.enum(['INQUIRICAO', 'ACUSACAO', 'REPLICA']),
   niveis: z.array(NivelSchema).min(1),

@@ -65,6 +65,14 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).erros.join('\n')).toMatch(/marcador T1 repetido/);
   });
 
+  it('falha se a deixa do marcador passa de 8 palavras', () => {
+    const caso = original();
+    const r2 = caso.roteiro.find((r) => r.id === 'R2');
+    if (!r2) throw new Error('caso sem R2');
+    r2.deixa = 'o réu ficou calado na delegacia e isso é suspeito';
+    expect(validarCaso(caso).erros.join('\n')).toMatch(/deixa tem no máximo 8 palavras/);
+  });
+
   it('conta dias úteis estritamente entre as datas', () => {
     // 2026-11-24 é terça: entre a quarta anterior (18) e a terça ficam qui, sex, seg.
     expect(diasUteisEntre('2026-11-18', '2026-11-24')).toBe(3);

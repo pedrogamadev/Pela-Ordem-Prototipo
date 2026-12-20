@@ -1,0 +1,288 @@
+import { randomInt } from 'node:crypto';
+import { createInterface } from 'node:readline';
+import { parseArgs } from 'node:util';
+import { type CasePack, type Nivel, NivelSchema, type TipoIntervencao } from '@pela-ordem/contracts';
+import { NIVEIS } from '@pela-ordem/engine';
+import { itensDoRoteiro, textoDoDocumento } from '../apps/api/src/agentes/contexto.ts';
+import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
+import { criarLlmFake } from '../apps/api/src/llm/fabrica.ts';
+import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
+import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
+import { Partida } from '../apps/api/src/orquestrador/partida.ts';
+import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
+import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
+import { formatarAvaliacao, formatarEvento, listarAutos } from './terminal/formatar.ts';
+
+const AJUDA = `Uso: pnpm jogar [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
+
+  --nivel       Fácil ou Médio. Sem o parâmetro, o jogo pergunta.
+  --velocidade  Acelera o relógio do jogo (20 = um minuto em 3 segundos). Padrão 1.
+  --roteiro     Joga sozinho, seguindo um roteiro de scripts/partidas/.
+  --semente     Semente do sorteio dos quesitos.`;
+
+type Contexto = { caso: CasePack; hash: string; llm: LlmPorta; registro: RegistroLlm; relogio: Relogio };
+
+class Entrada {
+  private fila: string[] = [];
+  private esperando: ((l: string | null) => void) | null = null;
+  private fechada = false;
+  constructor() {
+    const rl = createInterface({ input: process.stdin, terminal: false });
+    rl.on('line', (l) => {
+      if (this.esperando) {
+        const e = this.esperando;
+        this.esperando = null;
+        e(l);
+      } else this.fila.push(l);
+    });
+    rl.on('close', () => {
+      this.fechada = true;
+      this.esperando?.(null);
+    });
+  }
+  ler(prompt?: string): Promise<string | null> {
+    if (prompt) process.stdout.write(prompt);
+    const l = this.fila.shift();
+    if (l !== undefined) return Promise.resolve(l);
+    if (this.fechada) return Promise.resolve(null);
+    return new Promise((r) => {
+      this.esperando = r;
+    });
+  }
+  cancelar(): void {
+    const e = this.esperando;
+    this.esperando = null;
+    e?.('');
+  }
+}
+
+function nivelDoTexto(texto: string | undefined): Nivel | undefined {
+  if (!texto) return undefined;
+  const n = texto.trim().toUpperCase().replace('Á', 'A').replace('É', 'E');
+  const r = NivelSchema.safeParse(n);
+  if (!r.success || n === 'DIFICIL') throw new Error(`nível inválido: ${texto} (use facil ou medio)`);
+  return r.data;
+}
+
+function resumoDaIa(registro: RegistroLlm): string {
+  const chamadas = registro.chamadas.length;
+  const falhas = registro.chamadas.filter((c) => !c.sucesso).length;
+  return `\nChamadas de IA: ${chamadas}${falhas ? ` (${falhas} com erro)` : ''}`;
+}
+
+async function jogarRoteirizado(ctx: Contexto, caminho: string, nivel: Nivel | undefined): Promise<number> {
+  const roteiro = lerRoteiro(caminho);
+  if (nivel && nivel !== roteiro.nivel) {
+    throw new Error(`o roteiro é do nível ${roteiro.nivel}, mas --nivel pediu ${nivel}`);
+  }
+  console.log(`Partida roteirizada: ${roteiro.descricao}\n`);
+  const { partida, avaliacao } = await jogarRoteiro(roteiro, {
+    caso: ctx.caso,
+    casoHash: ctx.hash,
+    llm: ctx.llm,
+    relogio: ctx.relogio,
+    sessaoId: `terminal-${Date.now()}`,
+    aoEvento: (ev, estado) => {
+      const linha = formatarEvento(ev, estado);
+      if (linha) console.log(linha);
+    },
+    aoAviso: (m) => console.log(`   (aviso: ${m})`),
+  });
+  if (avaliacao) console.log(formatarAvaliacao(avaliacao, partida.estado.pontos));
+  console.log(resumoDaIa(ctx.registro));
+  const ok =
+    partida.estado.veredito === roteiro.esperado.veredito &&
+    partida.estado.pontos === roteiro.esperado.pontos;
+  console.log(
+    `\nEsperado: ${roteiro.esperado.veredito}, ${roteiro.esperado.pontos} pontos. Obtido: ${partida.estado.veredito}, ${partida.estado.pontos} pontos. ${ok ? 'OK' : 'DIVERGENTE'}`,
+  );
+  if (!partida.estado.veredito) return 1;
+  return ok ? 0 : 1;
+}
+
+async function jogarInterativo(
+  ctx: Contexto,
+  nivelInicial: Nivel | undefined,
+  semente: number,
+): Promise<number> {
+  const entrada = new Entrada();
+  console.log(`⚖️  Pela Ordem · ${ctx.caso.ficha.titulo}\n${ctx.caso.ficha.resumo}\n`);
+  let nivel = nivelInicial;
+  while (!nivel) {
+    const r = await entrada.ler('Nível (facil/medio): ');
+    if (r === null) return 1;
+    try {
+      nivel = nivelDoTexto(r);
+    } catch (e) {
+      console.log((e as Error).message);
+    }
+  }
+  const verDoc = (cmd: string) => {
+    const id = cmd
+      .replace(/^ler\s+/i, '')
+      .trim()
+      .toUpperCase();
+    const d = ctx.caso.autos.find((x) => x.id === id && x.niveis.includes(nivel as Nivel));
+    console.log(d ? `\n${textoDoDocumento(d)}\n` : `Documento ${id} não está nos autos deste nível.`);
+  };
+  console.log(
+    `\nAutos do processo (digite "ler D2" para ler um documento, Enter para entrar no plenário):\n${listarAutos(ctx.caso, nivel)}`,
+  );
+  console.log(
+    `\nConversa reservada com o cliente:\n${ctx.caso.conversaComCliente.map((c) => `   "${c}"`).join('\n')}`,
+  );
+  for (;;) {
+    const l = await entrada.ler('> ');
+    if (l === null) return 1;
+    if (!l.trim()) break;
+    verDoc(l);
+  }
+
+  const partida = new Partida({
+    caso: ctx.caso,
+    casoHash: ctx.hash,
+    nivel,
+    semente,
+    sessaoId: `terminal-${Date.now()}`,
+    llm: ctx.llm,
+    relogio: ctx.relogio,
+    aoEvento: (ev, estado) => {
+      const linha = formatarEvento(ev, estado);
+      if (linha) console.log(linha);
+    },
+    aoAviso: (m) => console.log(`   (aviso: ${m})`),
+  });
+  partida.iniciar();
+
+  console.log(
+    '\nFaça até 6 perguntas à testemunha. "/fim" encerra a inquirição. "ler D11" abre um documento.',
+  );
+  while (partida.estado.fase === 'INQUIRICAO') {
+    const l = await entrada.ler('Pergunta> ');
+    if (l === null) return 1;
+    if (!l.trim()) continue;
+    if (l.trim() === '/fim') {
+      partida.encerrarInquiricao();
+      break;
+    }
+    if (/^ler\s+/i.test(l)) {
+      verDoc(l);
+      continue;
+    }
+    const r = await partida.perguntar(l.trim(), {
+      origem: 'TEXTO',
+      duracaoMs: 0,
+      palavras: l.split(/\s+/).length,
+      editadoDepois: false,
+    });
+    if (!r.ok) console.log(`   (${r.erro.mensagem})`);
+  }
+
+  console.log(
+    '\nA acusação vai falar. Para intervir, digite:\n   po <linha> <explicação>   pela ordem (fato distorcido)\n   pr <linha> <explicação>   protesto para que conste em ata (argumento proibido)',
+  );
+  const config = NIVEIS[nivel];
+  const dicas = itensDoRoteiro(ctx.caso, nivel, 'ACUSACAO')
+    .filter((i) => i.dica)
+    .map((i) => i.dica as string);
+  if (config.dicas === 'SEMPRE') for (const d of dicas) console.log(`💡 ${d}`);
+  else if (config.dicas === 'QUANDO_PEDIR') console.log('   "dica" mostra uma dica.');
+  let acabou = false;
+  const fala = partida.acusacao().finally(() => {
+    acabou = true;
+    entrada.cancelar();
+  });
+  while (!acabou) {
+    const l = await entrada.ler();
+    if (l === null || acabou) break;
+    const m = l.trim().match(/^(po|pr)\s+(\d+)\s+(.+)$/i);
+    if (l.trim() === 'dica' && config.dicas !== 'NENHUMA') {
+      console.log(dicas.length ? `💡 ${dicas.join(' ')}` : 'Sem dica neste trecho.');
+      continue;
+    }
+    if (!m) {
+      if (l.trim()) console.log('   (use: po <linha> <explicação> ou pr <linha> <explicação>)');
+      continue;
+    }
+    const tipo: TipoIntervencao = m[1]?.toLowerCase() === 'po' ? 'PELA_ORDEM' : 'PROTESTO_EM_ATA';
+    const r = partida.intervir(tipo, Number(m[2]), m[3] ?? '', {
+      origem: 'TEXTO',
+      duracaoMs: 0,
+      palavras: (m[3] ?? '').split(/\s+/).length,
+      editadoDepois: false,
+    });
+    if (!r.ok) console.log(`   (${r.erro.mensagem})`);
+  }
+  await fala;
+
+  console.log('\nSua vez. Fale aos jurados, uma frase por linha. "/fim" encerra a defesa.');
+  let vigiando = true;
+  const vigia = (async () => {
+    while (vigiando && partida.estado.fase === 'DEFESA') {
+      if (partida.expirarSeVencido()) entrada.cancelar();
+      await pausaReal(250);
+    }
+  })();
+  while (partida.estado.fase === 'DEFESA') {
+    const l = await entrada.ler('Defesa> ');
+    if (l === null) break;
+    if (partida.estado.fase !== 'DEFESA') break;
+    if (l.trim() === '/fim') {
+      partida.encerrarDefesa();
+      break;
+    }
+    if (!l.trim()) continue;
+    const r = partida.falar(l.trim(), {
+      origem: 'TEXTO',
+      duracaoMs: 0,
+      palavras: l.split(/\s+/).length,
+      editadoDepois: false,
+    });
+    if (!r.ok) console.log(`   (${r.erro.mensagem})`);
+  }
+  vigiando = false;
+  await vigia;
+  if (partida.estado.fase === 'DEFESA') partida.encerrarDefesa();
+
+  console.log('\nOs jurados estão votando...');
+  await partida.quesitos();
+  const avaliacao = await partida.avaliar();
+  console.log(formatarAvaliacao(avaliacao, partida.estado.pontos));
+  console.log(resumoDaIa(ctx.registro));
+  process.stdin.pause();
+  return partida.estado.veredito ? 0 : 1;
+}
+
+async function principal(): Promise<number> {
+  const { values } = parseArgs({
+    options: {
+      nivel: { type: 'string' },
+      velocidade: { type: 'string', default: '1' },
+      roteiro: { type: 'string' },
+      semente: { type: 'string' },
+      ajuda: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (values.ajuda) {
+    console.log(AJUDA);
+    return 0;
+  }
+  const velocidade = Number(values.velocidade);
+  if (!Number.isFinite(velocidade) || velocidade <= 0)
+    throw new Error('--velocidade precisa ser um número positivo');
+  const { caso, hash } = carregarCaso('01-bar-da-esquina');
+  const { llm, registro } = criarLlmFake();
+  const ctx: Contexto = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade) };
+  const nivel = nivelDoTexto(values.nivel);
+  if (values.roteiro) return jogarRoteirizado(ctx, values.roteiro, nivel);
+  return jogarInterativo(ctx, nivel, values.semente ? Number(values.semente) : randomInt(1, 1_000_000));
+}
+
+principal()
+  .then((codigo) => {
+    process.exitCode = codigo;
+  })
+  .catch((e: unknown) => {
+    console.error(`Erro: ${e instanceof Error ? e.message : String(e)}`);
+    process.exitCode = 1;
+  });

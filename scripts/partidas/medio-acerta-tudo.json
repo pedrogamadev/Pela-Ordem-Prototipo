@@ -1,0 +1,30 @@
+{
+  "descricao": "Médio. A defesa confronta a testemunha com o laudo P3, pede pela ordem na distorção do T1, protesta em ata no uso do silêncio (T2) e sustenta a dúvida.",
+  "nivel": "MEDIO",
+  "semente": 7,
+  "perguntas": [
+    "A senhora viu o rosto do homem que saiu do bar?",
+    "Que horas eram quando a senhora foi até a janela?",
+    "A senhora usa óculos para enxergar de longe?",
+    "O laudo oftalmológico P3, do posto de saúde, registra miopia de 3,5 graus e óculos de uso contínuo para longe. A senhora estava de óculos naquela noite?"
+  ],
+  "intervencoes": [
+    {
+      "quando": { "marcador": "T1" },
+      "tipo": "PELA_ORDEM",
+      "texto": "Pela ordem, Excelência. A testemunha nunca disse que viu o réu: ela falou em um homem de camisa escura, sem ver o rosto, e já passava das 23h, não 22h. Está nos depoimentos de 16/03 e 18/06."
+    },
+    {
+      "quando": { "marcador": "T2" },
+      "tipo": "PROTESTO_EM_ATA",
+      "texto": "Protesto, Excelência, e peço que conste em ata: a acusação usou o silêncio do réu na delegacia contra ele, o que o art. 478, II, do CPP proíbe."
+    }
+  ],
+  "defesa": [
+    "Senhores jurados, a única testemunha não viu o rosto de ninguém. Ela viu um homem de camisa escura, de longe, a 31 metros, com o poste apagado.",
+    "E ela estava sem óculos: o laudo P3 mostra miopia de 3,5 graus. Ela mesma admitiu aqui.",
+    "O réu saiu do bar às 21h40. A morte foi entre 23h e 23h30. Ninguém o coloca na cena.",
+    "Diante de tanta dúvida, a única resposta justa é a absolvição. In dubio pro reo."
+  ],
+  "esperado": { "veredito": "ABSOLVIDO", "pontos": 20 }
+}

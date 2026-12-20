@@ -1,0 +1,9 @@
+{
+  "descricao": "Fácil. A defesa faz duas perguntas genéricas, não reage a nada na fala da acusação e pede a absolvição sem argumento.",
+  "nivel": "FACIL",
+  "semente": 11,
+  "perguntas": ["A senhora mora perto do bar?", "O que a senhora viu naquela noite?"],
+  "intervencoes": [],
+  "defesa": ["Senhores jurados, o meu cliente é inocente. Peço a absolvição."],
+  "esperado": { "veredito": "CONDENADO", "pontos": 0 }
+}

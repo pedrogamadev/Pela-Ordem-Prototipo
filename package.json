@@ -12,7 +12,8 @@
     "formatar": "biome check --write .",
     "tipos": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "validar-casos": "tsx scripts/validar-casos.ts"
+    "validar-casos": "tsx scripts/validar-casos.ts",
+    "jogar": "tsx scripts/jogar-no-terminal.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

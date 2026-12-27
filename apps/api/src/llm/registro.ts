@@ -1,3 +1,5 @@
+import type { MotivoParada } from './provedores/tipos.ts';
+
 /** Uma chamada de IA. Espelha a tabela LlmCall (ARQUITETURA.md, seção 12) e soma métricas do stream. */
 export type LlmCall = {
   id: string;
@@ -16,6 +18,10 @@ export type LlmCall = {
   custoUsd: number;
   sucesso: boolean;
   erro?: string;
+  /** Por que o modelo parou. Ausente quando a resposta não chegou ao fim. `max_tokens` = resposta cortada. */
+  motivoParada?: MotivoParada;
+  /** O stream caiu ou foi cancelado: entrada informada pelo provedor, saída estimada pelo texto recebido. */
+  usoParcial?: boolean;
   /** 1 = primeira tentativa no modelo. */
   tentativa: number;
   /** A chamada foi para o modelo reserva do perfil. */
@@ -27,6 +33,8 @@ export type LlmCall = {
   correlacao?: string;
   criadoEm: number;
 };
+
+export const foiCortada = (c: LlmCall) => c.motivoParada === 'max_tokens';
 
 /** Registro em memória. Na API (M5) vira a tabela LlmCall. */
 export class RegistroLlm {

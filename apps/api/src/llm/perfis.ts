@@ -25,7 +25,8 @@ export const PERFIS = {
     porNivel: { FACIL: 'anthropic:claude-haiku-5-5' },
     reserva: 'anthropic:claude-haiku-5-5',
     temperatura: 0.7,
-    maxTokens: 1200,
+    // Até 16 linhas de 35 palavras, em JSON, ficam perto de 1200 tokens: 2000 dá folga para a fala terminar.
+    maxTokens: 2000,
     timeoutMs: 30_000,
     cache: false,
   },

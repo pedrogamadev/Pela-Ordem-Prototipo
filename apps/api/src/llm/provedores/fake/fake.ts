@@ -31,7 +31,9 @@ export type FalhaProgramada = {
     | 'json_invalido'
     | 'linha_quebrada'
     | 'queda_antes'
-    | 'queda_depois';
+    | 'queda_depois'
+    /** Resposta cortada por max_tokens no meio do JSON. */
+    | 'corte';
 };
 
 function estimarTokens(texto: string): number {
@@ -90,9 +92,10 @@ export class ProvedorFake implements ProvedorLlm {
     this.chamadas.push(req.modelo);
     const falha = this.proximaFalha(req.modelo);
     if (falha) this.lancar(falha);
-    const texto =
+    let texto =
       falha === 'json_invalido' ? 'Claro! Aqui está a resposta: {"incompleto": ' : await this.responder(req);
-    return { texto, uso: usoEstimado(req, texto) };
+    if (falha === 'corte') texto = texto.slice(0, Math.floor(texto.length / 2));
+    return { texto, uso: usoEstimado(req, texto), parada: falha === 'corte' ? 'max_tokens' : 'fim' };
   }
 
   async *stream(req: RequisicaoNormalizada): AsyncIterable<PedacoStream> {
@@ -111,12 +114,19 @@ export class ProvedorFake implements ProvedorLlm {
       const linhas = texto.split('\n');
       corteEm = linhas.slice(0, 3).join('\n').length + 1;
     }
+    if (falha === 'corte') {
+      // Para no meio da 4ª linha (ou da última, se a resposta for menor).
+      const linhas = texto.split('\n').slice(0, 4);
+      const ultima = linhas.pop() ?? '';
+      texto = [...linhas, ultima.slice(0, Math.floor(ultima.length / 2))].join('\n');
+    }
+    yield { tipo: 'uso', uso: usoEstimado(req, '') };
     const tamanho = this.opcoes.pedaco ?? 23;
     for (let i = 0; i < texto.length; i += tamanho) {
       if (i >= corteEm) throw new ErroProvedor('conexao', 'fake: conexão caiu no meio do stream');
       await Promise.resolve();
       yield { tipo: 'texto', texto: texto.slice(i, Math.min(i + tamanho, corteEm)) };
     }
-    yield { tipo: 'fim', uso: usoEstimado(req, texto) };
+    yield { tipo: 'fim', uso: usoEstimado(req, texto), parada: falha === 'corte' ? 'max_tokens' : 'fim' };
   }
 }

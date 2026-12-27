@@ -7,7 +7,7 @@ import type { LlmPorta, PedidoLlm, PerfilId, RespostaLlm, UsoTokens } from './po
 import { custoUsd, entradaTotal, LIMITE_DA_FAIXA_DE_PRECO, precoDe } from './precos.ts';
 import { ErroProvedor } from './provedores/erros.ts';
 import type { ProvedorLlm, RequisicaoNormalizada } from './provedores/tipos.ts';
-import type { LlmCall, RegistroLlm } from './registro.ts';
+import { foiCortada, type LlmCall, type RegistroLlm } from './registro.ts';
 import type { ModeloResolvido } from './resolucao.ts';
 
 export type OpcoesServico<P extends string> = {
@@ -26,6 +26,9 @@ export type OpcoesServico<P extends string> = {
   esperar?: (ms: number) => Promise<void>;
   agora?: () => number;
 };
+
+/** Conta por baixo de caracteres por token em português: a estimativa sai para mais, nunca para menos. */
+const CARACTERES_POR_TOKEN = 3;
 
 const USO_ZERO: UsoTokens = { entrada: 0, saida: 0, cacheLeitura: 0, cacheEscrita: 0 };
 
@@ -107,7 +110,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       req.sistemaVariavel ?? '',
       ...req.mensagens.map((m) => m.texto),
     ].join('').length;
-    const entrada = Math.ceil(caracteres / 3);
+    const entrada = Math.ceil(caracteres / CARACTERES_POR_TOKEN);
     const estimado = custoUsd(preco, {
       entrada: req.cache ? 0 : entrada,
       cacheEscrita: req.cache ? entrada : 0,
@@ -204,9 +207,14 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     ];
   }
 
+  private erroDeCorte(perfil: P): string {
+    return `resposta cortada por max_tokens (${this.config(perfil).maxTokens})`;
+  }
+
   /**
    * 429, 5xx ou timeout: mais `retentativas` com espera crescente, depois a reserva. Recusa do modelo: direto
-   * para a reserva. Erro de requisição: falha na hora. JSON inválido: 1 nova tentativa no mesmo modelo.
+   * para a reserva. Erro de requisição: falha na hora. JSON inválido ou resposta cortada: 1 nova tentativa no
+   * mesmo modelo.
    */
   async gerarObjeto<S extends z.ZodType>(p: PedidoLlm<S, P>): Promise<RespostaLlm<z.infer<S>>> {
     const retentativas = this.opcoes.retentativas ?? 2;
@@ -227,17 +235,22 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         try {
           const bruta = await provedor.gerar(req);
           call.latenciaMs = Math.round(this.agora() - inicio);
+          call.motivoParada = bruta.parada;
           this.contabilizar(call, completo, bruta.uso);
           if (call.erro) {
             this.opcoes.registro.registrar(call);
             throw new ErroLlm('ENTRADA_ACIMA_DA_FAIXA', `${p.perfil}: ${call.erro}`);
           }
           const validado = p.saida.safeParse(extrairJsonSeguro(bruta.texto));
-          if (!validado.success) {
-            call.erro = `JSON inválido: ${validado.error.issues
+          if (!validado.success || bruta.parada === 'schema') {
+            const problemas = (validado.error?.issues ?? [])
               .slice(0, 3)
-              .map((i) => `${i.path.join('.') || '(raiz)'}: ${i.message}`)
-              .join('; ')}`;
+              .map((i) => `${i.path.join('.') || '(raiz)'}: ${i.message}`);
+            if (bruta.parada === 'schema') problemas.unshift('a API parou sem cumprir o schema');
+            call.erro =
+              bruta.parada === 'max_tokens'
+                ? this.erroDeCorte(p.perfil)
+                : `JSON inválido: ${problemas.join('; ')}`;
             this.opcoes.registro.registrar(call);
             jsonInvalido++;
             if (jsonInvalido >= 2) throw new ErroLlm('JSON_INVALIDO', `${p.perfil}: ${call.erro}`);
@@ -276,6 +289,8 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
    * Stream em NDJSON: cada linha que fecha é validada com Zod e liberada na hora; linha inválida é descartada
    * e contada. Erro antes do 1º segmento válido: mais 1 tentativa no mesmo modelo, depois a reserva. Erro depois
    * de segmentos liberados: não repete (a ata não volta atrás) e sobe STREAM_INTERROMPIDO para o orquestrador.
+   * Corte por max_tokens segue a mesma regra: a fala ficou sem o fim. Stream que cai ou é cancelado entra no
+   * custo com o uso que o provedor já tinha informado.
    */
   async *gerarSegmentos<S extends z.ZodType>(p: PedidoLlm<S, P>): AsyncIterable<z.infer<S>> {
     const base = this.opcoes.esperaBaseMs ?? 500;
@@ -291,10 +306,13 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         call.linhasInvalidas = 0;
         const inicio = this.agora();
         let uso = USO_ZERO;
+        let usoFinal = false;
+        /** Caracteres recebidos depois do último uso informado: a saída que o provedor ainda não contou. */
+        let semConta = 0;
         let buffer = '';
         let falha: unknown = null;
         let liberados = 0;
-        const linha = (texto: string): z.infer<S> | null => {
+        const linha = (texto: string, contar = true): z.infer<S> | null => {
           const t = texto.trim();
           if (!t || t.startsWith('```')) return null;
           try {
@@ -303,7 +321,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
           } catch {
             // linha quebrada: descarta e conta
           }
-          call.linhasInvalidas = (call.linhasInvalidas ?? 0) + 1;
+          if (contar) call.linhasInvalidas = (call.linhasInvalidas ?? 0) + 1;
           return null;
         };
         const liberar = (seg: z.infer<S>) => {
@@ -314,10 +332,16 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         };
         try {
           for await (const pedaco of provedor.stream(req)) {
-            if (pedaco.tipo === 'fim') {
+            if (pedaco.tipo !== 'texto') {
               uso = pedaco.uso;
+              semConta = 0;
+              if (pedaco.tipo === 'fim') {
+                usoFinal = true;
+                call.motivoParada = pedaco.parada;
+              }
               continue;
             }
+            semConta += pedaco.texto.length;
             buffer += pedaco.texto;
             let quebra = buffer.indexOf('\n');
             while (quebra >= 0) {
@@ -327,8 +351,10 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
               quebra = buffer.indexOf('\n');
             }
           }
-          const ultimo = linha(buffer);
+          const cortada = foiCortada(call);
+          const ultimo = linha(buffer, !cortada);
           if (ultimo !== null) yield liberar(ultimo);
+          if (cortada) throw new Error(this.erroDeCorte(p.perfil));
           call.sucesso = true;
         } catch (e) {
           falha = e;
@@ -340,6 +366,10 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
             call.desvios.push('consumo encerrado antes do fim do stream');
           }
           call.latenciaMs = Math.round(this.agora() - inicio);
+          if (!usoFinal && entradaTotal(uso) > 0) {
+            call.usoParcial = true;
+            uso = { ...uso, saida: uso.saida + Math.ceil(semConta / CARACTERES_POR_TOKEN) };
+          }
           this.contabilizar(call, completo, uso);
           this.opcoes.registro.registrar(call);
         }
@@ -348,7 +378,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         if (liberados > 0) {
           throw new ErroLlm(
             'STREAM_INTERROMPIDO',
-            `${p.perfil}: o stream caiu depois de ${liberados} segmento(s): ${ultimoErro}`,
+            `${p.perfil}: o stream parou depois de ${liberados} segmento(s): ${ultimoErro}`,
             liberados,
           );
         }

@@ -59,6 +59,19 @@ describe('orquestrador: fala da acusação com falhas do provedor', () => {
     expect(p.desvios.join(' ')).toMatch(/interrompida/);
   });
 
+  it('fala cortada por max_tokens: entra o que faltou do roteiro e a frase fixa, em vez de parar no meio', async () => {
+    const { p, registro } = partida([{ tipo: 'corte' }]);
+    await p.acusacao();
+    const falas = falasDoPromotor(p);
+    expect(falas.at(-1)).toBe(FRASE_DE_FECHAMENTO);
+    for (const id of ['R1-MEDIO', 'R2']) {
+      const plantada = caso.roteiro.find((r) => r.id === id)?.falaRoteirizada;
+      expect(falas.filter((f) => f === plantada)).toHaveLength(1);
+    }
+    expect(p.estado.fase).toBe('DEFESA');
+    expect(registro.chamadas[0]).toMatchObject({ sucesso: false, motivoParada: 'max_tokens' });
+  });
+
   it('queda antes do 1º segmento: o serviço repete e a fala sai inteira', async () => {
     const { p, registro } = partida([{ tipo: 'queda_antes' }]);
     await p.acusacao();

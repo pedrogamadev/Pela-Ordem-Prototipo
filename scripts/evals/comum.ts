@@ -181,6 +181,6 @@ export function celula(texto: string | number | boolean | null | undefined): str
 /** Troca Haiku por Sonnet e vice-versa, para a comparação lado a lado. */
 export function outroModelo(modelo: string): string {
   if (modelo.includes('haiku')) return modelo.replace('claude-haiku-5-5', 'claude-sonnet-5-5');
-  if (modelo.includes('sonnet')) return modelo.replace('claude-sonnet-5-5', 'claude-haiku-5-5');
+  if (modelo.includes('sonnet')) return modelo.replace(/claude-sonnet-[\d-]+/, 'claude-haiku-5-5');
   return modelo;
 }

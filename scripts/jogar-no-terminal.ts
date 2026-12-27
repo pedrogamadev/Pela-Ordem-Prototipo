@@ -9,7 +9,7 @@ import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
 import { ErroLlm } from '../apps/api/src/llm/erros.ts';
 import { criarLlm, ErroDeConfiguracao, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
 import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
-import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
+import { foiCortada, type RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
 import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
@@ -91,8 +91,9 @@ const metricasDoTexto = (texto: string): MetricasFala => ({
 export function resumoDaIa(registro: RegistroLlm, modo: ModoIa): string {
   const chamadas = registro.chamadas;
   const falhas = chamadas.filter((c) => !c.sucesso).length;
+  const cortes = chamadas.filter(foiCortada).length;
   const linhas = [
-    `\nIA ${modo === 'real' ? 'real' : 'fake (sem custo)'}: ${chamadas.length} chamada(s)${falhas ? `, ${falhas} com erro` : ''}, custo total ${usd(registro.custoTotal())}`,
+    `\nIA ${modo === 'real' ? 'real' : 'fake (sem custo)'}: ${chamadas.length} chamada(s)${falhas ? `, ${falhas} com erro` : ''}${cortes ? `, ${cortes} cortada(s) por max_tokens` : ''}, custo total ${usd(registro.custoTotal())}`,
   ];
   const porPapel = new Map<
     string,

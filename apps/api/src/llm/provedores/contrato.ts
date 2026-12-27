@@ -91,6 +91,24 @@ export function suiteDeContrato(nome: string, o: OpcoesContrato): void {
       expect(validas.length).toBeGreaterThanOrEqual(2);
     });
 
+    it('stream: informa a entrada antes do primeiro texto, para o custo de um stream interrompido', async () => {
+      const p = o.criar();
+      const pedacos: PedacoStream[] = [];
+      for await (const x of p.stream(requisicao(o.modelo))) {
+        pedacos.push(x);
+        if (x.tipo === 'texto') break;
+      }
+      const antes = pedacos.find((x) => x.tipo === 'uso');
+      expect(pedacos[0]?.tipo).toBe('uso');
+      expect(
+        (antes?.uso.entrada ?? 0) + (antes?.uso.cacheLeitura ?? 0) + (antes?.uso.cacheEscrita ?? 0),
+      ).toBeGreaterThan(0);
+    });
+
+    it('informa o motivo de parada', async () => {
+      expect((await o.criar().gerar(requisicao(o.modelo))).parada).toBe('fim');
+    });
+
     it('modelo inexistente vira ErroProvedor do tipo requisicao, sem repetir', async () => {
       const p = o.criar();
       const erro = await p.gerar(requisicao('modelo-que-nao-existe')).catch((e: unknown) => e);

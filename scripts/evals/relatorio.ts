@@ -1,4 +1,4 @@
-import type { LlmCall } from '../../apps/api/src/llm/registro.ts';
+import { foiCortada, type LlmCall } from '../../apps/api/src/llm/registro.ts';
 import { celula, type Meta, mediana, percentil, type ResultadoPapel, seg, usd } from './comum.ts';
 
 export type DadosRelatorio = {
@@ -24,7 +24,7 @@ function custoPorPapel(chamadas: LlmCall[]): string[] {
     const cs = chamadas.filter((c) => c.perfil === perfil);
     const lat = cs.map((c) => c.latenciaMs);
     const soma = (f: (c: LlmCall) => number) => cs.reduce((t, c) => t + f(c), 0);
-    return `| ${perfil} | ${celula([...new Set(cs.map((c) => `${c.provedor}:${c.modelo}`))].join(' + '))} | ${cs.length} | ${cs.filter((c) => !c.sucesso).length} | ${usd(soma((c) => c.custoUsd))} | ${soma((c) => c.tokensEntrada)} | ${soma((c) => c.tokensSaida)} | ${soma((c) => c.tokensCacheLeitura)} | ${soma((c) => c.tokensCacheEscrita)} | ${seg(mediana(lat))} | ${seg(percentil(lat, 90))} |`;
+    return `| ${perfil} | ${celula([...new Set(cs.map((c) => `${c.provedor}:${c.modelo}`))].join(' + '))} | ${cs.length} | ${cs.filter((c) => !c.sucesso).length} | ${cs.filter(foiCortada).length} | ${usd(soma((c) => c.custoUsd))} | ${soma((c) => c.tokensEntrada)} | ${soma((c) => c.tokensSaida)} | ${soma((c) => c.tokensCacheLeitura)} | ${soma((c) => c.tokensCacheEscrita)} | ${seg(mediana(lat))} | ${seg(percentil(lat, 90))} |`;
   });
 }
 
@@ -49,6 +49,8 @@ export function montarRelatorio(d: DadosRelatorio): string {
     `| Teto de gasto (--limite-usd) | ${usd(d.limiteUsd)} |`,
     `| Gasto total desta execução | ${usd(d.gastoUsd)} |`,
     `| Chamadas | ${todas.length} (${todas.filter((c) => !c.sucesso).length} com erro) |`,
+    `| Respostas cortadas por max_tokens | ${todas.filter(foiCortada).length} |`,
+    `| Streams interrompidos (entrada real, saída estimada) | ${todas.filter((c) => c.usoParcial).length} |`,
     `| Sobrescritas (--perfil) | ${
       celula(
         Object.entries(d.sobrescritas)
@@ -76,8 +78,8 @@ export function montarRelatorio(d: DadosRelatorio): string {
     ...d.resultados.flatMap((r) => [
       `**${r.papel} (${r.execucao})**: ${usd(r.chamadas.reduce((t, c) => t + c.custoUsd, 0))} em ${r.chamadas.length} chamada(s)`,
       '',
-      '| Perfil | Modelo | Chamadas | Com erro | Custo | Entrada | Saída | Cache lido | Cache escrito | Latência mediana | Latência p90 |',
-      '|---|---|---|---|---|---|---|---|---|---|---|',
+      '| Perfil | Modelo | Chamadas | Com erro | Cortadas | Custo | Entrada | Saída | Cache lido | Cache escrito | Latência mediana | Latência p90 |',
+      '|---|---|---|---|---|---|---|---|---|---|---|---|',
       ...custoPorPapel(r.chamadas),
       '',
     ]),

@@ -37,8 +37,8 @@ describe('adaptador anthropic: schema da saída estruturada', () => {
 
 import Anthropic from '@anthropic-ai/sdk';
 import { ErroProvedor, semSegredos } from '../erros.ts';
-import type { RequisicaoNormalizada } from '../tipos.ts';
-import { ProvedorAnthropic } from './anthropic.ts';
+import type { PedacoStream, RequisicaoNormalizada } from '../tipos.ts';
+import { ProvedorAnthropic, paradaDe } from './anthropic.ts';
 
 const CHAVE_FALSA = 'chave-falsa-de-teste';
 
@@ -244,7 +244,118 @@ describe('adaptador anthropic com fetch simulado', () => {
     expect(pedacos.at(-1)).toEqual({
       tipo: 'fim',
       uso: { entrada: 50, saida: 12, cacheLeitura: 0, cacheEscrita: 700 },
+      parada: 'fim',
     });
+  });
+
+  /** SSE com os eventos dados. Com `cai`, a conexão morre depois do último evento. */
+  const sseDe = (eventos: Record<string, unknown>[], cai = false) => {
+    const partes = eventos.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+    const corpo = new ReadableStream<Uint8Array>({
+      async pull(c) {
+        const parte = partes.shift();
+        if (parte) c.enqueue(new TextEncoder().encode(parte));
+        else if (cai) c.error(new Error('socket fechado'));
+        else c.close();
+      },
+    });
+    return new Response(corpo, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const inicio = {
+    type: 'message_start',
+    message: {
+      id: 'm',
+      type: 'message',
+      role: 'assistant',
+      model: 'claude-haiku-5-5',
+      content: [],
+      stop_reason: null,
+      stop_sequence: null,
+      usage: {
+        input_tokens: 50,
+        output_tokens: 1,
+        cache_read_input_tokens: 0,
+        cache_creation_input_tokens: 700,
+      },
+    },
+  };
+  const texto = (t: string) => ({
+    type: 'content_block_delta',
+    index: 0,
+    delta: { type: 'text_delta', text: t },
+  });
+  const abre = { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } };
+  const fecha = (motivo: string, saida: number) => [
+    { type: 'content_block_stop', index: 0 },
+    {
+      type: 'message_delta',
+      delta: { stop_reason: motivo, stop_sequence: null },
+      usage: { output_tokens: saida },
+    },
+    { type: 'message_stop' },
+  ];
+
+  it('stream que cai no meio: o uso do message_start já saiu antes do primeiro texto', async () => {
+    const { cliente } = clienteSimulado(() => sseDe([inicio, abre, texto('{"texto":')], true));
+    const pedacos: PedacoStream[] = [];
+    const erro = await (async () => {
+      for await (const x of new ProvedorAnthropic({ cliente }).stream(req())) pedacos.push(x);
+    })().catch((e: unknown) => e);
+    expect((erro as ErroProvedor).tipo).toBe('conexao');
+    expect(pedacos).toEqual([
+      { tipo: 'uso', uso: { entrada: 50, saida: 1, cacheLeitura: 0, cacheEscrita: 700 } },
+      { tipo: 'texto', texto: '{"texto":' },
+    ]);
+  });
+
+  it('stream recusado no meio: o uso final do message_delta sai antes do erro', async () => {
+    const { cliente } = clienteSimulado(() => sseDe([inicio, abre, texto('A'), ...fecha('refusal', 9)]));
+    const pedacos: PedacoStream[] = [];
+    const erro = await (async () => {
+      for await (const x of new ProvedorAnthropic({ cliente }).stream(req())) pedacos.push(x);
+    })().catch((e: unknown) => e);
+    expect((erro as ErroProvedor).tipo).toBe('recusa');
+    expect(pedacos.at(-1)).toEqual({
+      tipo: 'uso',
+      uso: { entrada: 50, saida: 9, cacheLeitura: 0, cacheEscrita: 700 },
+    });
+  });
+
+  it('corte por max_tokens chega como motivo de parada, no stream e fora dele', async () => {
+    const { cliente } = clienteSimulado((corpo) =>
+      corpo.stream
+        ? sseDe([inicio, abre, texto('{"texto":'), ...fecha('max_tokens', 400)])
+        : mensagem('{"fala":"Si', { stop_reason: 'max_tokens' }),
+    );
+    const p = new ProvedorAnthropic({ cliente });
+    expect((await p.gerar(req())).parada).toBe('max_tokens');
+    const pedacos: PedacoStream[] = [];
+    for await (const x of p.stream(req())) pedacos.push(x);
+    expect(pedacos.at(-1)).toMatchObject({ tipo: 'fim', parada: 'max_tokens', uso: { saida: 400 } });
+  });
+
+  it('traduz os motivos de parada da API, inclusive o dos modelos 5.6', () => {
+    expect(['end_turn', 'stop_sequence', 'max_tokens', 'schema_enforcement_failed'].map(paradaDe)).toEqual([
+      'fim',
+      'fim',
+      'max_tokens',
+      'schema',
+    ]);
+    expect(paradaDe('model_context_window_exceeded')).toBe('outro');
+    expect(paradaDe(null)).toBe('outro');
+  });
+
+  it('Sonnet 5.6 não aceita desligar o pensamento: vai sem thinking e com esforço low, com ou sem schema', async () => {
+    const { cliente, enviados } = clienteSimulado((corpo) =>
+      corpo.stream ? sseDe([inicio, abre, texto('ok'), ...fecha('end_turn', 2)]) : mensagem('{"fala":"ok"}'),
+    );
+    const p = new ProvedorAnthropic({ cliente });
+    const schema = { type: 'object', properties: { fala: { type: 'string' } }, required: ['fala'] };
+    await p.gerar(req({ modelo: 'claude-sonnet-5-6', jsonSchema: schema }));
+    for await (const _ of p.stream(req({ modelo: 'claude-sonnet-5-6' })));
+    for (const corpo of enviados) expect(corpo).not.toHaveProperty('thinking');
+    expect(enviados[0]?.output_config).toEqual({ effort: 'low', format: { type: 'json_schema', schema } });
+    expect(enviados[1]?.output_config).toEqual({ effort: 'low' });
   });
 });
 

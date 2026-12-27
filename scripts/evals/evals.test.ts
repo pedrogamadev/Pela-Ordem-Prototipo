@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { LlmCall } from '../../apps/api/src/llm/registro.ts';
 import { rodarBateria } from './bateria.ts';
 import { PAPEIS } from './comum.ts';
 import { analisarFala } from './papeis/promotor.ts';
+import { montarRelatorio } from './relatorio.ts';
 
 describe('bateria de evals com o provedor fake (prova que roda sem rede)', () => {
   it('roda todos os papéis, monta a tabela de metas e o relatório com as respostas para leitura manual', async () => {
@@ -26,6 +28,7 @@ describe('bateria de evals com o provedor fake (prova que roda sem rede)', () =>
       expect(r.relatorio).toContain(secao);
     }
     expect(r.relatorio).toContain('não medem modelo nenhum');
+    expect(r.relatorio).toContain('| Respostas cortadas por max_tokens | 0 |');
     const doJuiz = r.resultados.find((x) => x.papel === 'juiz')?.metas ?? [];
     expect(doJuiz.map((m) => [m.meta, m.resultado.slice(0, 7), m.passou])).toEqual([
       ['≥ 9 de 10', '10 de 1', true],
@@ -46,6 +49,61 @@ describe('bateria de evals com o provedor fake (prova que roda sem rede)', () =>
     });
     expect(r.parcial).toMatch(/parou em "juiz"/);
     expect(r.relatorio).toContain('Relatório **parcial**');
+  });
+});
+
+describe('relatório: respostas cortadas e streams interrompidos', () => {
+  it('conta os cortes por max_tokens no total e por perfil', () => {
+    const chamada = (extra: Partial<LlmCall>): LlmCall => ({
+      id: 'x',
+      perfil: 'promotor',
+      provedor: 'fake',
+      modelo: 'promotor',
+      promptVersao: 'promotor.v1',
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      tokensCacheLeitura: 0,
+      tokensCacheEscrita: 0,
+      latenciaMs: 1000,
+      custoUsd: 0,
+      sucesso: true,
+      tentativa: 1,
+      desvios: [],
+      criadoEm: 0,
+      ...extra,
+    });
+    const texto = montarRelatorio({
+      data: '2026-01-01',
+      rotulo: 'teste',
+      modo: 'fake',
+      commit: 'abc',
+      limiteUsd: 1,
+      gastoUsd: 0,
+      estimativa: '',
+      sobrescritas: {},
+      modelosPadrao: [],
+      resultados: [
+        {
+          papel: 'promotor',
+          execucao: 'padrão',
+          metas: [],
+          detalhes: '',
+          bruto: null,
+          chamadas: [
+            chamada({ motivoParada: 'fim' }),
+            chamada({ motivoParada: 'max_tokens', sucesso: false }),
+            chamada({ motivoParada: 'max_tokens', sucesso: false }),
+            chamada({ usoParcial: true, sucesso: false }),
+          ],
+        },
+      ],
+      parcial: null,
+      observacoes: [],
+    });
+    expect(texto).toContain('| Respostas cortadas por max_tokens | 2 |');
+    expect(texto).toContain('| Streams interrompidos (entrada real, saída estimada) | 1 |');
+    expect(texto).toContain('| Perfil | Modelo | Chamadas | Com erro | Cortadas | Custo |');
+    expect(texto).toContain('| promotor | fake:promotor | 4 | 3 | 2 | US$ 0.0000 |');
   });
 });
 

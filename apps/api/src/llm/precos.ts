@@ -6,6 +6,7 @@ export type Preco = { entrada: number; saida: number; cacheLeitura: number; cach
 export const PRECOS: Record<string, Preco> = {
   'anthropic:claude-haiku-5-5': { entrada: 0.1, saida: 0.5, cacheLeitura: 0.01, cacheEscrita: 0.125 },
   'anthropic:claude-sonnet-5-5': { entrada: 2.0, saida: 10.0, cacheLeitura: 0.1, cacheEscrita: 2.5 },
+  'anthropic:claude-sonnet-5-6': { entrada: 2.0, saida: 10.0, cacheLeitura: 0.1, cacheEscrita: 2.5 },
   // O provedor fake não custa nada. Vale para qualquer modelo fake.
   'fake:*': { entrada: 0, saida: 0, cacheLeitura: 0, cacheEscrita: 0 },
 };

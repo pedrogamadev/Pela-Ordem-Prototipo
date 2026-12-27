@@ -23,13 +23,26 @@ export type RequisicaoNormalizada = {
   timeoutMs: number;
 };
 
-export type RespostaBruta = { texto: string; uso: UsoTokens };
+/** Por que o modelo parou, sem os nomes de cada provedor. */
+export type MotivoParada =
+  | 'fim'
+  /** Resposta cortada no meio: o maxTokens do perfil não deu. */
+  | 'max_tokens'
+  /** A API terminou sem conseguir cumprir o schema: a resposta não vale. */
+  | 'schema'
+  | 'outro';
+
+export type RespostaBruta = { texto: string; uso: UsoTokens; parada: MotivoParada };
 
 /**
- * Pedaço de um stream. O uso de tokens só se conhece no fim, então o stream termina com um pedaço `fim`.
- * (O ARQUITETURA.md previa AsyncIterable<string>; sem o pedaço final não haveria como registrar o custo.)
+ * Pedaço de um stream. `uso` traz o total acumulado que o provedor já informou e sai pelo menos uma vez antes
+ * do primeiro texto: se o stream cair ou for cancelado, é o que se sabe do custo. O stream inteiro termina com
+ * um único `fim`, com o uso final e o motivo da parada.
  */
-export type PedacoStream = { tipo: 'texto'; texto: string } | { tipo: 'fim'; uso: UsoTokens };
+export type PedacoStream =
+  | { tipo: 'uso'; uso: UsoTokens }
+  | { tipo: 'texto'; texto: string }
+  | { tipo: 'fim'; uso: UsoTokens; parada: MotivoParada };
 
 export interface ProvedorLlm {
   readonly id: 'anthropic' | 'openai' | 'google' | 'fake';

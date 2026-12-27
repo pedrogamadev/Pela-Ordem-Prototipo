@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ataPublicaComoTexto } from '../agentes/ata.ts';
 import { carregarCaso } from '../casos/carregar.ts';
 import { ErroLlm } from '../llm/erros.ts';
 import { criarLlm } from '../llm/fabrica.ts';
@@ -7,7 +8,7 @@ import { type FalhaProgramada, ProvedorFake } from '../llm/provedores/fake/fake.
 import type { Gravacao } from '../llm/provedores/fake/respostas.ts';
 import { MontadorDeFala } from './marcadores.ts';
 import { FRASE_DE_FECHAMENTO, Partida } from './partida.ts';
-import { RelogioVirtual } from './relogio.ts';
+import { RelogioReal, RelogioVirtual } from './relogio.ts';
 
 const { caso, hash } = carregarCaso('01-bar-da-esquina');
 
@@ -117,13 +118,154 @@ describe('orquestrador: fala da acusação com falhas do provedor', () => {
         ev.alegacoes.some((a) => marcadorDoItem.get(a.armadilhaId ?? '') === 'T1')
       ) {
         orcamento.somar(1);
-        queueMicrotask(() =>
-          p.intervir('PELA_ORDEM', ev.seq, 'Ela viu um homem de camisa escura, depois das 23h.'),
-        );
+        queueMicrotask(() => {
+          const r = p.pedirIntervencao('PELA_ORDEM', ev.seq);
+          if (!r.ok) throw new Error(r.erro.mensagem);
+          p.fundamentarIntervencao(r.pedidoSeq, 'Ela viu um homem de camisa escura, depois das 23h.');
+        });
       }
     };
     const erro = await p.acusacao().catch((e: unknown) => e);
     expect((erro as ErroLlm).tipo).toBe('ORCAMENTO_ESGOTADO');
+  });
+});
+
+describe('orquestrador: intervenção em dois passos', () => {
+  const ultimaLinhaPlantada: Gravacao = () =>
+    ['Senhores jurados.', '{{T1}}', '{{T2}}']
+      .map((texto) => JSON.stringify({ texto, emocao: 'confiante' }))
+      .join('\n');
+
+  /** Pede a palavra na linha do T2 depois de `reacaoMs` e, se houver `explicacaoMs`, explica. */
+  function reagirNoT2(p: Partida, reacaoMs: number, explicacaoMs: number | null) {
+    const { relogio } = p.opcoes;
+    p.opcoes.aoEvento = (ev) => {
+      if (ev.tipo !== 'SEGMENTO_FALADO' || !ev.alegacoes.some((a) => a.armadilhaId === 'R2')) return;
+      relogio.agendar(relogio.agora() + reacaoMs, () => {
+        const r = p.pedirIntervencao('PROTESTO_EM_ATA', ev.seq);
+        if (!r.ok) throw new Error(r.erro.mensagem);
+        if (explicacaoMs === null) return;
+        relogio.agendar(relogio.agora() + explicacaoMs, () =>
+          p.fundamentarIntervencao(r.pedidoSeq, 'Conste em ata o uso do silêncio do réu.'),
+        );
+      });
+    };
+  }
+
+  const depoisDaUltimaLinha = (p: Partida) => {
+    const i = p.ata.findLastIndex((e) => e.tipo === 'SEGMENTO_FALADO');
+    return p.ata.slice(i + 1).map((e) => e.tipo);
+  };
+
+  it('pedido na última linha, com o stream já no fim: a fase só encerra depois da decisão', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    reagirNoT2(p, 2_000, 30_000);
+    await p.acusacao();
+    expect(depoisDaUltimaLinha(p)).toEqual([
+      'INTERVENCAO_PEDIDA',
+      'FALA_PAUSADA',
+      'INTERVENCAO_FUNDAMENTADA',
+      'INTERVENCAO_DECIDIDA',
+      'PONTOS_CONCEDIDOS',
+      'FALA_RETOMADA',
+      'FASE_INICIADA',
+      'PALAVRA_CONCEDIDA',
+    ]);
+    expect(p.estado.fase).toBe('DEFESA');
+    expect(p.estado.pontos).toBe(10);
+  });
+
+  it('pedido na última linha sem explicação: o prazo vence no relógio do jogo e a fase encerra', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    reagirNoT2(p, 2_000, null);
+    await p.acusacao();
+    expect(depoisDaUltimaLinha(p)).toEqual([
+      'INTERVENCAO_PEDIDA',
+      'FALA_PAUSADA',
+      'INTERVENCAO_DECIDIDA',
+      'FALA_RETOMADA',
+      'FASE_INICIADA',
+      'PALAVRA_CONCEDIDA',
+    ]);
+    const em = (tipo: string) => p.ata.findLast((e) => e.tipo === tipo)?.em ?? 0;
+    expect(em('INTERVENCAO_DECIDIDA') - em('INTERVENCAO_PEDIDA')).toBe(45_000);
+    expect(p.estado.fase).toBe('DEFESA');
+    expect(p.estado.pontos).toBe(0);
+  });
+
+  it('a pausa não come o prazo da acusação, mesmo com o aluno usando quase todo o tempo dele', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    const prazoOriginal = p.estado.prazoEm ?? 0;
+    reagirNoT2(p, 2_000, 44_000);
+    await p.acusacao();
+    const retomada = p.ata.find((e) => e.tipo === 'FALA_RETOMADA');
+    expect(retomada?.tipo === 'FALA_RETOMADA' && retomada.prazoEm).toBe(prazoOriginal + 44_000);
+  });
+
+  it('a decisão pedida pelo primeiro passo termina quando o juiz decide', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    let decidida = false;
+    p.opcoes.aoEvento = (ev) => {
+      if (ev.tipo !== 'SEGMENTO_FALADO' || !ev.alegacoes.some((a) => a.armadilhaId === 'R2')) return;
+      queueMicrotask(async () => {
+        const r = p.pedirIntervencao('PROTESTO_EM_ATA', ev.seq);
+        if (!r.ok) throw new Error(r.erro.mensagem);
+        expect(r.prazoFundamentacaoEm - p.opcoes.relogio.agora()).toBe(45_000);
+        p.fundamentarIntervencao(r.pedidoSeq, 'Conste em ata.');
+        expect(p.estado.intervencoes[r.pedidoSeq]?.decidida).toBe(false);
+        await r.decisao;
+        decidida = p.estado.intervencoes[r.pedidoSeq]?.decidida ?? false;
+      });
+    };
+    await p.acusacao();
+    expect(decidida).toBe(true);
+  });
+
+  it('a ata dos agentes mostra o pedido, a explicação e a decisão em ordem', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    reagirNoT2(p, 2_000, 5_000);
+    await p.acusacao();
+    const pedido = p.ata.find((e) => e.tipo === 'INTERVENCAO_PEDIDA');
+    const linha = pedido?.tipo === 'INTERVENCAO_PEDIDA' ? pedido.linhaContestadaSeq : 0;
+    const seq = pedido?.seq ?? 0;
+    const texto = ataPublicaComoTexto(p.ata).split('\n');
+    const i = texto.indexOf(`[${seq}] Defesa (pede a palavra: protesto em ata sobre a linha ${linha})`);
+    expect(i).toBeGreaterThan(0);
+    expect(texto[i + 1]).toBe(
+      `[${seq + 2}] Defesa (protesto em ata sobre a linha ${linha}, pedido ${seq}): Conste em ata o uso do silêncio do réu.`,
+    );
+    expect(texto[i + 2]).toMatch(/^\[\d+\] Juiz \(deferida\): Defiro\./);
+  });
+});
+
+describe('relógio', () => {
+  it('virtual: quem espera acorda na ordem do tempo do jogo, e quem cancela não acorda', async () => {
+    const r = new RelogioVirtual(0);
+    const ordem: string[] = [];
+    r.agendar(30, () => ordem.push(`c@${r.agora()}`));
+    r.agendar(10, () => {
+      ordem.push(`a@${r.agora()}`);
+      r.agendar(20, () => ordem.push(`b@${r.agora()}`));
+    });
+    const cancelar = r.agendar(15, () => ordem.push('cancelado'));
+    cancelar();
+    await r.esperar(40);
+    expect(ordem).toEqual(['a@10', 'b@20', 'c@30']);
+    expect(r.agora()).toBe(40);
+  });
+
+  it('real: agenda pela velocidade do jogo e aceita cancelar', async () => {
+    const r = new RelogioReal(100);
+    const inicio = r.agora();
+    let cancelado = true;
+    const cancelar = r.agendar(inicio + 1_000, () => {
+      cancelado = false;
+    });
+    cancelar();
+    await new Promise<void>((ok) => r.agendar(inicio + 2_000, ok));
+    // 2 s de jogo a 100x são 20 ms de verdade. A folga cobre o arredondamento do temporizador.
+    expect(r.agora() - inicio).toBeGreaterThanOrEqual(1_800);
+    expect(cancelado).toBe(true);
   });
 });
 

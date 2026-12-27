@@ -43,8 +43,12 @@ export type OpcoesPartida = {
   aoAviso?: (mensagem: string) => void;
 };
 
-export type ResultadoIntervencao =
-  { ok: false; erro: ErroDeRito } | { ok: true; pedidoSeq: number; decisao: Promise<void> };
+export type ResultadoPedido =
+  | { ok: false; erro: ErroDeRito }
+  | { ok: true; pedidoSeq: number; prazoFundamentacaoEm: number; decisao: Promise<void> };
+
+/** Intervenção pedida e ainda sem decisão. */
+type Pendencia = { cancelarPrazo: () => void; decisao: Promise<void>; resolver: () => void };
 
 export const FALAS_DO_JUIZ = {
   semBase: 'Indefiro. A defesa não demonstrou distorção na fala da acusação. Prossiga a acusação.',
@@ -71,7 +75,7 @@ export class Partida {
   readonly ata: EventoInterno[] = [];
   readonly desvios: string[] = [];
   private esperandoRetomada: (() => void)[] = [];
-  private decisoesPendentes: Promise<void>[] = [];
+  private readonly pendencias = new Map<number, Pendencia>();
   /** Orçamento esgotado ou teto de chamadas: a partida para com erro claro. */
   private erroFatal: Error | null = null;
 
@@ -88,6 +92,7 @@ export class Partida {
       this.estado = evolve(this.estado, ev);
       this.ata.push(ev);
     }
+    for (const ev of r.valor) this.reagir(ev);
     for (const ev of r.valor) this.opcoes.aoEvento?.(ev, this.estado);
     if (!this.estado.pausa && this.esperandoRetomada.length > 0) {
       const fila = this.esperandoRetomada;
@@ -111,12 +116,20 @@ export class Partida {
     });
   }
 
-  /** Para a partida: acorda quem espera a retomada para que ninguém fique travado. */
-  private falhar(e: Error): never {
-    this.erroFatal ??= e;
+  /** Para a partida: solta quem espera a retomada ou a decisão, para que ninguém fique travado. */
+  private registrarFalha(e: unknown): void {
+    this.erroFatal ??= e instanceof Error ? e : new Error(String(e));
+    for (const p of this.pendencias.values()) {
+      p.cancelarPrazo();
+      p.resolver();
+    }
     const fila = this.esperandoRetomada;
     this.esperandoRetomada = [];
     for (const acordar of fila) acordar();
+  }
+
+  private falhar(e: Error): never {
+    this.registrarFalha(e);
     throw e;
   }
 
@@ -275,10 +288,9 @@ export class Partida {
       await this.opcoes.relogio.esperar(duracaoDaFalaMs(seg.texto, ritmo));
     }
 
-    // Intervenção pendente precisa ser decidida antes de a fala terminar.
-    await Promise.all(this.decisoesPendentes);
+    // Com intervenção pendente a fala não termina, mesmo com o stream já no fim.
+    while (this.estado.pausa) await this.aguardarRetomada();
     if (this.erroFatal) throw this.erroFatal;
-    await this.aguardarRetomada();
     if (this.estado.fase === 'ACUSACAO') {
       if (this.prazoVencido()) this.exigir({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
       else this.exigir({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' });
@@ -291,37 +303,95 @@ export class Partida {
   }
 
   /**
-   * Pela ordem ou protesto em ata sobre uma linha da fala da acusação. O pedido entra na ata na hora
-   * (e pausa a fala); a decisão vem depois. Linha verdadeira e instrumento errado são decididos pelo código.
-   * Só a correção de um fato distorcido vai para o juiz (IA).
+   * 1º passo da intervenção: pela ordem ou protesto em ata sobre uma linha da fala da acusação. O pedido
+   * entra na ata na hora, pausa a fala e abre o prazo da fundamentação. `decisao` termina quando o juiz
+   * decide, com a fundamentação ou com o prazo vencido.
    */
-  intervir(
-    intervencao: TipoIntervencao,
-    linhaContestadaSeq: number,
+  pedirIntervencao(intervencao: TipoIntervencao, linhaContestadaSeq: number): ResultadoPedido {
+    const r = this.comandar({ tipo: 'PEDIR_INTERVENCAO', intervencao, linhaContestadaSeq });
+    if (!r.ok) return r;
+    const pedido = r.valor[0];
+    const pendencia = pedido && this.pendencias.get(pedido.seq);
+    if (pedido?.tipo !== 'INTERVENCAO_PEDIDA' || !pendencia) throw new Error('intervenção sem pedido');
+    return {
+      ok: true,
+      pedidoSeq: pedido.seq,
+      prazoFundamentacaoEm: pedido.prazoFundamentacaoEm,
+      decisao: pendencia.decisao,
+    };
+  }
+
+  /** 2º passo: a explicação. Dispara a decisão do juiz, que chega depois, por evento. */
+  fundamentarIntervencao(
+    intervencaoSeq: number,
     transcricao: string,
     metricas?: MetricasFala,
-  ): ResultadoIntervencao {
-    const r = this.comandar({
-      tipo: 'INTERVIR',
-      intervencao,
-      linhaContestadaSeq,
+  ): Resultado<EventoInterno[], ErroDeRito> {
+    return this.comandar({
+      tipo: 'FUNDAMENTAR_INTERVENCAO',
+      intervencaoSeq,
       transcricao,
       ...(metricas ? { metricas } : {}),
     });
-    if (!r.ok) return r;
-    const pedido = r.valor[0];
-    if (!pedido) throw new Error('intervenção sem evento');
-    // Erro fatal na decisão não vira rejeição solta: ele para a partida pela acusação em curso.
-    const decisao = this.decidirIntervencao(pedido.seq, linhaContestadaSeq, transcricao).catch(
-      (e: unknown) => {
-        if (!this.erroFatal) this.erroFatal = e instanceof Error ? e : new Error(String(e));
-      },
-    );
-    this.decisoesPendentes.push(decisao);
-    return { ok: true, pedidoSeq: pedido.seq, decisao };
   }
 
-  private async decidirIntervencao(pedidoSeq: number, linhaSeq: number, transcricao: string): Promise<void> {
+  /** O que o orquestrador faz por causa de um evento, seja qual for o caminho por onde o comando entrou. */
+  private reagir(ev: EventoInterno): void {
+    switch (ev.tipo) {
+      case 'INTERVENCAO_PEDIDA': {
+        let resolver = () => {};
+        const decisao = new Promise<void>((r) => {
+          resolver = r;
+        });
+        this.pendencias.set(ev.seq, {
+          cancelarPrazo: this.vigiarFundamentacao(ev.seq, ev.prazoFundamentacaoEm),
+          decisao,
+          resolver,
+        });
+        break;
+      }
+      case 'INTERVENCAO_FUNDAMENTADA':
+        this.pendencias.get(ev.intervencaoSeq)?.cancelarPrazo();
+        // Fora do comando em curso: a decisão nunca entra na ata antes da fundamentação ser publicada.
+        Promise.resolve()
+          .then(() => this.decidirIntervencao(ev.intervencaoSeq, ev.transcricao))
+          .catch((e: unknown) => this.registrarFalha(e));
+        break;
+      case 'INTERVENCAO_DECIDIDA': {
+        const pendencia = this.pendencias.get(ev.intervencaoSeq);
+        this.pendencias.delete(ev.intervencaoSeq);
+        pendencia?.cancelarPrazo();
+        pendencia?.resolver();
+        break;
+      }
+    }
+  }
+
+  /** Agenda o vencimento do prazo no relógio do jogo. Devolve como cancelar. */
+  private vigiarFundamentacao(intervencaoSeq: number, prazoEm: number): () => void {
+    const { relogio } = this.opcoes;
+    let cancelar = () => {};
+    const agendar = () => {
+      cancelar = relogio.agendar(prazoEm, () => {
+        try {
+          const r = this.comandar({ tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq });
+          // O temporizador do sistema pode acordar um pouco antes da hora.
+          if (!r.ok && r.erro.codigo === 'PRAZO_EM_CURSO') agendar();
+        } catch (e) {
+          this.registrarFalha(e);
+        }
+      });
+    };
+    agendar();
+    return () => cancelar();
+  }
+
+  /**
+   * A decisão do juiz. Linha verdadeira e instrumento errado são decididos pelo código. Só a correção de um
+   * fato distorcido vai para o juiz (IA).
+   */
+  private async decidirIntervencao(pedidoSeq: number, transcricao: string): Promise<void> {
+    const linhaSeq = this.estado.intervencoes[pedidoSeq]?.linhaContestadaSeq;
     const c = classificarIntervencao(this.estado, pedidoSeq);
     const base = { tipo: 'REGISTRAR_DECISAO' as const, intervencaoSeq: pedidoSeq };
     let cmd: Comando;

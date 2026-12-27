@@ -1,4 +1,13 @@
-import type { Alegacao, Comando, EventoInterno, Nivel, VotoJurado, VotosDoJuri } from '@pela-ordem/contracts';
+import type {
+  Alegacao,
+  Comando,
+  EventoInterno,
+  MetricasFala,
+  Nivel,
+  TipoIntervencao,
+  VotoJurado,
+  VotosDoJuri,
+} from '@pela-ordem/contracts';
 import { aplicar } from './decide.ts';
 import { type Estado, estadoInicial } from './estado.ts';
 
@@ -19,6 +28,25 @@ export class Mesa {
     this.estado = r.valor.estado;
     this.ata.push(...r.valor.eventos);
     return r.valor.eventos;
+  }
+
+  /** Os dois passos da intervenção, um logo depois do outro. Devolve o evento do pedido. */
+  intervir(i: {
+    intervencao: TipoIntervencao;
+    linhaContestadaSeq: number;
+    transcricao: string;
+    metricas?: MetricasFala;
+  }): EventoInterno {
+    const { transcricao, metricas, ...passo1 } = i;
+    const [pedido] = this.ok({ tipo: 'PEDIR_INTERVENCAO', ...passo1 });
+    if (!pedido) throw new Error('sem pedido');
+    this.ok({
+      tipo: 'FUNDAMENTAR_INTERVENCAO',
+      intervencaoSeq: pedido.seq,
+      transcricao,
+      ...(metricas ? { metricas } : {}),
+    });
+    return pedido;
   }
 
   recusa(cmd: Comando): string {

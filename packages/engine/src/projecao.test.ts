@@ -79,13 +79,12 @@ function todasAsAtas(): EventoInterno[][] {
           })),
         ),
       );
-      const [pedido] = m.ok({
-        tipo: 'INTERVIR',
+      const pedido = m.intervir({
         intervencao: item.instrumentoCorreto,
         linhaContestadaSeq: ultimaLinhaDoPromotor(m),
         transcricao: item.reacaoEsperada,
+        metricas: { origem: 'VOZ', duracaoMs: 9000, palavras: 20, editadoDepois: false },
       });
-      if (!pedido) throw new Error('sem pedido');
       m.ok({
         tipo: 'REGISTRAR_DECISAO',
         intervencaoSeq: pedido.seq,
@@ -127,6 +126,7 @@ describe('projeção pública', () => {
         'PERGUNTA_FEITA',
         'FALA_DO_ALUNO',
         'INTERVENCAO_PEDIDA',
+        'INTERVENCAO_FUNDAMENTADA',
         'FALA_PAUSADA',
         'FALA_RETOMADA',
         'TEMPO_ESGOTADO',
@@ -169,6 +169,23 @@ describe('projeção pública', () => {
       expect(ata.some((e) => e.tipo === 'VOTOS_REGISTRADOS')).toBe(true);
       expect(publicos.some((p) => (p.tipo as string) === 'VOTOS_REGISTRADOS')).toBe(false);
     }
+  });
+
+  it('intervenção em dois passos: o prazo vai para a tela, e as métricas da fala não', () => {
+    const [ata] = atas;
+    const publicoDe = (tipo: EventoInterno['tipo']) => {
+      const ev = ata?.find((e) => e.tipo === tipo);
+      if (!ev) throw new Error(`sem ${tipo}`);
+      return projetarPublico(ev, estadoInicial());
+    };
+    expect(Object.keys(publicoDe('INTERVENCAO_PEDIDA') ?? {}).sort()).toEqual(
+      ['seq', 'em', 'tipo', 'intervencao', 'linhaContestadaSeq', 'prazoFundamentacaoEm'].sort(),
+    );
+    const fundamentada = ata?.find((e) => e.tipo === 'INTERVENCAO_FUNDAMENTADA');
+    expect(fundamentada).toHaveProperty('metricas');
+    expect(Object.keys(publicoDe('INTERVENCAO_FUNDAMENTADA') ?? {}).sort()).toEqual(
+      ['seq', 'em', 'tipo', 'intervencaoSeq', 'transcricao'].sort(),
+    );
   });
 
   it('o texto da frase plantada vai para a ata, mas sem dizer que ela é plantada', () => {

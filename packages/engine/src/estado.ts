@@ -20,6 +20,9 @@ export type IntervencaoRegistrada = {
   seq: number;
   intervencao: TipoIntervencao;
   linhaContestadaSeq: number;
+  /** Até quando a defesa pode fundamentar. */
+  prazoFundamentacaoEm: number;
+  fundamentada: boolean;
   decidida: boolean;
 };
 

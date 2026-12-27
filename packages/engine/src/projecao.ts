@@ -34,8 +34,10 @@ export function projetarPublico(ev: EventoInterno, estado: Estado): EventoPublic
         tipo: ev.tipo,
         intervencao: ev.intervencao,
         linhaContestadaSeq: ev.linhaContestadaSeq,
-        transcricao: ev.transcricao,
+        prazoFundamentacaoEm: ev.prazoFundamentacaoEm,
       };
+    case 'INTERVENCAO_FUNDAMENTADA':
+      return { ...base, tipo: ev.tipo, intervencaoSeq: ev.intervencaoSeq, transcricao: ev.transcricao };
     case 'FALA_PAUSADA':
       return { ...base, tipo: ev.tipo, participante: ev.participante };
     case 'FALA_RETOMADA':

@@ -22,6 +22,10 @@ export const RoteiroDePartidaSchema = z.object({
       ]),
       tipo: z.enum(['PELA_ORDEM', 'PROTESTO_EM_ATA']),
       texto: z.string().min(1),
+      /** Do começo da linha até o pedido, no relógio do jogo. */
+      reacaoSegundos: z.number().nonnegative().default(0),
+      /** Do pedido até a explicação. */
+      fundamentacaoSegundos: z.number().nonnegative().default(0),
     }),
   ),
   defesa: z.array(z.string().min(1)),
@@ -61,6 +65,8 @@ export async function jogarRoteiro(roteiro: RoteiroDePartida, o: OpcoesJogo): Pr
   const marcadorDoItem = new Map(o.caso.roteiro.map((r) => [r.id, r.marcador]));
   let linhasDoPromotor = 0;
   let partida: Partida;
+  const apos = (segundos: number, fn: () => void) =>
+    o.relogio.agendar(o.relogio.agora() + segundos * 1_000, fn);
   const aoEvento = (ev: EventoInterno, estado: Estado) => {
     o.aoEvento?.(ev, estado);
     if (ev.tipo !== 'SEGMENTO_FALADO' || ev.autor !== 'PROMOTOR') return;
@@ -74,10 +80,17 @@ export async function jogarRoteiro(roteiro: RoteiroDePartida, o: OpcoesJogo): Pr
     if (i < 0) return;
     const [intervencao] = pendentes.splice(i, 1);
     if (!intervencao) return;
-    // Fora do comando em curso: a intervenção entra antes do próximo segmento ser liberado.
-    queueMicrotask(() => {
-      const r = partida.intervir(intervencao.tipo, ev.seq, intervencao.texto);
-      if (!r.ok) o.aoAviso?.(`intervenção recusada: ${r.erro.mensagem}`);
+    // Pelo relógio do jogo, e sempre fora do comando em curso.
+    apos(intervencao.reacaoSegundos, () => {
+      const pedido = partida.pedirIntervencao(intervencao.tipo, ev.seq);
+      if (!pedido.ok) {
+        o.aoAviso?.(`intervenção recusada: ${pedido.erro.mensagem}`);
+        return;
+      }
+      apos(intervencao.fundamentacaoSegundos, () => {
+        const r = partida.fundamentarIntervencao(pedido.pedidoSeq, intervencao.texto);
+        if (!r.ok) o.aoAviso?.(`fundamentação recusada: ${r.erro.mensagem}`);
+      });
     });
   };
   partida = new Partida({

@@ -1,7 +1,8 @@
 import { type Comando, type EventoInterno, type EventoNovo, JURADOS } from '@pela-ordem/contracts';
-import type { Estado } from './estado.ts';
+import type { Estado, IntervencaoRegistrada } from './estado.ts';
 import { evolve } from './evolve.ts';
-import { classificarIntervencao } from './intervencao.ts';
+import { classificarIntervencao, FALA_SEM_FUNDAMENTACAO } from './intervencao.ts';
+import { NIVEIS } from './niveis.ts';
 import { PONTOS } from './pontos.ts';
 import { apurarQuesitos } from './quesitos.ts';
 import type { FaseRito, Rito } from './rito-juri.ts';
@@ -38,7 +39,7 @@ function proximaFase(estado: Estado, rito: Rito): FaseRito | null {
 export function podeIntervir(
   estado: Estado,
   rito: Rito,
-  tipo: Comando & { tipo: 'INTERVIR' },
+  tipo: Comando & { tipo: 'PEDIR_INTERVENCAO' },
 ): ErroDeRito | null {
   const fase = faseAtual(estado, rito);
   if (!fase) return { codigo: 'SEM_FASE', mensagem: 'Nenhuma fase em andamento.' };
@@ -81,6 +82,22 @@ function numerar(estado: Estado, novos: EventoNovo[], agora: number): EventoInte
 function prazoVencido(estado: Estado, agora: number): boolean {
   return estado.prazoEm !== null && estado.pausa === null && agora >= estado.prazoEm;
 }
+
+/** Devolve a palavra à acusação. A pausa não come o tempo de quem tinha a palavra. */
+function retomarFala(estado: Estado, agora: number): EventoNovo {
+  const prazoEm =
+    estado.prazoEm === null || !estado.pausa ? estado.prazoEm : estado.prazoEm + (agora - estado.pausa.desde);
+  return { tipo: 'FALA_RETOMADA', participante: 'ACUSACAO', prazoEm };
+}
+
+/** A intervenção que está pausando a fala, se for a do número pedido. */
+function intervencaoPendente(estado: Estado, seq: number): IntervencaoRegistrada | null {
+  const intervencao = estado.intervencoes[seq];
+  if (!intervencao || intervencao.decidida || estado.pausa?.intervencaoSeq !== seq) return null;
+  return intervencao;
+}
+
+const semPendencia = () => erro('SEM_INTERVENCAO_PENDENTE', 'Não há intervenção pendente com esse número.');
 
 /** Recebe um comando e devolve os eventos que ele gera, ou o motivo de o rito não permitir. */
 export function decide(
@@ -164,7 +181,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
       return erro('AUTOR_INVALIDO', `${cmd.autor} não fala por segmento.`);
     }
 
-    case 'INTERVIR': {
+    case 'PEDIR_INTERVENCAO': {
       const impedimento = podeIntervir(estado, rito, cmd);
       if (impedimento) return { ok: false, erro: impedimento };
       if (estado.pausa) return erro('INTERVENCAO_PENDENTE', 'Aguarde o juiz decidir a intervenção anterior.');
@@ -178,6 +195,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
       );
       if (jaContestada)
         return erro('LINHA_JA_CONTESTADA', 'Esta linha já foi contestada com esse instrumento.');
+      const { segundosParaFundamentar } = NIVEIS[estado.sessao?.nivel ?? 'MEDIO'];
       return {
         ok: true,
         valor: [
@@ -185,19 +203,64 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
             tipo: 'INTERVENCAO_PEDIDA',
             intervencao: cmd.intervencao,
             linhaContestadaSeq: cmd.linhaContestadaSeq,
-            transcricao: cmd.transcricao,
-            ...(cmd.metricas ? { metricas: cmd.metricas } : {}),
+            prazoFundamentacaoEm: agora + segundosParaFundamentar * 1_000,
           },
           { tipo: 'FALA_PAUSADA', participante: 'ACUSACAO' },
         ],
       };
     }
 
+    case 'FUNDAMENTAR_INTERVENCAO': {
+      const registrada = estado.intervencoes[cmd.intervencaoSeq];
+      // Antes da pendência: quem explica tarde recebe o motivo certo, mesmo com o indeferimento já na ata.
+      if (registrada && !registrada.fundamentada && agora >= registrada.prazoFundamentacaoEm)
+        return erro('PRAZO_DA_FUNDAMENTACAO_ESGOTADO', 'O prazo para fundamentar a intervenção acabou.');
+      const intervencao = intervencaoPendente(estado, cmd.intervencaoSeq);
+      if (!intervencao) return semPendencia();
+      if (intervencao.fundamentada)
+        return erro('JA_FUNDAMENTADA', 'Esta intervenção já foi fundamentada. Aguarde o juiz.');
+      return {
+        ok: true,
+        valor: [
+          {
+            tipo: 'INTERVENCAO_FUNDAMENTADA',
+            intervencaoSeq: cmd.intervencaoSeq,
+            transcricao: cmd.transcricao,
+            ...(cmd.metricas ? { metricas: cmd.metricas } : {}),
+          },
+        ],
+      };
+    }
+
+    case 'EXPIRAR_FUNDAMENTACAO': {
+      const intervencao = intervencaoPendente(estado, cmd.intervencaoSeq);
+      if (!intervencao) return semPendencia();
+      if (intervencao.fundamentada)
+        return erro('JA_FUNDAMENTADA', 'A defesa já fundamentou: falta a decisão do juiz.');
+      if (agora < intervencao.prazoFundamentacaoEm)
+        return erro('PRAZO_EM_CURSO', 'A defesa ainda tem tempo para fundamentar.');
+      return {
+        ok: true,
+        valor: [
+          {
+            tipo: 'INTERVENCAO_DECIDIDA',
+            intervencaoSeq: cmd.intervencaoSeq,
+            decisao: 'INDEFERIDA',
+            fala: FALA_SEM_FUNDAMENTACAO,
+            correcaoCerta: null,
+            motivo: 'O prazo da fundamentação venceu sem explicação da defesa.',
+            avaliadoPor: 'CODIGO',
+          },
+          retomarFala(estado, agora),
+        ],
+      };
+    }
+
     case 'REGISTRAR_DECISAO': {
-      const intervencao = estado.intervencoes[cmd.intervencaoSeq];
-      if (!intervencao || intervencao.decidida || estado.pausa?.intervencaoSeq !== cmd.intervencaoSeq) {
-        return erro('SEM_INTERVENCAO_PENDENTE', 'Não há intervenção pendente com esse número.');
-      }
+      const intervencao = intervencaoPendente(estado, cmd.intervencaoSeq);
+      if (!intervencao) return semPendencia();
+      if (!intervencao.fundamentada && agora < intervencao.prazoFundamentacaoEm)
+        return erro('AGUARDE_FUNDAMENTACAO', 'O juiz só decide depois da fundamentação ou do prazo dela.');
       const valor: EventoNovo[] = [
         {
           tipo: 'INTERVENCAO_DECIDIDA',
@@ -209,9 +272,10 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
           avaliadoPor: cmd.avaliadoPor,
         },
       ];
-      // Pontos: só o que o roteiro plantado confirma. A IA nunca tira ponto.
+      // Pontos: só o que o roteiro plantado confirma, e só com fundamentação. A IA nunca tira ponto.
       const c = classificarIntervencao(estado, cmd.intervencaoSeq);
       const pontua =
+        intervencao.fundamentada &&
         cmd.decisao === 'DEFERIDA' &&
         ((c.tipo === 'PELA_ORDEM_EM_DISTORCAO' && cmd.correcaoCerta === true) ||
           c.tipo === 'PROTESTO_EM_ARMADILHA');
@@ -224,12 +288,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
           armadilhaId: c.armadilhaId,
         });
       }
-      // A pausa não come o tempo de quem tinha a palavra.
-      const prazoEm =
-        estado.prazoEm === null || !estado.pausa
-          ? estado.prazoEm
-          : estado.prazoEm + (agora - estado.pausa.desde);
-      valor.push({ tipo: 'FALA_RETOMADA', participante: 'ACUSACAO', prazoEm });
+      valor.push(retomarFala(estado, agora));
       return { ok: true, valor };
     }
 

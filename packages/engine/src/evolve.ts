@@ -51,10 +51,20 @@ export function evolve(estado: Estado, ev: EventoInterno): Estado {
             seq: ev.seq,
             intervencao: ev.intervencao,
             linhaContestadaSeq: ev.linhaContestadaSeq,
+            prazoFundamentacaoEm: ev.prazoFundamentacaoEm,
+            fundamentada: false,
             decidida: false,
           },
         },
       };
+    case 'INTERVENCAO_FUNDAMENTADA': {
+      const anterior = e.intervencoes[ev.intervencaoSeq];
+      if (!anterior) return e;
+      return {
+        ...e,
+        intervencoes: { ...e.intervencoes, [ev.intervencaoSeq]: { ...anterior, fundamentada: true } },
+      };
+    }
     case 'FALA_PAUSADA': {
       const pendente = Object.values(e.intervencoes).find((i) => !i.decidida);
       return { ...e, pausa: { desde: ev.em, intervencaoSeq: pendente?.seq ?? 0 } };

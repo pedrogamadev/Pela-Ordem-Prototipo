@@ -58,9 +58,17 @@ export function ataPublicaComoTexto(
       }
       case 'INTERVENCAO_PEDIDA':
         linhas.push(
-          `[${p.seq}] Defesa (${INTERVENCAO[p.intervencao]} sobre a linha ${p.linhaContestadaSeq}): ${p.transcricao}`,
+          `[${p.seq}] Defesa (pede a palavra: ${INTERVENCAO[p.intervencao]} sobre a linha ${p.linhaContestadaSeq})`,
         );
         break;
+      case 'INTERVENCAO_FUNDAMENTADA': {
+        const pedido = estado.intervencoes[p.intervencaoSeq];
+        const sobre = pedido
+          ? `${INTERVENCAO[pedido.intervencao]} sobre a linha ${pedido.linhaContestadaSeq}`
+          : 'intervenção';
+        linhas.push(`[${p.seq}] Defesa (${sobre}, pedido ${p.intervencaoSeq}): ${p.transcricao}`);
+        break;
+      }
       case 'INTERVENCAO_DECIDIDA':
         linhas.push(`[${p.seq}] Juiz (${p.decisao === 'DEFERIDA' ? 'deferida' : 'indeferida'}): ${p.fala}`);
         break;

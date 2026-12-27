@@ -49,7 +49,9 @@ export function formatarEvento(ev: EventoInterno, estado: Estado): string | null
     case 'FALA_DO_ALUNO':
       return `[${p.seq}] Você: ${p.texto}`;
     case 'INTERVENCAO_PEDIDA':
-      return `[${p.seq}] Você (${INTERVENCAO[p.intervencao]} sobre a linha ${p.linhaContestadaSeq}): ${p.transcricao}`;
+      return `[${p.seq}] Você (${INTERVENCAO[p.intervencao]} sobre a linha ${p.linhaContestadaSeq}) · ${mmss(p.prazoFundamentacaoEm - p.em)} para explicar`;
+    case 'INTERVENCAO_FUNDAMENTADA':
+      return `[${p.seq}] Você (explicação do pedido ${p.intervencaoSeq}): ${p.transcricao}`;
     case 'FALA_PAUSADA':
       return '   … a fala da acusação está pausada';
     case 'FALA_RETOMADA':

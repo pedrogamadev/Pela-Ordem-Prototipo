@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { type CasePack, type Nivel, NivelSchema, type TipoIntervencao } from '@pela-ordem/contracts';
+import { type CasePack, type MetricasFala, type Nivel, NivelSchema } from '@pela-ordem/contracts';
 import { NIVEIS } from '@pela-ordem/engine';
 import { itensDoRoteiro, textoDoDocumento } from '../apps/api/src/agentes/contexto.ts';
 import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
@@ -14,6 +14,7 @@ import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
 import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
 import { formatarAvaliacao, formatarEvento, listarAutos } from './terminal/formatar.ts';
+import { lerIntervencao } from './terminal/intervencao.ts';
 
 const AJUDA = `Uso: pnpm jogar [--ia fake|real] [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
 
@@ -78,6 +79,13 @@ function nivelDoTexto(texto: string | undefined): Nivel | undefined {
 function usd(v: number): string {
   return `US$ ${v.toFixed(4)}`;
 }
+
+const metricasDoTexto = (texto: string): MetricasFala => ({
+  origem: 'TEXTO',
+  duracaoMs: 0,
+  palavras: texto.trim().split(/\s+/).length,
+  editadoDepois: false,
+});
 
 /** Custo total, chamadas e custo por papel. Com --ia fake, tudo custa zero. */
 export function resumoDaIa(registro: RegistroLlm, modo: ModoIa): string {
@@ -212,19 +220,17 @@ async function jogarInterativo(
       verDoc(l);
       continue;
     }
-    const r = await partida.perguntar(l.trim(), {
-      origem: 'TEXTO',
-      duracaoMs: 0,
-      palavras: l.split(/\s+/).length,
-      editadoDepois: false,
-    });
+    const r = await partida.perguntar(l.trim(), metricasDoTexto(l));
     if (!r.ok) console.log(`   (${r.erro.mensagem})`);
   }
 
   console.log(
-    '\nA acusação vai falar. Para intervir, digite:\n   po <linha> <explicação>   pela ordem (fato distorcido)\n   pr <linha> <explicação>   protesto para que conste em ata (argumento proibido)',
+    '\nA acusação vai falar. Para intervir, digite:\n   po <linha>   pela ordem (fato distorcido)\n   pr <linha>   protesto para que conste em ata (argumento proibido)',
   );
   const config = NIVEIS[nivel];
+  console.log(
+    `   A fala para na hora, e você tem ${config.segundosParaFundamentar} s para explicar na linha seguinte.\n   Se preferir, mande tudo junto: po <linha> <explicação>.`,
+  );
   const dicas = itensDoRoteiro(ctx.caso, nivel, 'ACUSACAO')
     .filter((i) => i.dica)
     .map((i) => i.dica as string);
@@ -235,26 +241,45 @@ async function jogarInterativo(
     acabou = true;
     entrada.cancelar();
   });
+  /** seq do pedido que espera a explicação na próxima linha digitada. */
+  let explicando: number | null = null;
+  const explicar = (seq: number, texto: string) => {
+    const r = partida.fundamentarIntervencao(seq, texto, metricasDoTexto(texto));
+    if (!r.ok) console.log(`   (${r.erro.mensagem})`);
+  };
   while (!acabou) {
     const l = await entrada.ler();
     if (l === null || acabou) break;
-    const m = l.trim().match(/^(po|pr)\s+(\d+)\s+(.+)$/i);
-    if (l.trim() === 'dica' && config.dicas !== 'NENHUMA') {
+    const texto = l.trim();
+    if (!texto) continue;
+    if (texto === 'dica' && config.dicas !== 'NENHUMA') {
       console.log(dicas.length ? `💡 ${dicas.join(' ')}` : 'Sem dica neste trecho.');
       continue;
     }
-    if (!m) {
-      if (l.trim()) console.log('   (use: po <linha> <explicação> ou pr <linha> <explicação>)');
+    const digitada = lerIntervencao(texto);
+    if (explicando !== null) {
+      const seq = explicando;
+      explicando = null;
+      // Prazo vencido enquanto a pessoa digitava: um comando novo ainda vale como comando.
+      if (!partida.estado.intervencoes[seq]?.decidida || !digitada) {
+        explicar(seq, texto);
+        continue;
+      }
+    }
+    if (!digitada) {
+      console.log('   (use: po <linha> ou pr <linha>, e depois a explicação)');
       continue;
     }
-    const tipo: TipoIntervencao = m[1]?.toLowerCase() === 'po' ? 'PELA_ORDEM' : 'PROTESTO_EM_ATA';
-    const r = partida.intervir(tipo, Number(m[2]), m[3] ?? '', {
-      origem: 'TEXTO',
-      duracaoMs: 0,
-      palavras: (m[3] ?? '').split(/\s+/).length,
-      editadoDepois: false,
-    });
-    if (!r.ok) console.log(`   (${r.erro.mensagem})`);
+    const pedido = partida.pedirIntervencao(digitada.tipo, digitada.linhaSeq);
+    if (!pedido.ok) {
+      console.log(`   (${pedido.erro.mensagem})`);
+      continue;
+    }
+    if (digitada.explicacao !== null) explicar(pedido.pedidoSeq, digitada.explicacao);
+    else {
+      explicando = pedido.pedidoSeq;
+      console.log('   Explique agora, numa linha só:');
+    }
   }
   await fala;
 
@@ -275,12 +300,7 @@ async function jogarInterativo(
       break;
     }
     if (!l.trim()) continue;
-    const r = partida.falar(l.trim(), {
-      origem: 'TEXTO',
-      duracaoMs: 0,
-      palavras: l.split(/\s+/).length,
-      editadoDepois: false,
-    });
+    const r = partida.falar(l.trim(), metricasDoTexto(l));
     if (!r.ok) console.log(`   (${r.erro.mensagem})`);
   }
   vigiando = false;

@@ -28,7 +28,7 @@ export type AvaliacaoDaPartida = RespostaLlm<AvaliacaoSaida> & {
 export async function avaliarPartida(llm: LlmPorta, p: PedidoAvaliador): Promise<AvaliacaoDaPartida> {
   const falouPorVoz = p.ata.some(
     (e) =>
-      (e.tipo === 'FALA_DO_ALUNO' || e.tipo === 'PERGUNTA_FEITA' || e.tipo === 'INTERVENCAO_PEDIDA') &&
+      (e.tipo === 'FALA_DO_ALUNO' || e.tipo === 'PERGUNTA_FEITA' || e.tipo === 'INTERVENCAO_FUNDAMENTADA') &&
       e.metricas?.origem === 'VOZ',
   );
   const r = await llm.gerarObjeto({

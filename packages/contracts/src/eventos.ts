@@ -69,6 +69,13 @@ export const EventoInternoSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('INTERVENCAO_PEDIDA'),
     intervencao: TipoIntervencaoSchema,
     linhaContestadaSeq: z.number().int(),
+    /** Até quando a defesa pode apresentar a fundamentação, em ms. */
+    prazoFundamentacaoEm: z.number(),
+  }),
+  z.object({
+    ...Base,
+    tipo: z.literal('INTERVENCAO_FUNDAMENTADA'),
+    intervencaoSeq: z.number().int(),
     transcricao: z.string(),
     metricas: MetricasFalaSchema.optional(),
   }),
@@ -149,8 +156,16 @@ export const EventoPublicoSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('INTERVENCAO_PEDIDA'),
     intervencao: TipoIntervencaoSchema,
     linhaContestadaSeq: z.number().int(),
-    transcricao: z.string(),
+    prazoFundamentacaoEm: z.number(),
   }),
+  z
+    .object({
+      ...Base,
+      tipo: z.literal('INTERVENCAO_FUNDAMENTADA'),
+      intervencaoSeq: z.number().int(),
+      transcricao: z.string(),
+    })
+    .strict(),
   z.object({ ...Base, tipo: z.literal('FALA_PAUSADA'), participante: ParticipanteSchema }),
   z.object({
     ...Base,

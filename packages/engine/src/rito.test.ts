@@ -1,5 +1,6 @@
+import type { Comando, Nivel } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
-import { classificarIntervencao } from './intervencao.ts';
+import { classificarIntervencao, FALA_SEM_FUNDAMENTACAO } from './intervencao.ts';
 import { RITO_PROTOTIPO } from './rito-prototipo.ts';
 import {
   ateAcusacao,
@@ -79,7 +80,7 @@ describe('inquirição', () => {
     m.ok(seg('TESTEMUNHA', 'Vi o réu.'));
     const linha = m.ultimo().seq - 1;
     expect(
-      m.recusa({ tipo: 'INTERVIR', intervencao: 'PELA_ORDEM', linhaContestadaSeq: linha, transcricao: 'x' }),
+      m.recusa({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PELA_ORDEM', linhaContestadaSeq: linha }),
     ).toBe('PROPRIA_FALA');
   });
 });
@@ -92,36 +93,44 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
     m.ok({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' });
     expect(m.estado.fase).toBe('DEFESA');
     expect(
-      m.recusa({ tipo: 'INTERVIR', intervencao: 'PELA_ORDEM', linhaContestadaSeq: linha, transcricao: 'x' }),
+      m.recusa({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PELA_ORDEM', linhaContestadaSeq: linha }),
     ).toBe('PROPRIA_FALA');
   });
 
   it('pela ordem pausa a fala do promotor e nenhum segmento entra até a decisão', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'A testemunha viu o réu às 22h.', DISTORCAO));
-    m.ok({
-      tipo: 'INTERVIR',
+    const [pedido] = m.ok({
+      tipo: 'PEDIR_INTERVENCAO',
       intervencao: 'PELA_ORDEM',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
+    });
+    if (!pedido) throw new Error('sem pedido');
+    const ninguemPassa = () => {
+      expect(m.recusa(seg('PROMOTOR', 'Continuando.'))).toBe('FALA_PAUSADA');
+      expect(m.recusa({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' })).toBe('FALA_PAUSADA');
+      expect(
+        m.recusa({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PROTESTO_EM_ATA', linhaContestadaSeq: 1 }),
+      ).toBe('INTERVENCAO_PENDENTE');
+    };
+    expect(m.ultimo().tipo).toBe('FALA_PAUSADA');
+    ninguemPassa();
+    m.ok({
+      tipo: 'FUNDAMENTAR_INTERVENCAO',
+      intervencaoSeq: pedido.seq,
       transcricao: 'Ela viu um homem de camisa escura, depois das 23h.',
     });
-    expect(m.ultimo().tipo).toBe('FALA_PAUSADA');
-    expect(m.recusa(seg('PROMOTOR', 'Continuando.'))).toBe('FALA_PAUSADA');
-    expect(
-      m.recusa({ tipo: 'INTERVIR', intervencao: 'PROTESTO_EM_ATA', linhaContestadaSeq: 1, transcricao: 'x' }),
-    ).toBe('INTERVENCAO_PENDENTE');
+    ninguemPassa();
   });
 
   it('Lei 8.906/94, art. 7º, X (pela ordem): pontua quando a linha tem distorção plantada e o juiz confirma a correção', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'A testemunha viu o réu às 22h.', DISTORCAO));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PELA_ORDEM',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'Ela viu um homem de camisa escura, depois das 23h.',
     });
-    if (!pedido) throw new Error('sem pedido');
     expect(classificarIntervencao(m.estado, pedido.seq).tipo).toBe('PELA_ORDEM_EM_DISTORCAO');
     const eventos = m.ok({
       tipo: 'REGISTRAR_DECISAO',
@@ -143,13 +152,11 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
   it('pela ordem com correção errada não pontua, mas não tira ponto', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'A testemunha viu o réu às 22h.', DISTORCAO));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PELA_ORDEM',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'Isso é mentira.',
     });
-    if (!pedido) throw new Error('sem pedido');
     m.ok({
       tipo: 'REGISTRAR_DECISAO',
       intervencaoSeq: pedido.seq,
@@ -165,13 +172,11 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
   it('art. 478, II: protesto contra uso do silêncio do réu pontua quando a linha é a armadilha plantada', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'Na delegacia ele ficou calado.', SILENCIO));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PROTESTO_EM_ATA',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'Peço que conste em ata o uso do silêncio do réu.',
     });
-    if (!pedido) throw new Error('sem pedido');
     expect(classificarIntervencao(m.estado, pedido.seq).tipo).toBe('PROTESTO_EM_ARMADILHA');
     m.ok({
       tipo: 'REGISTRAR_DECISAO',
@@ -188,13 +193,11 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
   it('art. 478, II: protesto numa linha sem armadilha plantada não pontua', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'Senhores jurados, boa tarde.'));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PROTESTO_EM_ATA',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'Protesto.',
     });
-    if (!pedido) throw new Error('sem pedido');
     expect(classificarIntervencao(m.estado, pedido.seq).tipo).toBe('SEM_BASE');
     m.ok({
       tipo: 'REGISTRAR_DECISAO',
@@ -211,13 +214,11 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
   it('art. 478, II: pela ordem na linha do silêncio é instrumento errado e não pontua', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'Na delegacia ele ficou calado.', SILENCIO));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PELA_ORDEM',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'O réu tem direito ao silêncio.',
     });
-    if (!pedido) throw new Error('sem pedido');
     const c = classificarIntervencao(m.estado, pedido.seq);
     expect(c.tipo).toBe('INSTRUMENTO_ERRADO');
   });
@@ -226,13 +227,11 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
     const m = ateAcusacao(new Mesa());
     m.ok(seg('PROMOTOR', 'Na delegacia ele ficou calado.', SILENCIO));
     const linha = ultimaLinhaDoPromotor(m);
-    const [p1] = m.ok({
-      tipo: 'INTERVIR',
+    const p1 = m.intervir({
       intervencao: 'PROTESTO_EM_ATA',
       linhaContestadaSeq: linha,
       transcricao: 'a',
     });
-    if (!p1) throw new Error('sem pedido');
     m.ok({
       tipo: 'REGISTRAR_DECISAO',
       intervencaoSeq: p1.seq,
@@ -244,10 +243,9 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
     });
     expect(
       m.recusa({
-        tipo: 'INTERVIR',
+        tipo: 'PEDIR_INTERVENCAO',
         intervencao: 'PROTESTO_EM_ATA',
         linhaContestadaSeq: linha,
-        transcricao: 'b',
       }),
     ).toBe('LINHA_JA_CONTESTADA');
     expect(m.estado.pontos).toBe(10);
@@ -258,10 +256,9 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
     m.ok(seg('PROMOTOR', 'Senhores jurados.'));
     expect(
       m.recusa({
-        tipo: 'INTERVIR',
+        tipo: 'PEDIR_INTERVENCAO',
         intervencao: 'APARTE',
         linhaContestadaSeq: ultimaLinhaDoPromotor(m),
-        transcricao: 'x',
       }),
     ).toBe('INTERVENCAO_DESLIGADA');
   });
@@ -273,12 +270,128 @@ describe('debate da acusação: pela ordem e protesto em ata', () => {
     m.ok(seg('PROMOTOR', 'Senhores jurados.'));
     expect(
       m.recusa({
-        tipo: 'INTERVIR',
+        tipo: 'PEDIR_INTERVENCAO',
         intervencao: 'PELA_ORDEM',
         linhaContestadaSeq: linhaDaTestemunha,
-        transcricao: 'x',
       }),
     ).toBe('LINHA_INVALIDA');
+  });
+});
+
+describe('intervenção em dois passos', () => {
+  function pedir(m: Mesa, linhaContestadaSeq = ultimaLinhaDoPromotor(m)): number {
+    const [pedido] = m.ok({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PROTESTO_EM_ATA', linhaContestadaSeq });
+    if (!pedido) throw new Error('sem pedido');
+    return pedido.seq;
+  }
+  const fundamentar = (intervencaoSeq: number): Comando => ({
+    tipo: 'FUNDAMENTAR_INTERVENCAO',
+    intervencaoSeq,
+    transcricao: 'Conste em ata o uso do silêncio.',
+  });
+  const decidir = (intervencaoSeq: number): Comando => ({
+    tipo: 'REGISTRAR_DECISAO',
+    intervencaoSeq,
+    decisao: 'DEFERIDA',
+    fala: 'Conste em ata.',
+    correcaoCerta: null,
+    motivo: '',
+    avaliadoPor: 'CODIGO',
+  });
+  const noSilencio = (nivel: Nivel = 'MEDIO') => {
+    const m = ateAcusacao(new Mesa(), nivel);
+    m.ok(seg('PROMOTOR', 'Na delegacia ele ficou calado.', SILENCIO));
+    return m;
+  };
+
+  it.each([
+    ['FACIL', 60],
+    ['MEDIO', 45],
+    ['DIFICIL', 30],
+  ] as const)(
+    'no nível %s a defesa tem %i s para fundamentar, e o prazo vai no evento do pedido',
+    (nivel, segundos) => {
+      const m = noSilencio(nivel);
+      const seq = pedir(m);
+      const pedido = m.ata.find((e) => e.seq === seq);
+      expect(pedido).toEqual({
+        tipo: 'INTERVENCAO_PEDIDA',
+        seq,
+        em: m.agora,
+        intervencao: 'PROTESTO_EM_ATA',
+        linhaContestadaSeq: seq - 1,
+        prazoFundamentacaoEm: m.agora + segundos * 1_000,
+      });
+      m.passar(segundos * 1_000 - 1);
+      expect(m.recusa({ tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq: seq })).toBe('PRAZO_EM_CURSO');
+      m.passar(1);
+      expect(m.recusa(fundamentar(seq))).toBe('PRAZO_DA_FUNDAMENTACAO_ESGOTADO');
+    },
+  );
+
+  it('só fundamenta a intervenção pendente, e uma vez só', () => {
+    const m = noSilencio();
+    expect(m.recusa(fundamentar(99))).toBe('SEM_INTERVENCAO_PENDENTE');
+    const seq = pedir(m);
+    expect(m.recusa(fundamentar(seq + 1))).toBe('SEM_INTERVENCAO_PENDENTE');
+    expect(m.ok(fundamentar(seq)).map((e) => e.tipo)).toEqual(['INTERVENCAO_FUNDAMENTADA']);
+    expect(m.recusa(fundamentar(seq))).toBe('JA_FUNDAMENTADA');
+    m.ok(decidir(seq));
+    expect(m.recusa(fundamentar(seq))).toBe('SEM_INTERVENCAO_PENDENTE');
+  });
+
+  it('o juiz só decide depois da fundamentação', () => {
+    const m = noSilencio();
+    const seq = pedir(m);
+    expect(m.recusa(decidir(seq))).toBe('AGUARDE_FUNDAMENTACAO');
+    m.ok(fundamentar(seq));
+    m.ok(decidir(seq));
+    expect(m.estado.pontos).toBe(10);
+  });
+
+  it('o juiz também decide depois do prazo, mas deferir sem fundamentação não dá ponto', () => {
+    const m = noSilencio();
+    const seq = pedir(m);
+    m.passar(45_000);
+    m.ok(decidir(seq));
+    expect(m.estado.pausa).toBeNull();
+    expect(m.estado.pontos).toBe(0);
+  });
+
+  it('com a defesa fundamentada, o prazo não vence mais: falta só a decisão', () => {
+    const m = noSilencio();
+    const seq = pedir(m);
+    m.ok(fundamentar(seq));
+    m.passar(10 * 60_000);
+    expect(m.recusa({ tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq: seq })).toBe('JA_FUNDAMENTADA');
+    m.ok(decidir(seq));
+    expect(m.estado.pontos).toBe(10);
+  });
+
+  it('prazo vencido em silêncio: indeferida pelo código, fala retomada, sem tirar ponto e sem comer o tempo da acusação', () => {
+    const m = noSilencio();
+    const linha = ultimaLinhaDoPromotor(m);
+    const prazoDaAcusacao = m.estado.prazoEm ?? 0;
+    const seq = pedir(m);
+    m.passar(45_000);
+    const eventos = m.ok({ tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq: seq });
+    expect(eventos.map((e) => e.tipo)).toEqual(['INTERVENCAO_DECIDIDA', 'FALA_RETOMADA']);
+    expect(eventos[0]).toMatchObject({
+      decisao: 'INDEFERIDA',
+      fala: FALA_SEM_FUNDAMENTACAO,
+      correcaoCerta: null,
+      avaliadoPor: 'CODIGO',
+    });
+    expect(m.estado.pontos).toBe(0);
+    expect(m.estado.prazoEm).toBe(prazoDaAcusacao + 45_000);
+    expect(m.estado.comAPalavra).toBe('ACUSACAO');
+    expect(m.recusa(fundamentar(seq))).toBe('PRAZO_DA_FUNDAMENTACAO_ESGOTADO');
+    m.ok(seg('PROMOTOR', 'Continuando.'));
+    // A linha conta como contestada com aquele instrumento, e só com aquele.
+    expect(
+      m.recusa({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PROTESTO_EM_ATA', linhaContestadaSeq: linha }),
+    ).toBe('LINHA_JA_CONTESTADA');
+    m.ok({ tipo: 'PEDIR_INTERVENCAO', intervencao: 'PELA_ORDEM', linhaContestadaSeq: linha });
   });
 });
 
@@ -299,13 +412,11 @@ describe('prazos', () => {
     const m = ateAcusacao(new Mesa());
     const prazoOriginal = m.estado.prazoEm ?? 0;
     m.ok(seg('PROMOTOR', 'A testemunha viu o réu às 22h.', DISTORCAO));
-    const [pedido] = m.ok({
-      tipo: 'INTERVIR',
+    const pedido = m.intervir({
       intervencao: 'PELA_ORDEM',
       linhaContestadaSeq: ultimaLinhaDoPromotor(m),
       transcricao: 'x',
     });
-    if (!pedido) throw new Error('sem pedido');
     m.passar(40_000);
     expect(m.recusa({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' })).toBe('FALA_PAUSADA');
     m.ok({

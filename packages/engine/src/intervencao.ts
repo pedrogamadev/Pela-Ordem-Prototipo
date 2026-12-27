@@ -2,6 +2,10 @@ import type { TipoIntervencao } from '@pela-ordem/contracts';
 import type { Estado } from './estado.ts';
 import type { RegraDePonto } from './pontos.ts';
 
+/** O que o juiz diz quando o prazo da fundamentação vence em silêncio. Texto fixo: não há o que avaliar. */
+export const FALA_SEM_FUNDAMENTACAO =
+  'A defesa não apresentou a fundamentação no prazo. Indefiro. Prossiga a acusação.';
+
 /**
  * O que a linha contestada tem, decidido só pelo roteiro plantado. É o código, não a IA, que sabe
  * se a linha é verdadeira e se o instrumento está certo. O juiz (IA) só avalia a explicação do aluno

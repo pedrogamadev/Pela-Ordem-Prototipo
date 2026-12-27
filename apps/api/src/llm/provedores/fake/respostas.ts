@@ -83,16 +83,16 @@ export const juiz: Gravacao = (req) => {
   return JSON.stringify(
     certa
       ? {
+          motivo: 'A defesa apontou o que consta dos depoimentos.',
+          correcaoCerta: true,
           decisao: 'DEFERIDA',
           fala: 'Pela ordem deferida. Conste que, nos autos, a testemunha falou em um homem de camisa escura, depois das 23h. Prossiga a acusação.',
-          correcaoCerta: true,
-          motivo: 'A defesa apontou o que consta dos depoimentos.',
         }
       : {
+          motivo: 'A explicação não corrige o fato contestado.',
+          correcaoCerta: false,
           decisao: 'INDEFERIDA',
           fala: 'Indefiro. A defesa não indicou o que, nos autos, contradiz a afirmação. Prossiga a acusação.',
-          correcaoCerta: false,
-          motivo: 'A explicação não corrige o fato contestado.',
         },
   );
 };

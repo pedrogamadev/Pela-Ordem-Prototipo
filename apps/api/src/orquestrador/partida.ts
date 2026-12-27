@@ -452,6 +452,7 @@ export class Partida {
             fatoIds: c.fatoIds,
             explicacao: transcricao,
             sessaoId: this.opcoes.sessaoId,
+            correlacao: `${this.opcoes.sessaoId}:juiz:${pedidoSeq}`,
           });
           cmd = { ...base, ...r.dado, avaliadoPor: 'JUIZ_IA' };
         } catch (e) {

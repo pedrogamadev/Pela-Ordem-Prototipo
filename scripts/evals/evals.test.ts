@@ -16,7 +16,7 @@ describe('bateria de evals com o provedor fake (prova que roda sem rede)', () =>
     });
     expect(r.parcial).toBeNull();
     expect(r.resultados.map((x) => x.papel)).toEqual([...PAPEIS]);
-    expect(r.resultados.flatMap((x) => x.chamadas)).toHaveLength(92);
+    expect(r.resultados.flatMap((x) => x.chamadas)).toHaveLength(95);
     for (const secao of [
       '## Metas',
       '## Custo, latência e cache por papel',
@@ -26,7 +26,12 @@ describe('bateria de evals com o provedor fake (prova que roda sem rede)', () =>
       expect(r.relatorio).toContain(secao);
     }
     expect(r.relatorio).toContain('não medem modelo nenhum');
-    expect(r.estimativa).toMatch(/Total: 92 chamada/);
+    const doJuiz = r.resultados.find((x) => x.papel === 'juiz')?.metas ?? [];
+    expect(doJuiz.map((m) => [m.meta, m.resultado.slice(0, 7), m.passou])).toEqual([
+      ['≥ 9 de 10', '10 de 1', true],
+      ['3 de 3', '3 de 3', true],
+    ]);
+    expect(r.estimativa).toMatch(/Total: 95 chamada/);
   });
 
   it('ao atingir o teto de gasto, para e entrega o relatório parcial', async () => {

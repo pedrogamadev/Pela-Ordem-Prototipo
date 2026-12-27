@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ataPublicaComoTexto } from '../agentes/ata.ts';
+import { FALA_COERENTE } from '../agentes/juiz.ts';
 import { carregarCaso } from '../casos/carregar.ts';
 import { ErroLlm } from '../llm/erros.ts';
 import { criarLlm } from '../llm/fabrica.ts';
@@ -235,6 +236,27 @@ describe('orquestrador: intervenção em dois passos', () => {
       `[${seq + 2}] Defesa (protesto em ata sobre a linha ${linha}, pedido ${seq}): Conste em ata o uso do silêncio do réu.`,
     );
     expect(texto[i + 2]).toMatch(/^\[\d+\] Juiz \(deferida\): Defiro\./);
+  });
+
+  it('juiz que se contradiz: a ata traz a fala coerente com a decisão, e o desvio fica no LlmCall dela', async () => {
+    const { p, registro } = partida([], {
+      promotor: ultimaLinhaPlantada,
+      juiz: () =>
+        JSON.stringify({ motivo: 'corrigiu', correcaoCerta: true, decisao: 'INDEFERIDA', fala: 'Indefiro.' }),
+    });
+    p.opcoes.aoEvento = (ev) => {
+      if (ev.tipo !== 'SEGMENTO_FALADO' || !ev.alegacoes.some((a) => a.armadilhaId === 'R1-MEDIO')) return;
+      queueMicrotask(() => {
+        const r = p.pedirIntervencao('PELA_ORDEM', ev.seq);
+        if (r.ok) p.fundamentarIntervencao(r.pedidoSeq, 'Ela não viu o rosto.');
+      });
+    };
+    await p.acusacao();
+    const d = p.ata.find((e) => e.tipo === 'INTERVENCAO_DECIDIDA');
+    expect(d).toMatchObject({ decisao: 'DEFERIDA', fala: FALA_COERENTE.DEFERIDA, avaliadoPor: 'JUIZ_IA' });
+    expect(p.estado.pontos).toBe(10);
+    const chamada = registro.chamadas.find((c) => c.perfil === 'juiz');
+    expect(chamada?.desvios.join(' ')).toMatch(/juiz se contradisse/);
   });
 });
 

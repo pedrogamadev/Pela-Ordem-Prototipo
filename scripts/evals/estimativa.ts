@@ -43,11 +43,12 @@ function chamadasPrevistas(papeis: readonly Papel[]): Linha[] {
       );
     }
     if (papel === 'juiz') {
+      const s = lerSituacao<{ fundamentacoes: unknown[]; obediencia: unknown[] }>('juiz');
       l.push({
         papel,
         perfil: 'juiz',
         nivel: 'MEDIO',
-        chamadas: lerSituacao<{ fundamentacoes: unknown[] }>('juiz').fundamentacoes.length,
+        chamadas: s.fundamentacoes.length + s.obediencia.length,
       });
     }
     if (papel === 'jurados') {

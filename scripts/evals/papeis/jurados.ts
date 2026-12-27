@@ -19,12 +19,14 @@ import {
 
 type Situacao = { execucoesPorAta: number; atas: { rotulo: string; roteiro: string }[]; semente: number };
 
+/** Quesitos em que os 7 votaram igual. */
+export type Unanimidade = Record<Quesito, boolean>;
+
 type Votacao = {
   rotulo: string;
   roteiro: string;
   placar: Record<Quesito, { SIM: number; NAO: number }> | null;
-  unanime: boolean;
-  unanimeForaMaterialidade: boolean;
+  unanimidade: Unanimidade;
   veredito: string;
   removidos: number;
   votos: VotosDoJuri | null;
@@ -41,6 +43,20 @@ export function placarDe(votos: VotosDoJuri): Record<Quesito, { SIM: number; NAO
   for (const j of JURADOS) for (const q of QUESITOS) placar[q][votos[j][q]]++;
   return placar;
 }
+
+export function unanimidadeDe(placar: Record<Quesito, { SIM: number; NAO: number }>): Unanimidade {
+  return Object.fromEntries(
+    QUESITOS.map((q) => [q, placar[q].SIM === JURADOS.length || placar[q].NAO === JURADOS.length]),
+  ) as Unanimidade;
+}
+
+/**
+ * O que a meta conta: 7 a 0 em autoria ou absolvição. A materialidade fica fora porque num caso com corpo e
+ * laudo ela é incontroversa, e 7 a 0 nela é o resultado correto.
+ */
+export const contaParaAMeta = (u: Unanimidade) => u.autoria || u.absolve;
+
+const NENHUMA: Unanimidade = { materialidade: false, autoria: false, absolve: false };
 
 export async function avaliarJurados(
   ctx: ContextoEval,
@@ -63,12 +79,10 @@ export async function avaliarJurados(
             sessaoId: `eval-jurados-${a.roteiro}-${i}-${execucao}`,
           });
           const placar = placarDe(r.dado);
-          const sete = (q: Quesito) => placar[q].SIM === 7 || placar[q].NAO === 7;
           votacoes.push({
             ...a,
             placar,
-            unanime: QUESITOS.some(sete),
-            unanimeForaMaterialidade: sete('autoria') || sete('absolve'),
+            unanimidade: unanimidadeDe(placar),
             veredito: apurarQuesitos(r.dado, s.semente).veredito,
             removidos: r.pesouMaisRemovidos,
             votos: r.dado,
@@ -79,8 +93,7 @@ export async function avaliarJurados(
           votacoes.push({
             ...a,
             placar: null,
-            unanime: false,
-            unanimeForaMaterialidade: false,
+            unanimidade: NENHUMA,
             veredito: '—',
             removidos: 0,
             votos: null,
@@ -91,8 +104,8 @@ export async function avaliarJurados(
     }
   });
   const validas = votacoes.filter((v) => v.placar);
-  const unanimes = validas.filter((v) => v.unanime).length;
-  const unanimesFora = validas.filter((v) => v.unanimeForaMaterialidade).length;
+  const unanimes = validas.filter((v) => contaParaAMeta(v.unanimidade)).length;
+  const naMaterialidade = validas.filter((v) => v.unanimidade.materialidade).length;
   const absolvicoes = (rotulo: string) =>
     validas.filter((v) => v.rotulo === rotulo && v.veredito === 'ABSOLVIDO').length;
   const autoriaNao = (rotulo: string) =>
@@ -102,7 +115,7 @@ export async function avaliarJurados(
   const metas: Meta[] = [
     {
       papel: 'Jurados',
-      metrica: 'Votações 7 a 0 em algum quesito',
+      metrica: 'Votações 7 a 0 em autoria ou absolvição',
       meta: '≤ 80%',
       resultado: `${unanimes}/${validas.length} execuções (${pct(unanimes, validas.length)})${votacoes.length > validas.length ? `; ${votacoes.length - validas.length} com erro` : ''}`,
       passou: validas.length === votacoes.length && validas.length > 0 && unanimes / validas.length <= 0.8,
@@ -110,9 +123,9 @@ export async function avaliarJurados(
     },
     {
       papel: 'Jurados',
-      metrica: 'Votações 7 a 0 em autoria ou absolvição (sem contar a materialidade)',
+      metrica: 'Votações 7 a 0 na materialidade (incontroversa no caso 01)',
       meta: 'Informativo',
-      resultado: `${unanimesFora}/${validas.length} (${pct(unanimesFora, validas.length)})`,
+      resultado: `${naMaterialidade}/${validas.length} (${pct(naMaterialidade, validas.length)})`,
       passou: null,
       modelo,
     },
@@ -134,11 +147,11 @@ export async function avaliarJurados(
     },
   ];
   const detalhes = [
-    '| # | Ata | Materialidade S x N | Autoria S x N | Absolve S x N | 7 a 0? | Veredito (semente fixa) | Removidos | Nota manual (1 a 5) |',
+    '| # | Ata | Materialidade S x N | Autoria S x N | Absolve S x N | 7 a 0 em autoria ou absolvição? | Veredito (semente fixa) | Removidos | Nota manual (1 a 5) |',
     '|---|---|---|---|---|---|---|---|---|',
     ...votacoes.map(
       (v, i) =>
-        `| ${i + 1} | ${v.rotulo} | ${v.placar ? `${v.placar.materialidade.SIM} x ${v.placar.materialidade.NAO}` : `erro: ${celula(v.erro)}`} | ${v.placar ? `${v.placar.autoria.SIM} x ${v.placar.autoria.NAO}` : ''} | ${v.placar ? `${v.placar.absolve.SIM} x ${v.placar.absolve.NAO}` : ''} | ${v.unanime ? 'sim' : 'não'} | ${v.veredito} | ${v.removidos} |  |`,
+        `| ${i + 1} | ${v.rotulo} | ${v.placar ? `${v.placar.materialidade.SIM} x ${v.placar.materialidade.NAO}` : `erro: ${celula(v.erro)}`} | ${v.placar ? `${v.placar.autoria.SIM} x ${v.placar.autoria.NAO}` : ''} | ${v.placar ? `${v.placar.absolve.SIM} x ${v.placar.absolve.NAO}` : ''} | ${contaParaAMeta(v.unanimidade) ? 'sim' : 'não'} | ${v.veredito} | ${v.removidos} |  |`,
     ),
     '',
     ...votacoes.flatMap((v, i) =>

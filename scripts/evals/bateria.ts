@@ -147,7 +147,7 @@ export async function rodarBateria(o: OpcoesBateria): Promise<ResultadoBateria> 
   }
   if (o.papeis.includes('jurados')) {
     observacoes.push(
-      'Jurados: no caso 01 a materialidade é incontroversa (há corpo e laudo), então 7 a 0 na materialidade é esperado e entra na meta oficial "7 a 0 em algum quesito". Por isso a tabela mostra também a unanimidade só em autoria e absolvição.',
+      'Jurados: a meta de 7 a 0 conta só autoria e absolvição. No caso 01 a materialidade é incontroversa (há corpo e laudo), então 7 a 0 nela é o resultado correto e aparece só como informação. Relatórios anteriores ao M4.1 contavam os três quesitos.',
     );
   }
   observacoes.push(

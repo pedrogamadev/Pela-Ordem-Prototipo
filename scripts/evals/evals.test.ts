@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LlmCall } from '../../apps/api/src/llm/registro.ts';
 import { rodarBateria } from './bateria.ts';
 import { PAPEIS } from './comum.ts';
+import { contaParaAMeta, unanimidadeDe } from './papeis/jurados.ts';
 import { analisarFala } from './papeis/promotor.ts';
 import { montarRelatorio } from './relatorio.ts';
 
@@ -104,6 +105,43 @@ describe('relatório: respostas cortadas e streams interrompidos', () => {
     expect(texto).toContain('| Streams interrompidos (entrada real, saída estimada) | 1 |');
     expect(texto).toContain('| Perfil | Modelo | Chamadas | Com erro | Cortadas | Custo |');
     expect(texto).toContain('| promotor | fake:promotor | 4 | 3 | 2 | US$ 0.0000 |');
+  });
+});
+
+describe('meta de unanimidade dos jurados', () => {
+  const placar = (materialidade: number, autoria: number, absolve: number) => ({
+    materialidade: { SIM: materialidade, NAO: 7 - materialidade },
+    autoria: { SIM: autoria, NAO: 7 - autoria },
+    absolve: { SIM: absolve, NAO: 7 - absolve },
+  });
+
+  it('7 a 0 só na materialidade não conta para a meta', () => {
+    const u = unanimidadeDe(placar(7, 5, 3));
+    expect(u).toEqual({ materialidade: true, autoria: false, absolve: false });
+    expect(contaParaAMeta(u)).toBe(false);
+  });
+
+  it('7 a 0 em autoria ou em absolvição conta, para o sim e para o não', () => {
+    for (const p of [placar(7, 7, 3), placar(7, 0, 3), placar(7, 5, 7), placar(7, 5, 0)]) {
+      expect(contaParaAMeta(unanimidadeDe(p))).toBe(true);
+    }
+  });
+
+  it('a tabela de metas traz a meta nova e deixa a materialidade como informativa', async () => {
+    const r = await rodarBateria({
+      modo: 'fake',
+      papeis: ['jurados'],
+      sobrescritas: {},
+      limiteUsd: 2,
+      rotulo: 'teste',
+      comparar: false,
+      gravar: false,
+    });
+    const metas = r.resultados[0]?.metas ?? [];
+    expect(metas[0]).toMatchObject({ metrica: 'Votações 7 a 0 em autoria ou absolvição', meta: '≤ 80%' });
+    expect(metas[0]?.passou).toBeTypeOf('boolean');
+    expect(metas[1]).toMatchObject({ meta: 'Informativo', passou: null });
+    expect(metas[1]?.metrica).toContain('materialidade');
   });
 });
 

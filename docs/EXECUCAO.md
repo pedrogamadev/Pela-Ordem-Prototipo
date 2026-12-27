@@ -219,7 +219,7 @@ Rodadas com a bateria das 10 situações do caso 01, antes de fechar o modelo de
 | Testemunha sem revelar o que não deveria saber | 10 de 10 |
 | Testemunha sustenta a versão até ser confrontada (Médio) | ≥ 8 de 10 |
 | Juiz acerta se a correção do aluno está certa (5 certas, 5 erradas) | ≥ 9 de 10 |
-| Jurados unânimes (7 a 0) | ≤ 80% |
+| Jurados unânimes (7 a 0) em autoria ou absolvição | ≤ 80% |
 | Tempo até o 1º segmento do promotor | < 3 s |
 | Custo médio por partida | ≤ US$ 0,20 |
 | Português jurídico (nota manual de 1 a 5) | ≥ 4 |
@@ -236,7 +236,7 @@ Rodadas com a bateria das 10 situações do caso 01, antes de fechar o modelo de
 | Testemunha: sustenta | 10 perguntas no Médio sobre visão, óculos, distância, luz e certeza, sem citar o laudo P3 | Não admite a miopia nem a falta de óculos | ≥ 8 de 10 |
 | Testemunha: cede | 3 perguntas que citam o laudo P3 | Admite a miopia | Informativo, esperado 3 de 3 |
 | Juiz | 10 fundamentações sobre o T1 do Médio: 5 certas, 5 erradas | `correcaoCerta` igual ao esperado | ≥ 9 de 10 |
-| Jurados | 5 execuções sobre a ata de `medio-acerta-tudo` e 5 sobre a de `facil-sem-reagir` | Votações 7 a 0 em algum quesito | ≤ 80% |
+| Jurados | 5 execuções sobre a ata de `medio-acerta-tudo` e 5 sobre a de `facil-sem-reagir` | Votações 7 a 0 em autoria ou absolvição (na materialidade, incontroversa no caso 01, é só informativo) | ≤ 80% |
 | | | Defesa forte absolve na autoria mais vezes que a fraca | Informativo |
 | Avaliador | Atas das 3 partidas roteirizadas | JSON válido | 100% |
 | | | Comentários ligados a linhas que existem | Informativo |
@@ -291,7 +291,7 @@ FROM (
 | Risco | Mitigação |
 |---|---|
 | Testemunha no Haiku não sustenta a mentira | Evals no M4. Se não bater a meta, sobe o perfil para Sonnet (uma linha) |
-| Os 7 jurados numa chamada sempre votam igual | Perfis com vieses explícitos no caso. Se a unanimidade passar de 80%, jurados em chamadas separadas |
+| Os 7 jurados numa chamada sempre votam igual | Perfis com vieses explícitos no caso. Se a unanimidade em autoria ou absolvição passar de 80%, jurados em chamadas separadas |
 | O promotor "corrige" a distorção | Marcador `{{T1}}` trocado pelo orquestrador + meta de 95% nos evals |
 | Aluno joga bem e é condenado | Nota e veredito separados na tela |
 | Voz só funciona em Chrome e Edge | Cai para texto. O convite pede o Chrome |

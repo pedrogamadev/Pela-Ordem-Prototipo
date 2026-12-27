@@ -599,7 +599,7 @@ As chaves fixas `J1` a `J7` garantem os 7 jurados sem depender de limite de tama
 4. Só os votos abertos viram `VOTO_ABERTO`. Os outros continuam sigilosos.
 5. Depois do veredito, os Bastidores mostram a opinião dos 7 e as linhas da ata que pesaram, com o aviso "não existe no júri real".
 
-**Risco conhecido:** 7 jurados numa chamada tendem a convergir (7 a 0 sempre). Os perfis do caso precisam de vieses explícitos, e os evals medem a taxa de unanimidade. Se passar de 80%, os jurados viram chamadas separadas, mudando só o agente de jurados.
+**Risco conhecido:** 7 jurados numa chamada tendem a convergir (7 a 0 sempre). Os perfis do caso precisam de vieses explícitos, e os evals medem a taxa de unanimidade em autoria e absolvição (a materialidade do caso 01 é incontroversa, e 7 a 0 nela é o esperado). Se passar de 80%, os jurados viram chamadas separadas, mudando só o agente de jurados.
 
 **Na tela do veredito:** nota e veredito aparecem separados, com a frase "a nota mede a sua técnica, o veredito é dos jurados".
 

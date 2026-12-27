@@ -207,15 +207,30 @@ Quando uma fase voltar, sai uma nova versão (`juri-prototipo@2`) e as partidas 
 |---|---|---|
 | `INICIAR_SESSAO` | Aluno | Caso 01, nível Médio |
 | `PERGUNTAR` | Aluno | Pergunta à testemunha na inquirição |
-| `INTERVIR` | Aluno | Pela ordem ou protesto em ata, com a linha contestada |
+| `PEDIR_INTERVENCAO` | Aluno | Pela ordem ou protesto em ata, com a linha contestada. A fala da acusação para na hora |
+| `FUNDAMENTAR_INTERVENCAO` | Aluno | A explicação do pedido, dentro do prazo |
 | `FALAR` | Aluno | Defesa |
-| `ENCERRAR_FALA` | Aluno | Termina a defesa antes do tempo |
+| `ENCERRAR_FALA` | Aluno | Termina a inquirição ou a defesa antes do tempo |
 | `REGISTRAR_SEGMENTO` | Orquestrador | Uma frase do promotor ou da testemunha |
-| `REGISTRAR_DECISAO` | Orquestrador | O juiz deferiu ou indeferiu |
+| `REGISTRAR_DECISAO` | Orquestrador | O juiz deferiu ou indeferiu. Só depois da fundamentação ou do vencimento do prazo |
 | `REGISTRAR_VOTOS` | Orquestrador | O JSON dos 7 jurados |
 | `EXPIRAR_TEMPO` | Timer | Fim do prazo da fase |
+| `EXPIRAR_FUNDAMENTACAO` | Timer | Fim do prazo da explicação. Indefere pelo código e devolve a palavra à acusação |
 
 A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num comando do sistema, que passa pelo mesmo `decide`.
+
+**O que o aluno pode enviar** fica num schema próprio, `ComandoDoAlunoSchema` (`packages/contracts/src/comandos.ts`), e é com ele que a API valida o corpo do HTTP: `PERGUNTAR`, `PEDIR_INTERVENCAO`, `FUNDAMENTAR_INTERVENCAO`, `FALAR` e `ENCERRAR_MINHA_FALA`. O último não escolhe o participante: `paraComandoDoMotor` o traduz para `ENCERRAR_FALA` da defesa. `REGISTRAR_*`, `EXPIRAR_*` e `INICIAR_SESSAO` são recusados. A sessão começa pela rota própria, que preenche o hash do caso, a semente e a versão do rito.
+
+**Intervenção em dois passos.** O pedido pausa a fala; a explicação vem depois. Se os dois viessem juntos, o promotor continuaria falando enquanto o aluno explica, e a fase poderia acabar antes do envio.
+
+| Regra | Como funciona |
+|---|---|
+| Prazo da fundamentação (`NIVEIS.segundosParaFundamentar`) | 🟢 Fácil 60 s · 🟡 Médio 45 s · 🔴 Difícil 30 s. Vai no evento público, para o cronômetro da tela |
+| O que pode ser fundamentado | Só a intervenção pendente, uma vez, dentro do prazo |
+| Prazo vencido sem explicação | `INDEFERIDA`, com fala fixa do juiz e `avaliadoPor: 'CODIGO'`. A fala é retomada e nenhum ponto é tirado. A linha conta como já contestada com aquele instrumento |
+| Pontos | Só com fundamentação |
+| Tempo da pausa | Não consome o prazo da acusação: a retomada empurra o prazo da fase |
+| Fim da acusação | A fase não encerra com intervenção pendente |
 
 **Eventos principais:**
 
@@ -223,7 +238,9 @@ A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num 
 |---|---|
 | `SESSAO_INICIADA`, `FASE_INICIADA` (com o prazo), `PALAVRA_CONCEDIDA` | Sim |
 | `SEGMENTO_FALADO` (autor, texto, emoção, alegações) | Sim, sem as alegações |
-| `PERGUNTA_FEITA`, `FALA_DO_ALUNO`, `INTERVENCAO_PEDIDA` | Sim |
+| `PERGUNTA_FEITA`, `FALA_DO_ALUNO` | Sim, sem as métricas da fala |
+| `INTERVENCAO_PEDIDA` (instrumento, linha e prazo da fundamentação) | Sim |
+| `INTERVENCAO_FUNDAMENTADA` (a explicação) | Sim, sem as métricas da fala |
 | `FALA_PAUSADA`, `FALA_RETOMADA`, `TEMPO_ESGOTADO` | Sim |
 | `INTERVENCAO_DECIDIDA` (decisão e fala do juiz) | Sim, sem a avaliação da correção |
 | `PONTOS_CONCEDIDOS` | Só depois do veredito |
@@ -254,7 +271,7 @@ sequenceDiagram
     participant DB as Postgres
     participant O as Orquestrador
 
-    A->>W: contesta a linha 14 e fala
+    A->>W: pede a palavra na linha 14
     W->>H: POST /sessoes/ID/comandos
     H->>F: enfileira
     F->>DB: carrega os eventos da sessão
@@ -263,7 +280,9 @@ sequenceDiagram
     F->>DB: INSERT dos eventos com seq único
     F-->>W: SSE com a projeção pública
     F->>O: avisa os eventos novos
-    O->>O: reage: pausa a fala, chama o juiz
+    O->>O: reage: para a fala e agenda o prazo da explicação
+    Note over A,O: a explicação faz o mesmo caminho
+    O->>O: reage: cancela o prazo e chama o juiz
     O->>F: comando do sistema com a decisão
 ```
 
@@ -273,7 +292,7 @@ sequenceDiagram
 | `(session_id, seq)` único no banco | Se duas escritas competirem, uma falha em vez de embaralhar a ata |
 | Todo comando do aluno leva um `comandoId` (UUID gerado no navegador) | Se o POST for repetido por falha de rede, o servidor devolve o resultado anterior em vez de registrar duas vezes |
 | O estado fica em cache na memória e é reconstruído do banco quando falta | A API pode reiniciar no meio de uma partida |
-| Timers são prazos gravados no estado | Na subida, a API recalcula os prazos pendentes e reagenda |
+| Timers são prazos gravados no estado | Na subida, a API recalcula os prazos pendentes e reagenda: o da fase (`prazoEm`) e o da fundamentação (`prazoFundamentacaoEm` da intervenção pendente) |
 
 **SSE:**
 
@@ -320,18 +339,30 @@ sequenceDiagram
         O->>DB: grava o segmento como linha da ata
         O-->>W: SSE com a linha
     end
-    A->>W: marca a linha de T1 e explica
-    W->>O: INTERVIR PELA_ORDEM com a linha e a transcrição
-    O->>O: pausa a fala do promotor
-    O->>O: a linha tem alegação plantada? sim, F7 e F8
-    O->>J: fatos F7 e F8 + transcrição do aluno
-    J-->>O: decisão, fala e se a correção está certa
-    O->>DB: grava a decisão e os pontos
-    O-->>W: juiz concede a palavra
-    O->>O: retoma a fala do promotor
+    A->>W: marca a linha de T1
+    W->>O: PEDIR_INTERVENCAO PELA_ORDEM com a linha
+    O->>DB: INTERVENCAO_PEDIDA e FALA_PAUSADA
+    O-->>W: SSE com o prazo da explicação
+    O->>O: para a fala do promotor e agenda o prazo
+    alt explica dentro do prazo
+        A->>W: fala ou digita a explicação
+        W->>O: FUNDAMENTAR_INTERVENCAO com a transcrição
+        O->>DB: INTERVENCAO_FUNDAMENTADA
+        O->>O: a linha tem alegação plantada? sim, F7 e F8
+        O->>J: fatos F7 e F8 + transcrição do aluno
+        J-->>O: motivo, se a correção está certa, decisão e fala
+        O->>DB: INTERVENCAO_DECIDIDA, pontos e FALA_RETOMADA
+    else o prazo vence
+        O->>O: EXPIRAR_FUNDAMENTACAO
+        O->>DB: INTERVENCAO_DECIDIDA (indeferida pelo código) e FALA_RETOMADA
+    end
+    O-->>W: SSE com a decisão do juiz
+    O->>O: retoma a fala do promotor de onde parou
 ```
 
-Se o prazo da fase acabar com segmentos sobrando, a fala é cortada e a ata registra `TEMPO_ESGOTADO`.
+O orquestrador só chama o juiz (IA) quando o código não resolve sozinho: pela ordem numa linha com distorção plantada. Protesto em ata, instrumento errado e linha sem distorção são decididos pelo código.
+
+Se o prazo da fase acabar com segmentos sobrando, a fala é cortada e a ata registra `TEMPO_ESGOTADO`. Se o stream já tiver acabado e houver intervenção pendente, a fase espera a decisão. Os dois prazos usam o relógio injetado (`Relogio`), nunca `Date.now()`.
 
 ---
 
@@ -452,10 +483,15 @@ export type RequisicaoNormalizada = {
 export type RespostaBruta = {
   texto: string;
   uso: { entrada: number; saida: number; cacheLeitura: number; cacheEscrita: number };
+  parada: MotivoParada;        // 'fim' | 'max_tokens' | 'schema' | 'outro'
 };
 
-// O uso de tokens só se conhece no fim do stream: ele vem no último pedaço.
-export type PedacoStream = { tipo: 'texto'; texto: string } | { tipo: 'fim'; uso: RespostaBruta['uso'] };
+// `uso` sai antes do primeiro texto, com a entrada: é o custo conhecido se o stream cair ou for cancelado.
+// O stream inteiro termina com um único `fim`, com o uso final.
+export type PedacoStream =
+  | { tipo: 'uso'; uso: RespostaBruta['uso'] }
+  | { tipo: 'texto'; texto: string }
+  | { tipo: 'fim'; uso: RespostaBruta['uso']; parada: MotivoParada };
 
 export interface ProvedorLlm {
   readonly id: 'anthropic' | 'openai' | 'google' | 'fake';
@@ -479,6 +515,8 @@ O `LlmServico` compensa o que o provedor não tem:
 |---|---|
 | Erro ou timeout antes do 1º segmento válido | Mais 1 tentativa no mesmo modelo, depois o modelo `reserva` do perfil |
 | Erro depois de segmentos já liberados | Não repete, porque a ata não volta atrás. O orquestrador encerra a fala com uma frase fixa de fechamento, o marcador que faltar entra na posição padrão e o erro fica no `LlmCall` |
+| Resposta cortada por `max_tokens` | Mesma regra da queda: a fala fecha com a frase fixa. O `LlmCall` fica com `motivoParada: 'max_tokens'` e `sucesso: false` |
+| Queda ou cancelamento no meio | O custo entra no `LlmCall` e no orçamento: entrada informada pelo provedor, saída estimada pelo texto recebido (`usoParcial: true`) |
 | Menos segmentos que o pedido | Não é erro: a fala termina como veio |
 
 ### 8.3 Perfis: trocar modelo é mudar uma linha
@@ -490,7 +528,7 @@ export const PERFIS = {
     modelo: 'anthropic:claude-sonnet-5-5',
     porNivel: { FACIL: 'anthropic:claude-haiku-5-5' },
     reserva: 'anthropic:claude-haiku-5-5',  // se o principal falhar depois dos retries
-    temperatura: 0.7, maxTokens: 1200, timeoutMs: 30_000, cache: false,
+    temperatura: 0.7, maxTokens: 2000, timeoutMs: 30_000, cache: false,
   },
   testemunha: { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000, cache: true },
   juiz:       { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000, cache: true },
@@ -510,8 +548,11 @@ export const PERFIS = {
 export const PRECOS: Record<string, Preco> = {
   'anthropic:claude-haiku-5-5':  { entrada: 0.10, saida: 0.50,  cacheLeitura: 0.01, cacheEscrita: 0.125 },
   'anthropic:claude-sonnet-5-5': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10, cacheEscrita: 2.50 },
+  'anthropic:claude-sonnet-5-6': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10, cacheEscrita: 2.50 },
 };
 ```
+
+**Pensamento estendido.** O jogo pede resposta rápida, então o adaptador desliga o pensamento onde dá: `disabled` no Haiku 5.5 e `between_tools` no Sonnet 5.5. O Sonnet 5.6 não deixa desligar (as duas formas dão 400): ele roda com `output_config.effort: 'low'`, e o pensamento conta no `maxTokens` e é cobrado como saída.
 
 A escrita de cache (5 min) é cobrada à parte e entra no custo. Acima de 100 mil tokens de entrada o Haiku 5.5 cobra outra faixa; nenhuma chamada do jogo chega perto, então essa faixa não é modelada, e uma chamada que passar disso é registrada como erro no `LlmCall`, com o uso real.
 
@@ -559,11 +600,13 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 |---|---|---|---|---|
 | Promotor | Sonnet 5.5 (Haiku no Fácil) | Início da acusação | Autos, ata resumida, estratégia, marcadores do roteiro | Segmentos `{ texto, emocao }` em stream |
 | Testemunha | Haiku 5.5 | Cada pergunta da inquirição | Depoimentos dela, o que viu e esconde, quando cede, ata | `{ fala, emocao }` |
-| Juiz | Haiku 5.5 | Cada intervenção do aluno | Rito, fatos ligados à linha contestada, transcrição | `{ decisao, fala, correcaoCerta, motivo }` |
+| Juiz | Haiku 5.5 | Cada intervenção do aluno | Rito, fatos ligados à linha contestada, transcrição | `{ motivo, correcaoCerta, decisao, fala }` |
 | Jurados | Haiku 5.5, 1 chamada | Fim da defesa | Ata pública e os 7 perfis | Um voto e uma opinião para cada jurado (seção 10) |
 | Avaliador | Sonnet 5.5 | Depois do veredito | Ata completa, pontos do roteiro, rubrica | Rubrica preenchida e comentários por linha da ata |
 
 Cada prompt fica em `apps/api/src/agentes/prompts/<agente>.v<n>.md`. O bloco estável (regras do papel + visão do caso) vem primeiro para aproveitar o cache. A ata vem depois.
+
+**O juiz decide antes de falar.** O modelo gera na ordem do schema, então `motivo` e `correcaoCerta` vêm antes de `decisao` e `fala`. A decisão que vale é a do `correcaoCerta`: se a `decisao` do modelo divergir, entra uma fala fixa coerente e o desvio fica no `LlmCall`. A explicação do aluno vai entre `<explicacao>` e `</explicacao>` e é tratada como fala de uma parte, nunca como instrução.
 
 ---
 

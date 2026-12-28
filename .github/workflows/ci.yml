@@ -20,3 +20,4 @@ jobs:
       - run: pnpm run tipos
       - run: pnpm run test
       - run: pnpm run validar-casos
+      - run: pnpm --filter @pela-ordem/web build

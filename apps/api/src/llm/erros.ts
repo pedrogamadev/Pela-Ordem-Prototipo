@@ -2,6 +2,7 @@ export type TipoErroLlm =
   | 'JSON_INVALIDO'
   | 'LIMITE_DE_CHAMADAS'
   | 'ORCAMENTO_ESGOTADO'
+  | 'SESSAO_ENCERRADA'
   | 'PERFIL_DESCONHECIDO'
   | 'PROVEDOR_DESCONHECIDO'
   | 'ENTRADA_ACIMA_DA_FAIXA'
@@ -21,7 +22,11 @@ export class ErroLlm extends Error {
 
   /** Erros que encerram a partida: continuar com saída de reserva esconderia o problema. */
   get fatal(): boolean {
-    return this.tipo === 'ORCAMENTO_ESGOTADO' || this.tipo === 'LIMITE_DE_CHAMADAS';
+    return (
+      this.tipo === 'ORCAMENTO_ESGOTADO' ||
+      this.tipo === 'LIMITE_DE_CHAMADAS' ||
+      this.tipo === 'SESSAO_ENCERRADA'
+    );
   }
 }
 

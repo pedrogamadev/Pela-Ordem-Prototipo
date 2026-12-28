@@ -65,6 +65,7 @@ const mensagemDe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   private readonly provedores: Map<string, ProvedorLlm>;
   private readonly chamadasPorSessao = new Map<string, number>();
+  private readonly encerradas = new Set<string>();
   private readonly agora: () => number;
   private readonly esperar: (ms: number) => Promise<void>;
   readonly orcamento: Orcamento;
@@ -79,6 +80,11 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
 
   anotar(correlacao: string, desvio: string): void {
     this.opcoes.registro.anotar(correlacao, desvio);
+  }
+
+  /** A partida acabou antes da hora: nenhuma chamada nova sai para ela, nem as retentativas em curso. */
+  encerrarSessao(sessaoId: string): void {
+    this.encerradas.add(sessaoId);
   }
 
   private config(perfil: P): ConfigPerfil {
@@ -96,6 +102,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   /** Teto de chamadas por partida e orçamento do processo, conferidos antes de cada chamada. */
   private autorizar(p: PedidoLlm<z.ZodType, P>, completo: string, req: RequisicaoNormalizada): void {
     if (p.sessaoId) {
+      if (this.encerradas.has(p.sessaoId)) throw new ErroLlm('SESSAO_ENCERRADA', 'A partida foi encerrada.');
       const max = this.opcoes.maxChamadasPorSessao ?? 60;
       const feitas = this.chamadasPorSessao.get(p.sessaoId) ?? 0;
       if (feitas >= max) {

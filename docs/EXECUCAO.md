@@ -101,7 +101,8 @@ flowchart LR
     M2 --> M3["M3<br/>Partida no<br/>terminal"]
     M3 --> M4["M4<br/>IA real<br/>+ evals"]
     M2 --> M5["M5<br/>API"]
-    M4 --> M6["M6<br/>Web"]
+    M4 --> M42["M4.2<br/>Tela<br/>local"]
+    M42 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -110,7 +111,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M6,M7 entrega
+    class M42,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -176,6 +177,25 @@ flowchart LR
 
 **Pronto quando:** as [metas dos evals](#metas-dos-evals) batem. É aqui que se decide Haiku ou Sonnet para cada papel, com números.
 
+### M4.2 · Tela local
+
+Jogar no navegador antes de existir a API com banco, para descobrir se o jogo prende.
+
+- [x] `pnpm tela`: sobe o servidor local e abre o jogo no navegador, sem banco, sem `.env` e sem chave
+- [x] `apps/web`: escolha, autos, plenário e veredito. É a tela definitiva
+- [x] `scripts/servidor-local.ts`: HTTP e SSE em memória. É provisório e sai quando o M5 entrar
+- [x] Formatos HTTP em `packages/contracts/src/http.ts`, subconjunto do contrato do M5
+- [x] Testes: as três partidas roteirizadas por HTTP, reconexão sem perder linha, nada secreto na rede nem no pacote
+
+**Pronto quando:** num clone limpo, `pnpm install` e `pnpm tela` levam uma partida da escolha do nível ao veredito, sem erro no console.
+
+**O que o M6 ainda precisa fazer a partir daqui:**
+
+- Uma implementação de `PortaDoServidor` (`apps/web/src/lib/servidor.ts`) com o token no `Authorization` e o SSE por `fetch`. Os componentes não mudam
+- Pasta `features/convite` e a entrada pelo código
+- Pasta `voz` e o microfone dentro do `CampoDeFala`, com as métricas da fala
+- Nota no veredito, replay em lista e partidas anteriores
+
 ### M5 · API
 
 - [ ] Fastify + Prisma 7 (5 tabelas) + `prisma.config.ts`
@@ -183,17 +203,19 @@ flowchart LR
 - [ ] `POST /sessoes`, `POST /sessoes/:id/comandos`, `GET /sessoes/:id/eventos` (SSE)
 - [ ] Fila por sessão, `comandoId` idempotente, recarga das sessões ativas na subida
 - [ ] Limites: chamadas por partida, partidas por dia, orçamento diário
+- [ ] Passar os testes de `scripts/servidor-local.test.ts` para a API e apagar o servidor local
 
 **Pronto quando:** uma partida completa roda por um cliente HTTP, e derrubar o SSE no meio não perde nenhuma linha da ata.
 
 ### M6 · Web
 
 - [ ] Entrada pelo convite
-- [ ] Escolha do caso e do nível
-- [ ] Autos em texto
-- [ ] Plenário: ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, painel de autos
+- [x] Escolha do caso e do nível (M4.2)
+- [x] Autos em texto (M4.2)
+- [x] Plenário (M4.2): ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, painel de autos
 - [ ] `CampoDeFala` com a porta `ReconhecimentoDeVoz` (segurar ESPAÇO, transcrição parcial, cair para texto sem suporte)
-- [ ] Veredito: quesitos abrindo voto a voto, nota separada do veredito, bastidores, replay em lista
+- [x] Veredito (M4.2): quesitos abrindo voto a voto, pontos separados do veredito, bastidores
+- [ ] Veredito: nota e replay em lista
 
 **Pronto quando:** uma partida completa no Chrome, por voz, sem erro no console.
 

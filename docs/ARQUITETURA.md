@@ -124,14 +124,14 @@ pela-ordem-prototype/
 │   ├── web/
 │   │   └── src/
 │   │       ├── features/
-│   │       │   ├── convite/       entrada pelo código
+│   │       │   ├── convite/       entrada pelo código (M6)
 │   │       │   ├── casos/         escolha do caso e do nível
 │   │       │   ├── autos/         leitura dos autos antes do plenário
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + cliente SSE + evolve()
-│   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech
-│   │       └── lib/               cliente HTTP, utilidades
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena
+│   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
+│   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
 │   └── api/
 │       ├── prisma/                schema.prisma + migrations
 │       ├── prisma.config.ts
@@ -145,7 +145,7 @@ pela-ordem-prototype/
 │           ├── avaliacao/         pontos do roteiro + avaliador
 │           └── convites/          código → token
 ├── packages/
-│   ├── contracts/                 Zod: CasePack, Comando, EventoInterno, EventoPublico, FalaAgente, VotosDoJuri
+│   ├── contracts/                 Zod: CasePack, Comando, EventoInterno, EventoPublico, FalaAgente, VotosDoJuri, formatos HTTP
 │   └── engine/                    RITO_JURI, decide, evolve, quesitos, pontos, projeção pública
 ├── cases/
 │   └── 01-bar-da-esquina/
@@ -154,6 +154,8 @@ pela-ordem-prototype/
 │   ├── validar-casos.ts           Zod + checagens (roda no CI)
 │   ├── gerar-convites.ts
 │   ├── jogar-no-terminal.ts       partida inteira sem tela
+│   ├── tela.ts                    pnpm tela: servidor local + Vite num comando só
+│   ├── servidor-local.ts          PROVISÓRIO: HTTP e SSE em memória, até a API do M5
 │   └── evals/                     bateria das 10 situações (manual, gasta crédito)
 └── docs/
 ```
@@ -165,11 +167,13 @@ pela-ordem-prototype/
 | `contracts` | `zod` | Nada do projeto |
 | `engine` | `contracts` | APIs do Node, IA, Prisma, `Date.now()`, `Math.random()` |
 | `apps/api` | `contracts`, `engine` | `apps/web` |
-| `apps/web` | `contracts`, `engine` | `apps/api` |
+| `apps/web` | `contracts`, `engine` | `apps/api`, `scripts` |
 | `apps/api/src/agentes` | `llm/porta.ts` | Qualquer SDK de IA |
 | `apps/api/src/llm/provedores/*` | O SDK do próprio provedor | `agentes`, `sessoes` |
 
-Um teste de arquitetura varre os imports e falha se alguma regra quebrar.
+Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
+
+**Servidor local (provisório).** `scripts/servidor-local.ts` só escuta em `127.0.0.1`, guarda as partidas na memória e usa o mesmo orquestrador e a mesma porta de IA do terminal. As rotas e os formatos são um subconjunto do contrato do M5, em `packages/contracts/src/http.ts`. A tela conhece só a interface `PortaDoServidor`, então trocar de servidor no M6 é trocar uma implementação.
 
 ---
 
@@ -298,7 +302,7 @@ sequenceDiagram
 
 - O `id` de cada mensagem é o `seq` do evento. Se a conexão cair, o navegador reconecta com `Last-Event-ID` e recebe só o que faltou.
 - O `EventSource` nativo não manda cabeçalho de autenticação. O front usa `fetch` com stream (`@microsoft/fetch-event-source`) e envia o token no `Authorization`.
-- Comentário de heartbeat a cada 15 s, para proxy nenhum fechar a conexão parada.
+- Mensagem `hora` (relógio e velocidade do servidor) ao conectar e a cada 15 s. Acerta o cronômetro, impede proxy de fechar a conexão parada e serve de sinal de vida: depois de 35 s sem nada, a tela reconecta. Comentário de SSE não serve para isso, porque o navegador não o entrega à página.
 
 ---
 

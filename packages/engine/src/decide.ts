@@ -17,7 +17,8 @@ const erro = (codigo: string, mensagem: string): Resultado<never, ErroDeRito> =>
 });
 
 export function ritoDa(estado: Estado): Rito | null {
-  return estado.sessao ? (RITOS[estado.sessao.ritoVersao] ?? null) : null;
+  const versao = estado.sessao?.ritoVersao;
+  return versao ? (RITOS[versao] ?? null) : null;
 }
 
 function faseAtual(estado: Estado, rito: Rito): FaseRito | undefined {

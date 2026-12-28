@@ -11,7 +11,7 @@ function arquivosTs(pasta: string): string[] {
     if (nome === 'node_modules' || nome.startsWith('.')) continue;
     const caminho = join(pasta, nome);
     if (statSync(caminho).isDirectory()) saida.push(...arquivosTs(caminho));
-    else if (nome.endsWith('.ts')) saida.push(caminho);
+    else if (/\.tsx?$/.test(nome)) saida.push(caminho);
   }
   return saida;
 }
@@ -31,7 +31,7 @@ const arquivos: Arquivo[] = PASTAS.flatMap((p) => arquivosTs(join(RAIZ, p)))
       rel: relative(RAIZ, caminho).replaceAll('\\', '/'),
       texto,
       imports,
-      teste: caminho.endsWith('.test.ts'),
+      teste: /\.test\.tsx?$/.test(caminho),
     };
   });
 
@@ -91,6 +91,28 @@ describe('arquitetura: quem pode importar quem (ARQUITETURA.md, seção 3)', () 
         (_a, t) => t.startsWith('apps/api') || t.startsWith('@pela-ordem/api'),
       ),
     ).toEqual([]);
+  });
+
+  it('a varredura lê os componentes .tsx de apps/web', () => {
+    expect(arquivos.some((a) => a.rel.startsWith('apps/web/src/') && a.rel.endsWith('.tsx'))).toBe(true);
+  });
+
+  it('apps/web não importa nada de scripts/', () => {
+    expect(
+      violacoes(
+        (a) => a.rel.startsWith('apps/web/'),
+        (_a, t) => t.startsWith('scripts'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('em apps/web, só lib/ fala com o servidor: nenhum componente usa fetch ou EventSource direto', () => {
+    const rede = /\bfetch\s*\(|\bEventSource\b|\bXMLHttpRequest\b/;
+    const diretos = arquivos
+      .filter((a) => a.rel.startsWith('apps/web/src/') && !a.rel.startsWith('apps/web/src/lib/'))
+      .filter((a) => !a.teste && rede.test(a.texto))
+      .map((a) => a.rel);
+    expect(diretos).toEqual([]);
   });
 
   it('agentes só conhecem llm/porta.ts e nenhum SDK de IA', () => {

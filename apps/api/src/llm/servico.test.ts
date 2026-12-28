@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ErroLlm } from './erros.ts';
 import { criarLlm, ErroDeConfiguracao } from './fabrica.ts';
+import { FilaPorModelo } from './fila.ts';
 import { Orcamento } from './orcamento.ts';
 import type { ConfigPerfil } from './perfis.ts';
 import type { PedidoLlm } from './porta.ts';
@@ -326,6 +327,92 @@ describe('LlmServico: stream em NDJSON (gerarSegmentos)', () => {
     const m = montar();
     await coletar(m);
     expect(m.registro.chamadas[0]?.latenciaPrimeiroSegmentoMs).toBeTypeOf('number');
+  });
+});
+
+describe('LlmServico: limites do provedor', () => {
+  const uso = { entrada: 1, saida: 1, cacheLeitura: 0, cacheEscrita: 0 };
+  const segmento = `${JSON.stringify({ texto: 'Senhores.', emocao: 'neutro' })}\n`;
+  const minuto = () => new ErroProvedor('limite', 'por minuto', 429, undefined, { esperaMs: 21_000 });
+  const dia = () => new ErroProvedor('cota', 'do dia', 429);
+
+  /** Cada chamada consome uma falha da lista; sem falha, responde. Guarda o modelo de cada chamada. */
+  function comFalhas(falhas: ErroProvedor[], fila?: FilaPorModelo) {
+    const modelos: string[] = [];
+    const esperas: number[] = [];
+    const chamar = (modelo: string) => {
+      modelos.push(modelo);
+      const falha = falhas.shift();
+      if (falha) throw falha;
+    };
+    const provedor: ProvedorLlm = {
+      id: 'fake',
+      capacidades: { saidaEstruturada: false, cacheExplicito: false, streaming: true },
+      gerar: async (req) => {
+        chamar(req.modelo);
+        return { texto: '{"resposta":"ok"}', uso, parada: 'fim' };
+      },
+      async *stream(req) {
+        chamar(req.modelo);
+        yield { tipo: 'uso', uso };
+        yield { tipo: 'texto', texto: segmento };
+        yield { tipo: 'fim', uso, parada: 'fim' };
+      },
+    };
+    const m = criarLlm<Perfil>({
+      modo: 'real',
+      perfis: PERFIS,
+      provedores: [provedor],
+      ambiente: {},
+      esperar: async (ms) => {
+        esperas.push(ms);
+      },
+      ...(fila ? { fila } : {}),
+    });
+    const falar = async () => {
+      for await (const _ of m.llm.gerarSegmentos(pedido('fala')));
+    };
+    return { ...m, modelos, esperas, falar };
+  }
+
+  it('429 por minuto: espera o que o provedor pediu e repete no mesmo modelo, no máximo 2 vezes', async () => {
+    const objeto = comFalhas([minuto(), minuto()]);
+    await objeto.llm.gerarObjeto(pedido());
+    expect(objeto.modelos).toEqual(['principal', 'principal', 'principal']);
+    expect(objeto.esperas).toEqual([21_000, 21_000]);
+
+    const fala = comFalhas([minuto(), minuto(), minuto()]);
+    await fala.falar();
+    expect(fala.modelos).toEqual(['fala-principal', 'fala-principal', 'fala-principal', 'fala-reserva']);
+    expect(fala.esperas).toEqual([21_000, 21_000]);
+  });
+
+  it('429 do dia: vai para a reserva na hora, sem esperar nem repetir', async () => {
+    const objeto = comFalhas([dia()]);
+    await objeto.llm.gerarObjeto(pedido());
+    expect([objeto.modelos, objeto.esperas]).toEqual([['principal', 'reserva'], []]);
+
+    const fala = comFalhas([dia()]);
+    await fala.falar();
+    expect([fala.modelos, fala.esperas]).toEqual([['fala-principal', 'fala-reserva'], []]);
+  });
+
+  it('a fila segura a chamada que passa do limite do modelo, e a retentativa também ocupa vaga', async () => {
+    const m = comFalhas([minuto()], new FilaPorModelo({ 'fake:principal': 2 }));
+    await m.llm.gerarObjeto(pedido());
+    expect(m.esperas).toEqual([21_000]);
+    await m.llm.gerarObjeto(pedido());
+    expect(m.esperas).toHaveLength(2);
+    expect(m.esperas[1]).toBeGreaterThan(60_000);
+  });
+
+  it('registra o tempo até o primeiro texto e o motivo do bloqueio', async () => {
+    const recusa = new ErroProvedor('recusa', 'recusou', undefined, undefined, { bloqueio: 'SAFETY' });
+    const m = comFalhas([recusa]);
+    await m.falar();
+    expect(m.registro.chamadas[0]).toMatchObject({ sucesso: false, bloqueio: 'SAFETY' });
+    expect(m.registro.chamadas[1]?.latenciaPrimeiroTokenMs).toBeTypeOf('number');
+    expect(m.registro.chamadas[1]).not.toHaveProperty('bloqueio');
   });
 });
 

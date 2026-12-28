@@ -1,4 +1,5 @@
 import type { Nivel } from '@pela-ordem/contracts';
+import type { FilaPorModelo } from './fila.ts';
 import { Orcamento, orcamentoDoAmbiente } from './orcamento.ts';
 import { type ConfigPerfil, PERFIS } from './perfis.ts';
 import type { PerfilId } from './porta.ts';
@@ -43,6 +44,7 @@ export type OpcoesFabrica<P extends string> = {
   ambiente?: Record<string, string | undefined>;
   registro?: RegistroLlm;
   orcamento?: Orcamento;
+  fila?: FilaPorModelo;
   /** Provedores já montados (testes). Sem isto, a fábrica cria só os provedores que os perfis usam. */
   provedores?: ProvedorLlm[];
   esperar?: (ms: number) => Promise<void>;
@@ -105,6 +107,7 @@ export function criarLlm<P extends string = PerfilId>(o: OpcoesFabrica<P>): LlmM
     resolver,
     registro,
     orcamento,
+    ...(o.fila ? { fila: o.fila } : {}),
     ...(o.esperar ? { esperar: o.esperar } : {}),
     ...(o.maxChamadasPorSessao ? { maxChamadasPorSessao: o.maxChamadasPorSessao } : {}),
   });

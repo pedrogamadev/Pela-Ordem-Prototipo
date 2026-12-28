@@ -52,6 +52,8 @@ export const PERFIS = {
   },
   jurados: {
     modelo: 'rapido',
+    // Sem os votos não há veredito: a falha aqui perderia a partida inteira.
+    reserva: 'forte',
     temperatura: 0.8,
     maxTokens: 1800,
     timeoutMs: 30_000,
@@ -59,6 +61,7 @@ export const PERFIS = {
   },
   avaliador: {
     modelo: 'forte',
+    reserva: 'rapido',
     temperatura: 0.2,
     maxTokens: 2000,
     timeoutMs: 60_000,

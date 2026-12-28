@@ -521,7 +521,7 @@ O `LlmServico` compensa o que o provedor não tem:
 
 | Falha no stream | O que acontece |
 |---|---|
-| Erro ou timeout antes do 1º segmento válido | Mais 1 tentativa no mesmo modelo, depois o modelo `reserva` do perfil |
+| Erro ou timeout antes do 1º segmento válido | Mais 1 tentativa no mesmo modelo (2, se o provedor disser quanto esperar), depois o modelo `reserva` do perfil |
 | Erro depois de segmentos já liberados | Não repete, porque a ata não volta atrás. O orquestrador encerra a fala com uma frase fixa de fechamento, o marcador que faltar entra na posição padrão e o erro fica no `LlmCall` |
 | Resposta cortada por `max_tokens` | Mesma regra da queda: a fala fecha com a frase fixa. O `LlmCall` fica com `motivoParada: 'max_tokens'` e `sucesso: false` |
 | Queda ou cancelamento no meio | O custo entra no `LlmCall` e no orçamento: entrada informada pelo provedor, saída estimada pelo texto recebido (`usoParcial: true`) |
@@ -535,6 +535,8 @@ O `LlmServico` compensa o que o provedor não tem:
 |---|---|---|---|
 | `anthropic` | Sonnet 5.5 | Haiku 5.5 | `ANTHROPIC_API_KEY` |
 | `google` | Gemini 3.8 Flash | Gemini 3.5 Flash-Lite | `GEMINI_API_KEY` |
+
+No Google, só o avaliador usa o modelo forte (`fortePara`, em `resolucao.ts`): na camada gratuita ele aceita 20 pedidos por dia, contra 500 do rápido. Nos jurados ele entra só como reserva.
 
 Sem `LLM_PROVEDOR`, `pnpm tela` e `pnpm jogar` usam as respostas gravadas. Com `--ia real` ou `pnpm eval`, vale `anthropic`. Só a chave da IA escolhida é exigida.
 
@@ -552,8 +554,8 @@ export const PERFIS = {
   },
   testemunha: { modelo: 'rapido', temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000, cache: true },
   juiz:       { modelo: 'rapido', temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000, cache: true },
-  jurados:    { modelo: 'rapido', temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000, cache: false },
-  avaliador:  { modelo: 'forte',  temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000, cache: false },
+  jurados:    { modelo: 'rapido', reserva: 'forte', temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000, cache: false },
+  avaliador:  { modelo: 'forte', reserva: 'rapido', temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000, cache: false },
 } satisfies Record<PerfilId, ConfigPerfil>;
 ```
 
@@ -598,7 +600,7 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 
 ### 8.5 O que fica registrado
 
-- Cada chamada grava um `LlmCall`: perfil, provedor, modelo, versão do prompt, tokens (entrada, saída, cache), latência, custo e erro.
+- Cada chamada grava um `LlmCall`: perfil, provedor, modelo, versão do prompt, tokens (entrada, saída, cache), latência, tempo até o primeiro texto (no stream), custo, erro e motivo do bloqueio.
 - A sessão grava em `configIa` os perfis resolvidos e as versões de prompt no início da partida. Um replay antigo sempre diz com que modelo foi jogado.
 
 ### 8.6 Limites
@@ -608,7 +610,9 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 | Chamadas por partida | 60 | `LlmServico` |
 | Partidas por testador por dia | 5 | Rota de iniciar sessão |
 | Orçamento diário da API | US$ 5 | `LlmServico`, somando o `LlmCall` do dia |
-| Retry | 2 tentativas com espera crescente, só em 429 e 5xx | `LlmServico` |
+| Pedidos por minuto, por modelo | Flash-Lite 15, 3.8 Flash 5 (camada gratuita, 28/12/2026) | `FilaPorModelo` (`llm/fila.ts`): o excedente espera a vez |
+| Retry | 2 tentativas com espera crescente, em 429, 5xx e timeout. No Gemini, espera o que o Google pedir no 429 por minuto e 4 s no 503 | `LlmServico` |
+| 429 da cota do dia | Não repete: vai direto para a reserva. A cota volta à meia-noite do horário do Pacífico | `LlmServico` |
 | Limite de gasto | Ligado no Console da Anthropic | Fora do código |
 
 ### 8.7 O mesmo padrão fora do texto

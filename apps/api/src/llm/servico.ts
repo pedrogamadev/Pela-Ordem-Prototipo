@@ -1,6 +1,7 @@
 import type { Nivel } from '@pela-ordem/contracts';
 import { z } from 'zod';
 import { ErroLlm } from './erros.ts';
+import { FilaPorModelo } from './fila.ts';
 import { Orcamento } from './orcamento.ts';
 import type { ConfigPerfil } from './perfis.ts';
 import type { LlmPorta, PedidoLlm, PerfilId, RespostaLlm, UsoTokens } from './porta.ts';
@@ -17,6 +18,8 @@ export type OpcoesServico<P extends string> = {
   resolver: (perfil: P, nivel: Nivel) => ModeloResolvido;
   registro: RegistroLlm;
   orcamento?: Orcamento;
+  /** Limite de pedidos por minuto de cada modelo. */
+  fila?: FilaPorModelo;
   maxChamadasPorSessao?: number;
   /** Retentativas de rede (429, 5xx, timeout) antes de ir para a reserva. */
   retentativas?: number;
@@ -57,6 +60,11 @@ export function separarModelo(completo: string): { provedor: string; modelo: str
 
 const mensagemDe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+function anotarFalha(call: LlmCall, e: unknown): void {
+  call.erro = mensagemDe(e);
+  if (e instanceof ErroProvedor && e.detalhes.bloqueio) call.bloqueio = e.detalhes.bloqueio;
+}
+
 /**
  * Implementa a LlmPorta: resolve o perfil, compensa o que o provedor não tem (saída estruturada), valida com
  * Zod, repete o que vale repetir, cai para a reserva, controla teto de chamadas e orçamento, calcula o custo e
@@ -69,6 +77,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   private readonly agora: () => number;
   private readonly esperar: (ms: number) => Promise<void>;
   readonly orcamento: Orcamento;
+  private readonly fila: FilaPorModelo;
   private sequencia = 0;
 
   constructor(private readonly opcoes: OpcoesServico<P>) {
@@ -76,6 +85,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     this.agora = opcoes.agora ?? (() => performance.now());
     this.esperar = opcoes.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.orcamento = opcoes.orcamento ?? new Orcamento(5);
+    this.fila = opcoes.fila ?? new FilaPorModelo();
   }
 
   anotar(correlacao: string, desvio: string): void {
@@ -97,6 +107,12 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     const p = this.provedores.get(nome);
     if (!p) throw new ErroLlm('PROVEDOR_DESCONHECIDO', `provedor não registrado: ${nome}`);
     return p;
+  }
+
+  /** Espera a vez do modelo na fila. Cada tentativa ocupa uma vaga, porque o provedor conta todas. */
+  private async esperarVez(completo: string): Promise<void> {
+    const espera = this.fila.reservar(completo, this.agora());
+    if (espera > 0) await this.esperar(espera);
   }
 
   /** Teto de chamadas por partida e orçamento do processo, conferidos antes de cada chamada. */
@@ -224,9 +240,9 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   }
 
   /**
-   * 429, 5xx ou timeout: mais `retentativas` com espera crescente, depois a reserva. Recusa do modelo: direto
-   * para a reserva. Erro de requisição: falha na hora. JSON inválido ou resposta cortada: 1 nova tentativa no
-   * mesmo modelo.
+   * 429, 5xx ou timeout: mais `retentativas` com espera crescente (ou a que o provedor pedir), depois a
+   * reserva. Recusa do modelo ou cota do dia esgotada: direto para a reserva. Erro de requisição: falha na
+   * hora. JSON inválido ou resposta cortada: 1 nova tentativa no mesmo modelo.
    */
   async gerarObjeto<S extends z.ZodType>(p: PedidoLlm<S, P>): Promise<RespostaLlm<z.infer<S>>> {
     const retentativas = this.opcoes.retentativas ?? 2;
@@ -241,6 +257,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       for (;;) {
         tentativa++;
         const req = this.requisicao(p, modelo, provedor, 'objeto');
+        await this.esperarVez(completo);
         this.autorizar(p, completo, req, provedor);
         const call = this.novaChamada(p, completo, tentativa, reserva);
         const inicio = this.agora();
@@ -280,16 +297,16 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         } catch (e) {
           if (e instanceof ErroLlm) throw e;
           call.latenciaMs = Math.round(this.agora() - inicio);
-          call.erro = mensagemDe(e);
+          anotarFalha(call, e);
           this.opcoes.registro.registrar(call);
-          ultimoErro = call.erro;
+          ultimoErro = mensagemDe(e);
           if (!(e instanceof ErroProvedor)) throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
           if (e.repetivel && falhasDeRede < retentativas) {
-            await this.esperar(base * 2 ** falhasDeRede);
+            await this.esperar(e.detalhes.esperaMs ?? base * 2 ** falhasDeRede);
             falhasDeRede++;
             continue;
           }
-          if (e.repetivel || e.tipo === 'recusa') break; // próxima: a reserva
+          if (e.repetivel || e.pedeReserva) break; // próxima: a reserva
           throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
         }
       }
@@ -299,10 +316,11 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
 
   /**
    * Stream em NDJSON: cada linha que fecha é validada com Zod e liberada na hora; linha inválida é descartada
-   * e contada. Erro antes do 1º segmento válido: mais 1 tentativa no mesmo modelo, depois a reserva. Erro depois
-   * de segmentos liberados: não repete (a ata não volta atrás) e sobe STREAM_INTERROMPIDO para o orquestrador.
-   * Corte por max_tokens segue a mesma regra: a fala ficou sem o fim. Stream que cai ou é cancelado entra no
-   * custo com o uso que o provedor já tinha informado.
+   * e contada. Erro antes do 1º segmento válido: mais 1 tentativa no mesmo modelo (2, se o provedor disser quanto
+   * esperar), depois a reserva. Cota do dia esgotada: direto para a reserva. Erro depois de segmentos liberados:
+   * não repete (a ata não volta atrás) e sobe STREAM_INTERROMPIDO para o orquestrador. Corte por max_tokens segue
+   * a mesma regra: a fala ficou sem o fim. Stream que cai ou é cancelado entra no custo com o uso que o provedor
+   * já tinha informado.
    */
   async *gerarSegmentos<S extends z.ZodType>(p: PedidoLlm<S, P>): AsyncIterable<z.infer<S>> {
     const base = this.opcoes.esperaBaseMs ?? 500;
@@ -310,8 +328,10 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     for (const { completo, reserva } of this.candidatos(p)) {
       const { provedor: nomeProvedor, modelo } = separarModelo(completo);
       const provedor = this.provedor(nomeProvedor);
-      for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      let tentativas = 2;
+      for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
         const req = this.requisicao(p, modelo, provedor, 'segmentos');
+        await this.esperarVez(completo);
         this.autorizar(p, completo, req, provedor);
         const call = this.novaChamada(p, completo, tentativa, reserva);
         call.segmentosValidos = 0;
@@ -353,6 +373,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
               }
               continue;
             }
+            call.latenciaPrimeiroTokenMs ??= Math.round(this.agora() - inicio);
             semConta += pedaco.texto.length;
             buffer += pedaco.texto;
             let quebra = buffer.indexOf('\n');
@@ -370,7 +391,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
           call.sucesso = true;
         } catch (e) {
           falha = e;
-          call.erro = mensagemDe(e);
+          anotarFalha(call, e);
         } finally {
           if (!call.sucesso && !falha) {
             // Quem consome parou antes do fim (prazo vencido): não é falha do provedor.
@@ -394,10 +415,14 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
             liberados,
           );
         }
-        if (falha instanceof ErroProvedor && !falha.repetivel && falha.tipo !== 'recusa') {
+        const doProvedor = falha instanceof ErroProvedor ? falha : null;
+        if (doProvedor && !doProvedor.repetivel && !doProvedor.pedeReserva) {
           throw new ErroLlm('PROVEDOR', `${p.perfil}: ${ultimoErro}`);
         }
-        if (tentativa === 1) await this.esperar(base);
+        if (doProvedor?.tipo === 'cota') break;
+        const pedida = doProvedor?.detalhes.esperaMs;
+        if (pedida !== undefined) tentativas = 3;
+        if (tentativa < tentativas) await this.esperar(pedida ?? base);
       }
     }
     throw new ErroLlm(

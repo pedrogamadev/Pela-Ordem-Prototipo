@@ -17,6 +17,8 @@ export type InfoProvedor = {
   variavelDaChave?: string;
   /** O modelo de cada categoria dos perfis. Sem isto, o provedor não pode ser o LLM_PROVEDOR. */
   modelos?: Record<Categoria, string>;
+  /** Os únicos perfis que recebem o modelo forte; os outros caem no rápido. Sem isto, todos podem. */
+  fortePara?: readonly string[];
 };
 
 /** Provedores que existem no código. Um provedor novo entra aqui e em fabrica.ts. */
@@ -30,6 +32,8 @@ export const PROVEDORES_CONHECIDOS: Record<string, InfoProvedor> = {
     precisaDeChave: true,
     variavelDaChave: 'GEMINI_API_KEY',
     modelos: { forte: 'gemini-3.8-flash', rapido: 'gemini-3.5-flash-lite' },
+    // Na camada gratuita o 3.8 Flash só aceita 20 pedidos por dia; o Flash-Lite, 500.
+    fortePara: ['avaliador'],
   },
   fake: { precisaDeChave: false },
 };
@@ -62,9 +66,11 @@ export function resolverModelo(
 ): ModeloResolvido {
   if (o.modo === 'fake') return { modelo: `fake:${perfil}` };
   const doAmbiente = o.ambiente?.[variavelDoPerfil(perfil)]?.trim();
-  const escolhido =
-    o.sobrescritas?.[perfil] ?? (doAmbiente || undefined) ?? cfg.porNivel?.[nivel] ?? cfg.modelo;
-  const modelo = completar(escolhido, provedorEscolhido(o.ambiente) ?? PROVEDOR_PADRAO);
+  const provedor = provedorEscolhido(o.ambiente) ?? PROVEDOR_PADRAO;
+  const { fortePara } = PROVEDORES_CONHECIDOS[provedor] ?? {};
+  const doPerfil = cfg.porNivel?.[nivel] ?? cfg.modelo;
+  const permitido = doPerfil === 'forte' && fortePara && !fortePara.includes(perfil) ? 'rapido' : doPerfil;
+  const modelo = completar(o.sobrescritas?.[perfil] ?? (doAmbiente || undefined) ?? permitido, provedor);
   const reserva = cfg.reserva && completar(cfg.reserva, modelo.split(':')[0] ?? '');
   return reserva && reserva !== modelo ? { modelo, reserva } : { modelo };
 }

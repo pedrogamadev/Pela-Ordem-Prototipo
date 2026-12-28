@@ -13,11 +13,15 @@ export type LlmCall = {
   tokensCacheLeitura: number;
   tokensCacheEscrita: number;
   latenciaMs: number;
+  /** Só no stream: do comando ao 1º texto recebido. */
+  latenciaPrimeiroTokenMs?: number;
   /** Só no stream: do comando ao 1º segmento válido. */
   latenciaPrimeiroSegmentoMs?: number;
   custoUsd: number;
   sucesso: boolean;
   erro?: string;
+  /** O motivo que o provedor deu para recusar o pedido ou a resposta. */
+  bloqueio?: string;
   /** Por que o modelo parou. Ausente quando a resposta não chegou ao fim. `max_tokens` = resposta cortada. */
   motivoParada?: MotivoParada;
   /** O stream caiu ou foi cancelado: entrada informada pelo provedor, saída estimada pelo texto recebido. */

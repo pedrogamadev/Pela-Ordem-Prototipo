@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CasePack, EventoInterno, Nivel } from '@pela-ordem/contracts';
 import { criarLlm, type ModoIa } from '../../apps/api/src/llm/fabrica.ts';
+import { FilaPorModelo } from '../../apps/api/src/llm/fila.ts';
 import type { Orcamento } from '../../apps/api/src/llm/orcamento.ts';
 import { type ConfigPerfil, PERFIS } from '../../apps/api/src/llm/perfis.ts';
 import type { PerfilId } from '../../apps/api/src/llm/porta.ts';
@@ -96,6 +97,7 @@ export function criarContexto(o: {
   sobrescritas: Sobrescritas;
 }): ContextoEval {
   const atas = new Map<string, Promise<EventoInterno[]>>();
+  const fila = new FilaPorModelo();
   const llm = (extra: Sobrescritas = {}) => {
     const sobrescritas = { ...o.sobrescritas, ...extra };
     return criarLlm<PerfilEval>({
@@ -104,6 +106,7 @@ export function criarContexto(o: {
       sobrescritas,
       registro: o.registro,
       orcamento: o.orcamento,
+      fila,
       ...(o.modo === 'fake'
         ? { provedores: [new ProvedorFake({ gravacoes: { 'juiz-eval': GRAVACAO_JUIZ_EVAL } })] }
         : {}),

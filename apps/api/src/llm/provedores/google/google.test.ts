@@ -166,9 +166,15 @@ describe('adaptador google com fetch simulado', () => {
 
   it('pedido bloqueado e resposta parada por segurança viram recusa', async () => {
     const bloqueado = simulado(() => json({ promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } }));
-    expect((await erroDe(bloqueado.provedor.gerar(req()))).tipo).toBe('recusa');
+    expect(await erroDe(bloqueado.provedor.gerar(req()))).toMatchObject({
+      tipo: 'recusa',
+      detalhes: { bloqueio: 'PROHIBITED_CONTENT' },
+    });
     const parado = simulado(() => json(pedaco('', {}, 'SAFETY')));
-    expect((await erroDe(parado.provedor.gerar(req()))).tipo).toBe('recusa');
+    expect(await erroDe(parado.provedor.gerar(req()))).toMatchObject({
+      tipo: 'recusa',
+      detalhes: { bloqueio: 'SAFETY' },
+    });
   });
 
   it('traduz os erros da API, mostra só a explicação e nunca a chave', async () => {
@@ -189,6 +195,32 @@ describe('adaptador google com fetch simulado', () => {
       expect(erro.message).not.toContain(CHAVE_FALSA);
       // As retentativas são do LlmServico: o SDK não pode repetir por conta própria.
       expect(enviados).toHaveLength(1);
+    }
+  });
+
+  it('separa o 429 por minuto, com a espera pedida, do 429 do dia', async () => {
+    const corpo = (quotaId: string, retryDelay?: string) => ({
+      error: {
+        code: 429,
+        status: 'RESOURCE_EXHAUSTED',
+        message: 'You exceeded your current quota.',
+        details: [
+          { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId }] },
+          ...(retryDelay ? [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay }] : []),
+        ],
+      },
+    });
+    const casos: [unknown, ErroProvedor['tipo'], number | undefined][] = [
+      [corpo('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', '21.4s'), 'limite', 21_400],
+      [corpo('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'), 'limite', 30_000],
+      [corpo('GenerateRequestsPerDayPerProjectPerModel-FreeTier', '21s'), 'cota', undefined],
+      [corpo('OutraCota', '3600s'), 'cota', undefined],
+      [{ error: { code: 'quota_exceeded', message: 'daily quota' } }, 'cota', undefined],
+      [{ error: { code: 'rate_limit_exceeded', message: 'slow down' } }, 'limite', 30_000],
+    ];
+    for (const [resposta, tipo, esperaMs] of casos) {
+      const erro = await erroDe(simulado(() => json(resposta, 429)).provedor.gerar(req()));
+      expect([erro.tipo, erro.detalhes.esperaMs]).toEqual([tipo, esperaMs]);
     }
   });
 
@@ -244,7 +276,9 @@ describe('adaptador google com fetch simulado', () => {
     );
     const { erro } = await ler(provedor);
     expect(erro?.tipo).toBe('servidor');
-    expect(erro?.message).toBe('erro do servidor (503): overloaded');
+    expect(erro?.message).toBe('Gemini sobrecarregado (503): overloaded');
+    // Meio segundo, a espera padrão do serviço, não basta para a sobrecarga passar.
+    expect(erro?.detalhes.esperaMs).toBeGreaterThanOrEqual(3_000);
   });
 
   it('stream que cai, ou que fecha sem motivo de parada, é falha de conexão, não fim', async () => {

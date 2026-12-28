@@ -50,9 +50,14 @@ describe('resolução do modelo de cada perfil', () => {
 describe('LLM_PROVEDOR escolhe a IA do sistema inteiro', () => {
   const google = { LLM_PROVEDOR: 'google', GEMINI_API_KEY: 'presente' };
 
-  it('troca todos os papéis de provedor, com a reserva junto', () => {
+  it('troca todos os papéis de provedor; no Google, só o avaliador usa o modelo forte, com o rápido de reserva', () => {
     const o = { modo: 'real', ambiente: google } as const;
-    expect(resolverModelo(PERFIS.promotor, 'promotor', 'MEDIO', o)).toEqual({
+    for (const perfil of ['promotor', 'testemunha', 'juiz', 'jurados'] as const)
+      for (const nivel of NIVEIS_DO_JOGO)
+        expect(resolverModelo(PERFIS[perfil], perfil, nivel, o).modelo).toBe('google:gemini-3.5-flash-lite');
+    // Nos jurados o forte é só a reserva: sem os votos, a partida se perde.
+    expect(resolverModelo(PERFIS.jurados, 'jurados', 'MEDIO', o).reserva).toBe('google:gemini-3.8-flash');
+    expect(resolverModelo(PERFIS.avaliador, 'avaliador', 'MEDIO', o)).toEqual({
       modelo: 'google:gemini-3.8-flash',
       reserva: 'google:gemini-3.5-flash-lite',
     });
@@ -70,6 +75,13 @@ describe('LLM_PROVEDOR escolhe a IA do sistema inteiro', () => {
     });
     expect(erros.length).toBeGreaterThan(0);
     for (const e of erros) expect(e).toContain('precisa de GEMINI_API_KEY em apps/api/.env');
+  });
+
+  it('LLM_<PERFIL> passa por cima da regra do modelo forte', () => {
+    const ambiente = { ...google, LLM_PROMOTOR: 'forte' };
+    expect(resolverModelo(PERFIS.promotor, 'promotor', 'MEDIO', { modo: 'real', ambiente }).modelo).toBe(
+      'google:gemini-3.8-flash',
+    );
   });
 
   it('LLM_<PERFIL> continua valendo para um papel só, e a reserva dele vem do mesmo provedor', () => {

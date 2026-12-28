@@ -1,6 +1,7 @@
 /** Falha de provedor já normalizada: o serviço decide o que fazer sem conhecer o SDK. */
 export type TipoFalhaProvedor =
-  | 'limite' // 429
+  | 'limite' // 429 por minuto: passa sozinho
+  | 'cota' // 429 do dia: só volta amanhã, então vai direto para a reserva
   | 'servidor' // 5xx, sobrecarga
   | 'timeout'
   | 'conexao'
@@ -21,6 +22,13 @@ export function semSegredos(texto: string): string {
     .replace(/(x-api-key|x-goog-api-key|authorization)\s*[:=]\s*\S+/gi, '$1: [omitido]');
 }
 
+export type DetalhesDaFalha = {
+  /** Em 'limite': quanto o provedor manda esperar antes de repetir. */
+  esperaMs?: number | undefined;
+  /** Em 'recusa': o motivo que o provedor deu (SAFETY, PROHIBITED_CONTENT...). */
+  bloqueio?: string | undefined;
+};
+
 export class ErroProvedor extends Error {
   constructor(
     readonly tipo: TipoFalhaProvedor,
@@ -28,9 +36,15 @@ export class ErroProvedor extends Error {
     readonly status?: number,
     /** Em 'schema': a palavra-chave que a API recusou. */
     readonly palavraChave?: string,
+    readonly detalhes: DetalhesDaFalha = {},
   ) {
     super(semSegredos(mensagem));
     this.name = 'ErroProvedor';
+  }
+
+  /** Repetir no mesmo modelo não adianta, mas outro modelo pode responder. */
+  get pedeReserva(): boolean {
+    return this.tipo === 'recusa' || this.tipo === 'cota';
   }
 
   get repetivel(): boolean {

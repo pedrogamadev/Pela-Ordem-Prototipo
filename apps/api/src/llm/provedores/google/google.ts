@@ -8,7 +8,7 @@ import {
   ThinkingLevel,
 } from '@google/genai';
 import type { UsoTokens } from '../../porta.ts';
-import { ErroProvedor } from '../erros.ts';
+import { type DetalhesDaFalha, ErroProvedor } from '../erros.ts';
 import type {
   Capacidades,
   MotivoParada,
@@ -78,28 +78,56 @@ function textoDoErro(mensagem: string): string {
   return mensagem.trim().split('\n')[0] ?? '';
 }
 
+/** Sem a espera indicada pelo Google: duas destas cobrem o minuto inteiro do limite. */
+const ESPERA_PADRAO_MS = 30_000;
+const UM_MINUTO_MS = 60_000;
+const ESPERA_SOBRECARGA_MS = 4_000;
+
+/**
+ * O 429 por minuto passa sozinho; o do dia, não. O corpo diz qual é, pelo código ou pelo nome da cota, e
+ * quanto esperar. Espera de mais de um minuto não é limite por minuto.
+ */
+function limiteOuCota(e: ApiError, texto: string): ErroProvedor {
+  const espera = e.message.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1];
+  const esperaMs = espera ? Math.ceil(Number(espera) * 1000) : ESPERA_PADRAO_MS;
+  if (/quota_exceeded|per_?day/i.test(e.message) || esperaMs > UM_MINUTO_MS)
+    return new ErroProvedor('cota', `cota diária do Gemini esgotada (429): ${texto}`, 429);
+  return new ErroProvedor('limite', `limite por minuto do Gemini (429): ${texto}`, 429, undefined, {
+    esperaMs,
+  });
+}
+
 function normalizar(e: unknown): ErroProvedor {
   if (e instanceof ErroProvedor) return e;
   const texto = textoDoErro(e instanceof Error ? e.message : String(e));
   if (!(e instanceof ApiError)) return new ErroProvedor('conexao', `falha de conexão: ${texto}`);
   const { status } = e;
-  if (status === 429) return new ErroProvedor('limite', `limite do Gemini atingido (429): ${texto}`, status);
+  if (status === 429) return limiteOuCota(e, texto);
   if (status === 408 || status === 504)
     return new ErroProvedor('timeout', `tempo esgotado (${status})`, status);
   // Chave inválida já veio como 400, 401 e 403, conforme a versão da API.
   if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(texto)))
     return new ErroProvedor('autenticacao', `credencial recusada (${status}): ${texto}`, status);
+  // "Alta demanda", comum na camada gratuita: some em alguns segundos, não em meio.
+  if (status === 503)
+    return new ErroProvedor('servidor', `Gemini sobrecarregado (503): ${texto}`, status, undefined, {
+      esperaMs: ESPERA_SOBRECARGA_MS,
+    });
   if (status >= 500) return new ErroProvedor('servidor', `erro do servidor (${status}): ${texto}`, status);
   return new ErroProvedor('requisicao', texto, status);
+}
+
+function recusa(texto: string, bloqueio: string): ErroProvedor {
+  const detalhes: DetalhesDaFalha = { bloqueio };
+  return new ErroProvedor('recusa', `${texto} (${bloqueio})`, undefined, undefined, detalhes);
 }
 
 /** Lança recusa quando o Gemini bloqueou o pedido ou parou a resposta pelas regras de conteúdo dele. */
 function conferirRecusa(r: GenerateContentResponse): void {
   const bloqueio = r.promptFeedback?.blockReason;
-  if (bloqueio) throw new ErroProvedor('recusa', `o modelo recusou o pedido (${bloqueio})`);
+  if (bloqueio) throw recusa('o modelo recusou o pedido', bloqueio);
   const motivo = r.candidates?.[0]?.finishReason;
-  if (motivo && RECUSAS.has(motivo))
-    throw new ErroProvedor('recusa', `o modelo recusou responder (${motivo})`);
+  if (motivo && RECUSAS.has(motivo)) throw recusa('o modelo recusou responder', motivo);
 }
 
 const textoDe = (r: GenerateContentResponse) =>
@@ -185,7 +213,13 @@ export class ProvedorGoogle implements ProvedorLlm {
     if (prazo.venceu) return new ErroProvedor('timeout', 'tempo esgotado na chamada');
     const erro = normalizar(e);
     if (!this.chave || !erro.message.includes(this.chave)) return erro;
-    return new ErroProvedor(erro.tipo, erro.message.replaceAll(this.chave, '[chave omitida]'), erro.status);
+    return new ErroProvedor(
+      erro.tipo,
+      erro.message.replaceAll(this.chave, '[chave omitida]'),
+      erro.status,
+      erro.palavraChave,
+      erro.detalhes,
+    );
   }
 
   async gerar(req: RequisicaoNormalizada): Promise<RespostaBruta> {

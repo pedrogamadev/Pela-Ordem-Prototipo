@@ -3,7 +3,9 @@ import { NIVEIS, PONTOS } from '@pela-ordem/engine';
 import { autosDoNivel, itensDoRoteiro } from '../agentes/contexto.ts';
 
 /** Montado pela lista do que pode sair. Campo novo no caso não vaza: precisa ser escrito aqui. */
-export function resumoDoCaso({ ficha }: CasePack): CasoResumo {
+export function resumoDoCaso(caso: CasePack): CasoResumo {
+  const { ficha } = caso;
+  const { juiz, promotor, reu } = personagensDoAluno(caso);
   return {
     id: ficha.id,
     titulo: ficha.titulo,
@@ -11,6 +13,7 @@ export function resumoDoCaso({ ficha }: CasePack): CasoResumo {
     resumo: ficha.resumo,
     niveis: ficha.niveis,
     duracaoMin: ficha.duracaoMin,
+    personagens: { juiz, promotor, reu },
   };
 }
 
@@ -29,12 +32,16 @@ function personagensDoAluno({ personagens }: CasePack): PersonagensDoAluno {
 
 export function casoDoAluno(caso: CasePack, nivel: Nivel): CasoDoAluno {
   const marcar = NIVEIS[nivel].autos === 'POUCOS_MARCADOS';
+  const autos = autosDoNivel(caso, nivel);
+  const citadas = new Set(autos.flatMap((d) => d.pessoas));
   return {
     id: caso.ficha.id,
     titulo: caso.ficha.titulo,
+    crime: caso.ficha.crime,
+    resumo: caso.ficha.resumo,
     nivel,
     personagens: personagensDoAluno(caso),
-    autos: autosDoNivel(caso, nivel).map((d) => ({
+    autos: autos.map((d) => ({
       id: d.id,
       tipo: d.tipo,
       titulo: d.titulo,
@@ -42,8 +49,12 @@ export function casoDoAluno(caso: CasePack, nivel: Nivel): CasoDoAluno {
       dataJuntada: d.dataJuntada,
       assinadoPor: d.assinadoPor,
       conteudo: d.conteudo,
+      etapa: d.etapa,
+      pessoas: d.pessoas,
+      horarios: d.horarios,
       ...(marcar ? { importante: d.importante } : {}),
     })),
+    pessoasDosAutos: caso.pessoasDosAutos.filter((p) => p.figura || citadas.has(p.id)),
     conversaComCliente: caso.conversaComCliente,
     dicas: {
       modo: NIVEIS[nivel].dicas,

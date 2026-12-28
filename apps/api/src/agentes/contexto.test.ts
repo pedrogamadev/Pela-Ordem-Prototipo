@@ -55,7 +55,8 @@ const idsDasIlustracoes = (c: CasePack) => [c.personagens.juiz.id, c.personagens
 const proibidosParaTodos = (c: CasePack) => [
   ...verdade(c, ['F13']),
   ...c.roteiro.map((r) => r.reacaoEsperada),
-  ...c.conversaComCliente,
+  ...c.conversaComCliente.cena.map((f) => f.texto),
+  ...c.conversaComCliente.perguntas.flatMap((p) => [p.pergunta, p.resposta]),
   ...idsDasIlustracoes(c),
 ];
 

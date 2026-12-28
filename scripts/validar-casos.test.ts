@@ -45,6 +45,38 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).erros.join('\n')).toMatch(/art\. 479: D11/);
   });
 
+  it('falha se a linha do tempo diz um horário que não está escrito no documento', () => {
+    const caso = original();
+    const [horario] = caso.autos.find((d) => d.id === 'D2')?.horarios ?? [];
+    if (!horario) throw new Error('D2 sem horário');
+    horario.rotulo = 'por volta das 22h';
+    expect(validarCaso(caso).erros).toEqual([
+      'autos D2: o horário "por volta das 22h" não está escrito no documento',
+    ]);
+  });
+
+  it('falha se o horário citado é posterior ao próprio documento', () => {
+    const caso = original();
+    const [horario] = caso.autos.find((d) => d.id === 'D2')?.horarios ?? [];
+    if (!horario) throw new Error('D2 sem horário');
+    horario.quando = '2026-03-17T23:00';
+    expect(validarCaso(caso).erros.join('\n')).toMatch(/D2: o horário .* é posterior ao documento/);
+  });
+
+  it('falha se um documento cita uma pessoa que não está na lista', () => {
+    const caso = original();
+    caso.pessoasDosAutos = caso.pessoasDosAutos.filter((p) => p.id !== 'valdir');
+    expect(validarCaso(caso).erros).toContain('autos D1: cita pessoa inexistente valdir');
+  });
+
+  it('a conversa com o cliente pode não ter perguntas, mas nunca fica sem falas', () => {
+    const caso = original();
+    caso.conversaComCliente.perguntas = [];
+    expect(validarCaso(caso).ok).toBe(true);
+    caso.conversaComCliente.cena = [];
+    expect(validarCaso(caso).ok).toBe(false);
+  });
+
   it('falha se a testemunha "sabe" um fato que não está no depoimento nem nos segredos', () => {
     const caso = original();
     caso.personagens.testemunhas[0]?.sabe.push({ fatoId: 'F13', versao: 'sabe quem matou' });

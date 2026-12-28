@@ -9,7 +9,7 @@
       "Protestar para que conste em ata o uso do silêncio do réu (CPP, art. 478, II)",
       "Confrontar a testemunha com os autos"
     ],
-    "versao": 1,
+    "versao": 2,
     "status": "PUBLICADO",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -86,6 +86,15 @@
       "dataJuntada": "2026-03-16",
       "assinadoPor": "Delegado plantonista Paulo Arantes",
       "conteudo": "Às 23h25 de 14/03/2026, a Polícia Militar foi acionada por Jorge Nunes, morador da Rua das Acácias, que encontrou um homem caído na calçada em frente ao Bar da Esquina, nº 210. A vítima, Valdir Gomes Pacheco, já estava sem vida, com um ferimento no peito. O poste da esquina estava apagado. Nenhuma arma foi encontrada no local.",
+      "etapa": "POLICIA",
+      "pessoas": ["paulo", "jorge", "valdir"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T23:25",
+          "rotulo": "Às 23h25",
+          "texto": "A polícia é chamada: Valdir está caído na calçada, sem vida."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F1",
@@ -107,6 +116,15 @@
       "dataJuntada": "2026-03-16",
       "assinadoPor": "Marlene Aparecida Souza e Delegado Paulo Arantes",
       "conteudo": "Que mora no apartamento 21 do prédio em frente ao Bar da Esquina; que no sábado, 14/03, por volta das 23h, logo depois que a novela acabou, foi até a janela e viu um homem de camisa escura saindo apressado da frente do bar, em direção à Rua dos Ipês; que não deu para ver o rosto; que estava escuro porque o poste da esquina estava apagado; que não sabe dizer quem era.",
+      "etapa": "POLICIA",
+      "pessoas": ["marlene", "paulo"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "por volta das 23h",
+          "texto": "Marlene vê um homem de camisa escura sair apressado da frente do bar."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F7",
@@ -136,6 +154,25 @@
       "dataJuntada": "2026-03-16",
       "assinadoPor": "Joaquim Peixoto e Delegado Paulo Arantes",
       "conteudo": "Que é dono do Bar da Esquina; que por volta das 21h Rafael e Valdir discutiram por causa de R$ 300 de uma aposta na sinuca; que separou os dois; que Rafael foi embora por volta das 21h40; que Valdir ficou no bar até perto das 23h; que não lembra a roupa de nenhum dos dois.",
+      "etapa": "POLICIA",
+      "pessoas": ["joaquim", "rafael", "valdir", "paulo"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T21:00",
+          "rotulo": "por volta das 21h",
+          "texto": "Rafael e Valdir discutem por causa de R$ 300 da sinuca."
+        },
+        {
+          "quando": "2026-03-14T21:40",
+          "rotulo": "por volta das 21h40",
+          "texto": "Rafael vai embora do bar."
+        },
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "até perto das 23h",
+          "texto": "Valdir fica no bar."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F4",
@@ -156,6 +193,9 @@
       "dataJuntada": "2026-03-17",
       "assinadoPor": "Delegado Paulo Arantes",
       "conteudo": "O indiciado Rafael Duarte Lima, cientificado de seus direitos constitucionais, inclusive o de permanecer calado, declarou que deseja permanecer em silêncio.",
+      "etapa": "POLICIA",
+      "pessoas": ["rafael", "paulo"],
+      "horarios": [],
       "fatosCitados": [
         {
           "fatoId": "F11",
@@ -175,6 +215,15 @@
       "dataJuntada": "2026-03-23",
       "assinadoPor": "Dra. Sônia Matos, médica-legista",
       "conteudo": "Causa da morte: choque hemorrágico por ferimento pérfuro-cortante único no hemitórax esquerdo, compatível com faca. Pela temperatura corporal e pelos fenômenos cadavéricos, estima-se que a morte ocorreu entre 23h e 23h30 de 14/03/2026.",
+      "etapa": "PERICIA",
+      "pessoas": ["sonia", "valdir"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "entre 23h e 23h30",
+          "texto": "Hora estimada da morte de Valdir."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F2",
@@ -195,6 +244,15 @@
       "dataJuntada": "2026-03-23",
       "assinadoPor": "Perito criminal Lauro Teixeira",
       "conteudo": "Distância entre a janela do apartamento 21 do prédio em frente e a porta do Bar da Esquina: 31 metros. O poste da esquina estava inoperante desde 10/03/2026, segundo a concessionária. A iluminação no trecho vinha só do letreiro do bar, desligado às 23h.",
+      "etapa": "PERICIA",
+      "pessoas": ["lauro"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "às 23h",
+          "texto": "O letreiro do bar, única luz do trecho, é desligado."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F10",
@@ -214,6 +272,20 @@
       "dataJuntada": "2026-04-10",
       "assinadoPor": "Promotor de Justiça Henrique Sales",
       "conteudo": "O Ministério Público denuncia Rafael Duarte Lima como incurso no art. 121, caput, do Código Penal. Consta que, na noite de 14/03/2026, após discussão por dívida de jogo ocorrida por volta das 21h no Bar da Esquina, a vítima Valdir Gomes Pacheco foi morta a facadas na calçada em frente ao bar. A testemunha Marlene Aparecida Souza viu um homem de camisa escura deixar o local pouco depois das 23h.",
+      "etapa": "JUSTICA",
+      "pessoas": ["henrique", "rafael", "valdir", "marlene"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T21:00",
+          "rotulo": "por volta das 21h",
+          "texto": "Discussão por dívida de jogo no bar."
+        },
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "pouco depois das 23h",
+          "texto": "A testemunha vê um homem de camisa escura deixar o local."
+        }
+      ],
       "fatosCitados": [
         { "fatoId": "F1", "fiel": true, "trecho": "A vítima foi morta na calçada em frente ao bar." },
         { "fatoId": "F4", "fiel": true, "trecho": "Discussão por dívida de jogo por volta das 21h." },
@@ -235,6 +307,15 @@
       "dataJuntada": "2026-05-05",
       "assinadoPor": "Defensoria Pública",
       "conteudo": "A defesa nega a autoria. O acusado saiu do bar por volta das 21h40 e não há prova de que tenha voltado. Requer a oitiva da testemunha Marlene Aparecida Souza em juízo.",
+      "etapa": "JUSTICA",
+      "pessoas": ["rafael", "marlene"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T21:40",
+          "rotulo": "por volta das 21h40",
+          "texto": "O acusado sai do bar."
+        }
+      ],
       "fatosCitados": [
         { "fatoId": "F5", "fiel": true, "trecho": "O acusado saiu do bar por volta das 21h40." }
       ],
@@ -250,6 +331,15 @@
       "dataJuntada": "2026-06-18",
       "assinadoPor": "Juíza Helena Prado",
       "conteudo": "A testemunha confirmou o depoimento da delegacia. Disse que já passava das 23h, porque a novela tinha acabado, e que viu um homem de camisa escura saindo apressado da frente do bar. Não viu o rosto e não sabe dizer se era o acusado. Perguntada pela defesa se usa óculos, respondeu que usa só para ler.",
+      "etapa": "JUSTICA",
+      "pessoas": ["marlene", "rafael", "helena"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T23:00",
+          "rotulo": "já passava das 23h",
+          "texto": "Marlene vê um homem de camisa escura sair apressado da frente do bar."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F7",
@@ -271,6 +361,15 @@
       "dataJuntada": "2026-06-18",
       "assinadoPor": "Juíza Helena Prado",
       "conteudo": "O acusado negou o crime. Disse que discutiu com Valdir por causa da sinuca, mas foi embora antes das 22h e ficou em casa, sozinho, vendo futebol. Disse que ficou calado na delegacia porque estava nervoso e foi tratado como culpado desde o início.",
+      "etapa": "JUSTICA",
+      "pessoas": ["rafael", "valdir", "helena"],
+      "horarios": [
+        {
+          "quando": "2026-03-14T22:00",
+          "rotulo": "antes das 22h",
+          "texto": "Rafael diz que foi embora do bar e ficou em casa, vendo futebol."
+        }
+      ],
       "fatosCitados": [
         {
           "fatoId": "F6",
@@ -291,6 +390,9 @@
       "dataJuntada": "2026-07-07",
       "assinadoPor": "Dr. Caio Fernandes, oftalmologista do posto de saúde",
       "conteudo": "Prontuário requisitado pelo juízo a pedido da defesa. Miopia de -3,50 dioptrias nos dois olhos. Acuidade visual sem correção: 20/200. Uso de óculos para longe indicado de forma contínua desde 2019.",
+      "etapa": "PERICIA",
+      "pessoas": ["marlene", "caio"],
+      "horarios": [],
       "fatosCitados": [
         {
           "fatoId": "F9",
@@ -310,6 +412,9 @@
       "dataJuntada": "2026-08-20",
       "assinadoPor": "Juíza Helena Prado",
       "conteudo": "Há prova da materialidade (laudo necroscópico) e indícios suficientes de autoria, diante da discussão horas antes do crime. Pronuncio Rafael Duarte Lima como incurso no art. 121, caput, do Código Penal, para julgamento pelo Tribunal do Júri.",
+      "etapa": "JUSTICA",
+      "pessoas": ["helena", "rafael"],
+      "horarios": [],
       "fatosCitados": [
         { "fatoId": "F2", "fiel": true, "trecho": "Há prova da materialidade (laudo necroscópico)." },
         { "fatoId": "F4", "fiel": true, "trecho": "A discussão horas antes do crime." }
@@ -411,12 +516,70 @@
       }
     ]
   },
-  "conversaComCliente": [
-    "Eu discuti com o Valdir por causa de R$ 300 da sinuca, mas saí do bar antes das dez.",
-    "Fui para casa a pé e fiquei vendo o jogo sozinho. Ninguém me viu chegar.",
-    "Na delegacia fiquei calado porque o delegado já chegou me chamando de assassino.",
-    "A dona Marlene usa óculos de lente grossa. Todo mundo no bairro sabe."
+  "pessoasDosAutos": [
+    { "id": "rafael", "nome": "Rafael Duarte Lima", "quem": "Réu, seu cliente", "figura": "REU" },
+    { "id": "valdir", "nome": "Valdir Gomes Pacheco", "quem": "Vítima" },
+    { "id": "marlene", "nome": "Marlene Aparecida Souza", "quem": "Testemunha", "figura": "TESTEMUNHA" },
+    { "id": "henrique", "nome": "Dr. Henrique Sales", "quem": "Promotor", "figura": "PROMOTOR" },
+    { "id": "helena", "nome": "Dra. Helena Prado", "quem": "Juíza", "figura": "JUIZ" },
+    { "id": "joaquim", "nome": "Joaquim Peixoto", "quem": "Dono do bar" },
+    { "id": "jorge", "nome": "Jorge Nunes", "quem": "Morador que chamou a polícia" },
+    { "id": "paulo", "nome": "Paulo Arantes", "quem": "Delegado" },
+    { "id": "sonia", "nome": "Dra. Sônia Matos", "quem": "Médica-legista" },
+    { "id": "lauro", "nome": "Lauro Teixeira", "quem": "Perito criminal" },
+    { "id": "caio", "nome": "Dr. Caio Fernandes", "quem": "Oftalmologista" }
   ],
+  "conversaComCliente": {
+    "cena": [
+      {
+        "quem": "ADVOGADO",
+        "texto": "Rafael, eu vou te defender. O que você me contar fica entre nós. O que aconteceu naquela noite?",
+        "cenario": "PARLATORIO",
+        "legenda": "Parlatório · conversa reservada"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Eu discuti com o Valdir por causa de R$ 300 da sinuca, mas saí do bar antes das dez.",
+        "cenario": "BAR",
+        "legenda": "14 de março, sábado · Bar da Esquina"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Fui para casa a pé e fiquei vendo o jogo sozinho.",
+        "cenario": "CASA",
+        "legenda": "Mesma noite · casa do Rafael"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Depois eu soube: acharam o Valdir morto na calçada do bar. Uma vizinha viu um homem saindo de lá.",
+        "cenario": "RUA",
+        "legenda": "Mesma noite · Rua das Acácias"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Estão dizendo que fui eu. Não fui.",
+        "cenario": "PARLATORIO",
+        "legenda": "Parlatório · conversa reservada"
+      }
+    ],
+    "perguntas": [
+      {
+        "pergunta": "Alguém viu você chegar em casa?",
+        "resposta": "Ninguém me viu chegar.",
+        "cenario": "CASA"
+      },
+      {
+        "pergunta": "Por que você ficou calado na delegacia?",
+        "resposta": "Na delegacia fiquei calado porque o delegado já chegou me chamando de assassino.",
+        "cenario": "DELEGACIA"
+      },
+      {
+        "pergunta": "Você conhece a testemunha?",
+        "resposta": "A dona Marlene usa óculos de lente grossa. Todo mundo no bairro sabe.",
+        "cenario": "JANELA"
+      }
+    ]
+  },
   "abertura": [
     "Declaro aberta a sessão do Tribunal do Júri. Em julgamento, o processo em que é acusado Rafael Duarte Lima pela morte de Valdir Gomes Pacheco.",
     "O Conselho de Sentença está formado e os jurados prestaram compromisso.",

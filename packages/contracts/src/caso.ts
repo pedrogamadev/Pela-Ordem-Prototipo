@@ -14,6 +14,23 @@ export const FatoCitadoSchema = z.object({
   trecho: z.string().min(1),
 });
 
+/** Em que momento do processo o documento nasceu. A tela agrupa os autos por aqui. */
+export const EtapaDoProcessoSchema = z.enum(['POLICIA', 'PERICIA', 'JUSTICA']);
+export type EtapaDoProcesso = z.infer<typeof EtapaDoProcessoSchema>;
+
+/** Um horário que o documento cita. Vira um ponto na linha do tempo quando o aluno abre o documento. */
+export const HorarioCitadoSchema = z
+  .object({
+    /** Onde o ponto fica na linha. Aproximado, quando o documento só diz "por volta de". */
+    quando: z.iso.datetime({ local: true, precision: -1 }),
+    /** O trecho do documento, igual ao que está escrito nele: "por volta das 23h". */
+    rotulo: z.string().min(1),
+    /** O que aconteceu, segundo este documento. */
+    texto: z.string().min(1),
+  })
+  .strict();
+export type HorarioCitado = z.infer<typeof HorarioCitadoSchema>;
+
 export const DocumentoSchema = z.object({
   id: z.string().regex(/^D\d+$/),
   tipo: z.enum([
@@ -33,6 +50,10 @@ export const DocumentoSchema = z.object({
   dataJuntada: DataSchema,
   assinadoPor: z.string().min(1),
   conteudo: z.string().min(1),
+  etapa: EtapaDoProcessoSchema,
+  /** Quem aparece no documento: ids de `pessoasDosAutos`. */
+  pessoas: z.array(z.string()),
+  horarios: z.array(HorarioCitadoSchema),
   fatosCitados: z.array(FatoCitadoSchema),
   /** false = documento de enchimento do nível Difícil. */
   relevante: z.boolean(),
@@ -50,6 +71,47 @@ export const ProvaSchema = z.object({
   juntadaPor: z.enum(['ACUSACAO', 'DEFESA', 'JUIZO']),
   documentoId: z.string(),
 });
+
+/** Alguém que aparece nos autos. Só quem está no plenário tem `figura`, que acha a ilustração. */
+export const PessoaDosAutosSchema = z
+  .object({
+    id: z.string().min(1),
+    nome: z.string().min(1),
+    /** O papel no caso: "Vítima", "Dono do bar". */
+    quem: z.string().min(1),
+    figura: z.enum(['REU', 'TESTEMUNHA', 'PROMOTOR', 'JUIZ']).optional(),
+  })
+  .strict();
+export type PessoaDosAutos = z.infer<typeof PessoaDosAutosSchema>;
+
+/** O fundo da conversa com o cliente. Cada um tem um desenho em `apps/web`. */
+export const CenarioSchema = z.enum(['PARLATORIO', 'BAR', 'RUA', 'CASA', 'DELEGACIA', 'JANELA']);
+export type Cenario = z.infer<typeof CenarioSchema>;
+
+/** O que o réu conta em reserva, antes de o advogado abrir os autos. Só o aluno recebe. */
+export const ConversaComClienteSchema = z
+  .object({
+    /** As falas, em ordem fixa. */
+    cena: z
+      .array(
+        z
+          .object({
+            quem: z.enum(['CLIENTE', 'ADVOGADO']),
+            texto: z.string().min(1),
+            cenario: CenarioSchema,
+            /** Hora e lugar, no alto da cena. */
+            legenda: z.string().min(1).optional(),
+          })
+          .strict(),
+      )
+      .min(1),
+    /** O que o aluno pode perguntar no fim. Vazia: a cena termina e vai direto aos autos. */
+    perguntas: z.array(
+      z.object({ pergunta: z.string().min(1), resposta: z.string().min(1), cenario: CenarioSchema }).strict(),
+    ),
+  })
+  .strict();
+export type ConversaComCliente = z.infer<typeof ConversaComClienteSchema>;
 
 const PorNivelSchema = z.object({ FACIL: z.string(), MEDIO: z.string(), DIFICIL: z.string() });
 
@@ -157,7 +219,8 @@ export const CasePackSchema = z.object({
     reu: z.object({ nome: z.string(), perfil: z.string() }),
     testemunhas: z.array(TestemunhaSchema).min(1),
   }),
-  conversaComCliente: z.array(z.string()),
+  pessoasDosAutos: z.array(PessoaDosAutosSchema),
+  conversaComCliente: ConversaComClienteSchema,
   abertura: z.array(z.string()).min(1),
   roteiro: z.array(ItemRoteiroSchema),
   teses: z.object({

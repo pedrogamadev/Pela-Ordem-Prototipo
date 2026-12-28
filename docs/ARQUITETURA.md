@@ -127,10 +127,11 @@ pela-ordem-prototype/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
 │   │       │   ├── casos/         escolha do caso e do nível
-│   │       │   ├── autos/         leitura dos autos antes do plenário
+│   │       │   ├── conversa/      cena com o cliente antes dos autos: falas, perguntas e cenários em SVG
+│   │       │   ├── autos/         leitura dos autos, linha do tempo e quem é quem
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, conversa, linha do tempo
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
 │   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
 │   └── api/
@@ -402,11 +403,17 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Votos dos jurados | ✅ | Só os abertos, até o 4º de cada quesito |
 | Opinião de cada jurado | ✅ | Só nos Bastidores, depois do veredito |
 | Nome dos personagens, e o id que acha a ilustração do juiz, do promotor e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
+| Conversa com o cliente | No JSON do caso | ✅ antes do plenário. Nenhum agente recebe |
+| Quem é citado nos autos e os horários que cada documento diz | No JSON do caso | ✅ só dos documentos do nível |
 | Perfil, estilo e estratégia dos personagens, perfil e viés dos jurados | No JSON do caso | ❌ nunca |
 | Verdade, roteiro, segredos das testemunhas | No JSON do caso | ❌ nunca |
 | Tokens e custo | ✅ | ❌ nunca |
 
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
+
+**Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha.
+
+**Linha do tempo dos autos.** Sai de `horarios`, em cada documento, e nunca de `verdade.linhaDoTempo`, que é o gabarito. A tela só mostra os horários dos documentos que o aluno já abriu. O cadastro reprova um horário cujo texto não esteja no documento.
 
 **Expressão dos personagens.** Quem escolhe é a tela, em `apps/web/src/sessao/expressoes.ts`, a partir do que já é público. A ilustração e a etiqueta de texto usam o mesmo resultado. Promotor e testemunha mostram a emoção da fala que está no balão. Sem fala, ou com a testemunha pensando, ficam no neutro. Juiz, réu e defesa ficam sempre no neutro.
 

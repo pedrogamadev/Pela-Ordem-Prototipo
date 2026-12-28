@@ -29,6 +29,8 @@ export function TelaDoPlenario() {
     voltarParaEscolha,
     naoEnviados,
     dispensarNaoEnviado,
+    lidos,
+    marcarLido,
   } = useLoja((s) => s);
   useExpressoesCarregadas(caso);
   const [autosAbertos, setAutosAbertos] = useState(false);
@@ -105,7 +107,7 @@ export function TelaDoPlenario() {
           )}
           {caso && autosAbertos && (
             <PainelDeAutos aoFechar={fecharAutos}>
-              <LeitorDeAutos caso={caso} compacto />
+              <LeitorDeAutos caso={caso} lidos={lidos} aoLer={marcarLido} compacto />
             </PainelDeAutos>
           )}
         </div>

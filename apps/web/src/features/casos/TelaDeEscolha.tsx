@@ -1,17 +1,24 @@
-import type { Nivel } from '@pela-ordem/contracts';
+import type { CasoResumo, Emocao, Nivel } from '@pela-ordem/contracts';
 import { NIVEIS, RITO_PROTOTIPO } from '@pela-ordem/engine';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
-import { NOME_DO_NIVEL, numeroDoCaso } from '../../lib/formato.ts';
+import { NOME_DO_NIVEL } from '../../lib/formato.ts';
 import { Botao, classes, Recusa } from '../../lib/ui.tsx';
 import { MAXIMO_DE_PERGUNTAS } from '../../sessao/acoes.ts';
 import { useLoja } from '../../sessao/usar-loja.ts';
+import { Ilustracao } from '../plenario/Figura.tsx';
+import { Cartaz } from './Cartaz.tsx';
 
 /** O jeito dos personagens em cada nível. O resto do cartão sai de NIVEIS. */
-const PERSONAGENS: Record<Nivel, { promotor: string; testemunha: string; cor: string }> = {
-  FACIL: { promotor: 'passivo', testemunha: 'colaborativa', cor: 'bg-positivo' },
-  MEDIO: { promotor: 'firme', testemunha: 'evasiva', cor: 'bg-destaque' },
-  DIFICIL: { promotor: 'agressivo', testemunha: 'mente até ver a prova', cor: 'bg-alerta' },
+const PERSONAGENS: Record<Nivel, { promotor: string; humor: Emocao; testemunha: string; cor: string }> = {
+  FACIL: { promotor: 'passivo', humor: 'neutro', testemunha: 'colaborativa', cor: 'bg-positivo' },
+  MEDIO: { promotor: 'firme', humor: 'confiante', testemunha: 'evasiva', cor: 'bg-destaque' },
+  DIFICIL: {
+    promotor: 'agressivo',
+    humor: 'irritado',
+    testemunha: 'mente até ver a prova',
+    cor: 'bg-alerta',
+  },
 };
 const DICAS = { SEMPRE: 'sempre visíveis', QUANDO_PEDIR: 'quando você pedir', NENHUMA: 'nenhuma' };
 const AUTOS = {
@@ -23,8 +30,6 @@ const AUTOS = {
 function descricaoDoNivel(nivel: Nivel): [string, string][] {
   const n = NIVEIS[nivel];
   return [
-    ['Promotor', PERSONAGENS[nivel].promotor],
-    ['Testemunha', PERSONAGENS[nivel].testemunha],
     ['Ritmo da acusação', `${n.palavrasPorMinuto} palavras por minuto`],
     ['Linhas suspeitas na ata', n.destacarLinhasPlantadas ? 'em destaque' : 'sem destaque'],
     ['Dicas', DICAS[n.dicas]],
@@ -39,18 +44,21 @@ function Opcao({
   grupo,
   marcada,
   aoEscolher,
+  className,
   children,
 }: {
   grupo: string;
   marcada: boolean;
   aoEscolher: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <label
       className={classes(
-        'block rounded-2xl border-2 px-5 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-destaque',
+        'block rounded-2xl border-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-destaque',
         marcada ? 'border-destaque bg-plenario' : 'border-borda bg-painel hover:border-[#454d5b]',
+        className,
       )}
     >
       <input type="radio" name={grupo} checked={marcada} onChange={aoEscolher} className="sr-only" />
@@ -59,17 +67,59 @@ function Opcao({
   );
 }
 
-export function TelaDeEscolha() {
-  const { casos, casoId, nivel, carregando, falha, escolherCaso, escolherNivel, lerAutos, iniciar } = useLoja(
-    (s) => s,
+const TITULO_DO_PASSO = 'text-xs font-semibold tracking-wider text-suave uppercase';
+
+/** O promotor muda de rosto com a dificuldade: dá para sentir o nível antes de ler. */
+function CartaoDoNivel({ caso, nivel }: { caso: CasoResumo; nivel: Nivel }) {
+  const { promotor, humor, testemunha, cor } = PERSONAGENS[nivel];
+  return (
+    <span className="flex gap-4">
+      <Ilustracao
+        casoId={caso.id}
+        papel={{ promotor: caso.personagens.promotor.id }}
+        emocao={humor}
+        className="aspect-square h-28 self-end max-sm:-ml-3 lg:h-40 lg:baixa:h-30"
+      />
+      <span className="min-w-0 flex-1 py-3">
+        <span className="flex items-center gap-2.5 font-serif text-xl font-bold">
+          <span aria-hidden className={classes('size-3 rounded-full', cor)} />
+          {NOME_DO_NIVEL[nivel]}
+        </span>
+        <span className="mt-0.5 block text-[0.9375rem]">
+          Promotor <strong className="font-semibold">{promotor}</strong>, testemunha{' '}
+          <strong className="font-semibold">{testemunha}</strong>
+        </span>
+        <span className="mt-2 grid gap-x-4 gap-y-0.5 text-[0.8125rem] leading-5 xl:grid-cols-2">
+          {descricaoDoNivel(nivel).map(([nome, valor]) => (
+            <span key={nome} className="last:xl:col-span-2">
+              <span className="text-suave">{nome}:</span> {valor}
+            </span>
+          ))}
+        </span>
+      </span>
+    </span>
   );
+}
+
+export function TelaDeEscolha() {
+  const {
+    casos,
+    casoId,
+    nivel,
+    carregando,
+    falha,
+    escolherCaso,
+    escolherNivel,
+    conversarComCliente,
+    iniciar,
+  } = useLoja((s) => s);
   const caso = casos?.find((c) => c.id === casoId);
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <Cabecalho />
-      <main className="mx-auto max-w-[1136px] px-6 pt-5 pb-3">
-        <h1 className="text-4xl">Escolha o seu plenário</h1>
-        <p className="mt-2 max-w-2xl text-base text-suave">
+      <main className="mx-auto w-full max-w-[1184px] flex-1 px-6 pt-5 pb-5 baixa:pt-3 baixa:pb-3">
+        <h1 className="text-4xl baixa:text-3xl">Escolha o seu plenário</h1>
+        <p className="mt-1.5 text-base text-suave">
           Você assume a defesa. A acusação, a testemunha, o juiz e os jurados são IA, seguindo o rito do
           Tribunal do Júri.
         </p>
@@ -87,9 +137,9 @@ export function TelaDeEscolha() {
         {!casos && !falha && <p className="mt-8 text-suave">Carregando os casos…</p>}
 
         {casos && (
-          <fieldset className="mt-5">
-            <legend className="text-xs font-semibold tracking-wider text-suave uppercase">1 · Caso</legend>
-            <div className="mt-3 grid gap-4">
+          <fieldset className="mt-4 baixa:mt-2.5">
+            <legend className={TITULO_DO_PASSO}>1 · Caso</legend>
+            <div className="mt-2 grid gap-4">
               {casos.map((c) => (
                 <Opcao
                   key={c.id}
@@ -97,17 +147,7 @@ export function TelaDeEscolha() {
                   marcada={c.id === casoId}
                   aoEscolher={() => escolherCaso(c.id)}
                 >
-                  <span className="flex justify-between gap-4 text-xs">
-                    <span className="font-semibold tracking-wide text-destaque uppercase">
-                      {numeroDoCaso(c.id)}
-                    </span>
-                    <span className="text-suave">cerca de {c.duracaoMin} min</span>
-                  </span>
-                  <span className="mt-2 block font-serif text-2xl font-bold">{c.titulo}</span>
-                  <span className="mt-2 block text-[#d6d0c4]">{c.resumo}</span>
-                  <span className="mt-3 inline-block rounded-full bg-[#3a2c17] px-2.5 py-0.5 text-xs text-[#f0bd7c]">
-                    {c.crime}
-                  </span>
+                  <Cartaz caso={c} humorDoPromotor={PERSONAGENS[nivel].humor} />
                 </Opcao>
               ))}
             </div>
@@ -115,45 +155,46 @@ export function TelaDeEscolha() {
         )}
 
         {caso && (
-          <fieldset className="mt-5">
-            <legend className="text-xs font-semibold tracking-wider text-suave uppercase">
-              2 · Dificuldade
-            </legend>
-            <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <fieldset className="mt-4 baixa:mt-2.5">
+            <legend className={TITULO_DO_PASSO}>2 · Dificuldade</legend>
+            <div className="mt-2 grid gap-4 md:grid-cols-2">
               {caso.niveis.map((n) => (
-                <Opcao key={n} grupo="nivel" marcada={n === nivel} aoEscolher={() => escolherNivel(n)}>
-                  <span className="flex items-center gap-2.5 font-serif text-xl font-bold">
-                    <span aria-hidden className={classes('size-3 rounded-full', PERSONAGENS[n].cor)} />
-                    {NOME_DO_NIVEL[n]}
-                  </span>
-                  <span className="mt-2 block text-sm text-[#d6d0c4]">
-                    {descricaoDoNivel(n).map(([nome, valor]) => (
-                      <span key={nome} className="block leading-6">
-                        <span className="text-suave">{nome}:</span> {valor}
-                      </span>
-                    ))}
-                  </span>
+                <Opcao
+                  key={n}
+                  grupo="nivel"
+                  marcada={n === nivel}
+                  aoEscolher={() => escolherNivel(n)}
+                  className="overflow-hidden px-4"
+                >
+                  <CartaoDoNivel caso={caso} nivel={n} />
                 </Opcao>
               ))}
             </div>
           </fieldset>
         )}
+      </main>
 
-        {caso && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-borda bg-painel px-5 py-4">
-            <p>
-              <span className="block text-sm text-suave">Seu papel</span>
-              <span className="font-medium">
+      {caso && (
+        <footer className="sticky bottom-0 z-30 border-t border-borda bg-topo">
+          <div className="mx-auto flex w-full max-w-[1184px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
+            <p className="min-w-0">
+              <span className="block text-sm text-suave max-sm:hidden">Seu papel</span>
+              <span className="font-medium max-sm:text-sm">
                 Defesa do réu · até {MAXIMO_DE_PERGUNTAS} perguntas à testemunha, acusação com{' '}
                 {minutos('ACUSACAO')} min e defesa com {minutos('DEFESA')} min
               </span>
             </p>
-            <Botao estilo="primario" onClick={() => void lerAutos()} disabled={carregando}>
-              Ler os autos <span aria-hidden>→</span>
+            <Botao
+              estilo="primario"
+              className="max-sm:w-full"
+              onClick={() => void conversarComCliente()}
+              disabled={carregando}
+            >
+              Conversar com o cliente <span aria-hidden>→</span>
             </Botao>
           </div>
-        )}
-      </main>
-    </>
+        </footer>
+      )}
+    </div>
   );
 }

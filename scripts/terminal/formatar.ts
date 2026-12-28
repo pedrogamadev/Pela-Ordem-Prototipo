@@ -31,6 +31,14 @@ export function mmss(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** A conversa reservada inteira. Sem a cena, as perguntas já vêm respondidas. */
+export function formatarConversa({ cena, perguntas }: CasePack['conversaComCliente']): string {
+  return [
+    ...cena.map((f) => `   ${f.quem === 'ADVOGADO' ? 'Você' : 'Cliente'}: ${f.texto}`),
+    ...perguntas.flatMap((p) => [`   Você: ${p.pergunta}`, `   Cliente: ${p.resposta}`]),
+  ].join('\n');
+}
+
 /** O terminal faz o papel do navegador: só mostra a projeção pública de cada evento. */
 export function formatarEvento(ev: EventoInterno, estado: Estado): string | null {
   const p: EventoPublico | null = projetarPublico(ev, estado);

@@ -5,12 +5,18 @@ import { horaDoJogo, type Relogios, relogios } from './cronometro.ts';
 import { criarLoja, type Loja } from './loja.ts';
 
 const CHAVE = 'pela-ordem:sessao';
+const CHAVE_DOS_LIDOS = 'pela-ordem:lidos';
 
 /** sessionStorage: sobrevive ao F5 e cada aba tem a sua partida. */
 export const loja = criarLoja(servidorHttp, {
   ler: () => sessionStorage.getItem(CHAVE),
   gravar: (id) => sessionStorage.setItem(CHAVE, id),
-  apagar: () => sessionStorage.removeItem(CHAVE),
+  lerLidos: () => sessionStorage.getItem(CHAVE_DOS_LIDOS)?.split(' ').filter(Boolean) ?? [],
+  gravarLidos: (ids) => sessionStorage.setItem(CHAVE_DOS_LIDOS, ids.join(' ')),
+  apagar: () => {
+    sessionStorage.removeItem(CHAVE);
+    sessionStorage.removeItem(CHAVE_DOS_LIDOS);
+  },
 });
 
 export const useLoja = <T>(escolher: (s: Loja) => T): T => useStore(loja, escolher);

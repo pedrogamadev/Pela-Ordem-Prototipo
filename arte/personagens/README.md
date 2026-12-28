@@ -1,6 +1,6 @@
 # Personagens
 
-Ilustrações dos personagens do plenário, geradas com IA (Gemini). São pessoas fictícias.
+Ilustrações dos personagens do plenário, do cartaz do caso e da conversa com o cliente, geradas com IA (Gemini). São pessoas fictícias.
 
 ## Onde fica cada coisa
 

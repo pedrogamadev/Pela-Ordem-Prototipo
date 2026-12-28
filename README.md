@@ -146,7 +146,7 @@ flowchart TB
     Q -->|sim| TU["Tutorial de 2 minutos"]
     Q -->|não| C
     TU --> C["Escolhe o caso e o nível"]
-    C --> D["Estuda os autos<br/>e conversa com o cliente"]
+    C --> D["Conversa com o cliente<br/>e estuda os autos"]
     D --> I["Inquire a testemunha"]
     I --> PR["Promotor faz a acusação"]
     PR --> X{"Ele distorceu um fato<br/>ou usou argumento proibido?"}
@@ -211,6 +211,17 @@ flowchart TB
 | **Depois** | No replay e nos bastidores: onde estavam as distorções e o que ficou pra trás | — |
 
 **Os autos são os mesmos pros dois lados.** O promotor não tem provas secretas: tem só a estratégia dele e o roteiro de armadilhas, que o orquestrador entrega. A defesa tem uma coisa a mais: a **conversa com o cliente**. Antes do plenário, o réu conta a versão dele em reserva, com detalhes que não estão nos autos e que ele talvez não queira que você use.
+
+A conversa é uma cena curta, antes dos autos: o réu resume o caso em poucas falas e, quando o caso tem, o aluno escolhe o que mais perguntar. Dá para pular, e o texto inteiro fica guardado junto dos autos.
+
+**As ajudas de leitura**, iguais em todos os níveis, explicam o que cada coisa é, sem dizer onde está a contradição:
+
+| Ajuda | O que faz |
+|---|---|
+| Etapa e explicação | Agrupa os documentos em polícia, perícia e justiça, e diz numa frase o que é cada um |
+| Quem é quem | Retrato, nome e papel de quem aparece no documento |
+| Linha do tempo | Recebe os horários que o documento cita, só depois que o aluno abre o documento |
+| Progresso | Marca o que já foi lido |
 
 | Nível | Como os autos aparecem |
 |---|---|
@@ -680,10 +691,10 @@ flowchart LR
 |:-:|---|---|---|
 | 1 | Ficha | Título, crime, resumo, nível, duração, o que o caso ensina, status e versão | Todos |
 | 2 | A verdade | Linha do tempo real e os fatos numerados (F1, F2…) | Só o sistema |
-| 3 | Autos | Os documentos do processo, em ordem: tipo, data, quem assina, texto, fatos citados e **data de juntada** | Aluno e agentes, conforme o papel |
+| 3 | Autos | Os documentos do processo, em ordem: tipo, data, quem assina, etapa, texto, quem aparece, horários e fatos citados e **data de juntada** | Aluno e agentes, conforme o papel |
 | 4 | Provas | Laudos, fotos e objetos: o que provam, quem juntou e quando | Autos |
 | 5 | Personagens | Réu, testemunhas, promotor e juiz: perfil, o que sabem, o que escondem, quando cedem, o que disseram antes | Cada agente vê só o seu |
-| 6 | Conversa com o cliente | O que o réu conta em reserva ao advogado | Só o aluno |
+| 6 | Conversa com o cliente | O que o réu conta em reserva ao advogado: as falas, em ordem, e as perguntas opcionais | Só o aluno |
 | 7 | Roteiro | Distorções e armadilhas por fase e nível, com a fala pronta e a reação esperada | Só o sistema |
 | 8 | Teses | Teses válidas da defesa e da acusação, jurisprudência permitida | Agentes e avaliador |
 | 9 | Jurados e avaliação | 7 perfis de jurado, a rubrica e a regra do veredito | Jurados, avaliador e bastidores |
@@ -693,6 +704,7 @@ flowchart LR
 | Checagem | Por quê |
 |---|---|
 | Toda distorção aponta pra um fato **e** pra um documento dos autos que mostra a verdade | Se o aluno não tem como saber que é mentira, a armadilha é injusta |
+| Todo horário da linha do tempo está escrito no documento que o cita | A ajuda não pode dizer mais do que os autos dizem |
 | As datas fazem sentido (boletim antes da denúncia, denúncia antes da pronúncia…) | Processo com data trocada perde credibilidade |
 | O documento da armadilha do art. 479 foi juntado a menos de 3 dias úteis da sessão | Senão não é armadilha |
 | Cada testemunha só "sabe" fatos que estão no depoimento ou nos segredos dela | Evita a IA vazar o gabarito |
@@ -711,6 +723,9 @@ const DocumentoSchema = z.object({
   dataJuntada: z.string().date(),
   assinadoPor: z.string(),
   conteudo: z.string(),
+  etapa: z.enum(['POLICIA', 'PERICIA', 'JUSTICA']),
+  pessoas: z.array(z.string()), // quem aparece no documento
+  horarios: z.array(z.object({ quando: z.string(), rotulo: z.string(), texto: z.string() })),
   fatosCitados: z.array(z.object({ fatoId: z.string(), fiel: z.boolean() })),
   relevante: z.boolean(), // false = documento de enchimento do nível Difícil
 });
@@ -995,7 +1010,7 @@ gantt
 | Jogam de novo sem você pedir? | Quantos começam uma 2ª partida em até 7 dias |
 | O professor usaria em aula? | Pergunta direta no fim do teste |
 
-**Fase 2 · só se o teste passar:** voz da IA, plenário 2D com sprites, plenário vivo, tela de inquirição, linha do tempo visual dos autos, conversa com o cliente, tutorial, mais armadilhas e o admin de cadastro com rascunho por IA.
+**Fase 2 · só se o teste passar:** voz da IA, plenário 2D com sprites, plenário vivo, tela de inquirição, conversa livre com o cliente, tutorial, mais armadilhas e o admin de cadastro com rascunho por IA.
 
 **Fase 3:** área do professor e entrada pelo portal da faculdade.
 

@@ -28,6 +28,15 @@
   /* Sempre com motion-safe:, para respeitar quem pede menos movimento. */
   --animate-surgir: surgir 0.25s ease-out;
   --animate-pulsar: pulsar 1.4s ease-in-out infinite;
+  --animate-erguer: erguer 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-fixar: fixar 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Conversa com o cliente. Tudo lento: nada pisca mais de uma vez por segundo. */
+  --animate-respirar: respirar 5s ease-in-out infinite;
+  --animate-aproximar: aproximar 14s ease-out both;
+  --animate-balancar: balancar 7s ease-in-out infinite;
+  --animate-tremular: tremular 6s ease-in-out infinite;
+  --animate-ronda: ronda 5s ease-in-out infinite;
+  --animate-faixa-de-cinema: faixa-de-cinema 0.7s ease-out backwards;
 
   @keyframes surgir {
     from {
@@ -38,6 +47,65 @@
   @keyframes pulsar {
     50% {
       opacity: 0.35;
+    }
+  }
+  @keyframes erguer {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+  @keyframes fixar {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(1.08);
+    }
+  }
+  @keyframes respirar {
+    50% {
+      transform: translateY(-0.6%) scale(1.006);
+    }
+  }
+  @keyframes aproximar {
+    from {
+      transform: scale(1.01);
+    }
+    to {
+      transform: scale(1.07);
+    }
+  }
+  @keyframes balancar {
+    0%,
+    100% {
+      transform: rotate(-2.2deg);
+    }
+    50% {
+      transform: rotate(2.2deg);
+    }
+  }
+  @keyframes tremular {
+    0%,
+    38%,
+    62%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.62;
+    }
+  }
+  @keyframes ronda {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @keyframes faixa-de-cinema {
+    from {
+      height: 0;
     }
   }
 }

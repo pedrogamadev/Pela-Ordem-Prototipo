@@ -122,6 +122,7 @@ flowchart TB
 pela-ordem-prototype/
 ├── apps/
 │   ├── web/
+│   │   ├── public/personagens/    ilustrações do plenário: caso/papel/emoção.webp
 │   │   └── src/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
@@ -150,6 +151,8 @@ pela-ordem-prototype/
 ├── cases/
 │   └── 01-bar-da-esquina/
 │       └── caso.json
+├── arte/
+│   └── personagens/               originais das ilustrações e como criar novas (README.md)
 ├── scripts/
 │   ├── validar-casos.ts           Zod + checagens (roda no CI)
 │   ├── gerar-convites.ts

@@ -76,7 +76,7 @@ export class Partida {
   readonly desvios: string[] = [];
   private esperandoRetomada: (() => void)[] = [];
   private readonly pendencias = new Map<number, Pendencia>();
-  /** Orçamento esgotado ou teto de chamadas: a partida para com erro claro. */
+  /** Orçamento esgotado, teto de chamadas ou abandono: a partida para com erro claro. */
   private erroFatal: Error | null = null;
 
   constructor(readonly opcoes: OpcoesPartida) {}
@@ -126,6 +126,11 @@ export class Partida {
     const fila = this.esperandoRetomada;
     this.esperandoRetomada = [];
     for (const acordar of fila) acordar();
+  }
+
+  /** Para a partida de fora: a acusação em curso termina com erro e nenhum prazo de explicação vence mais. */
+  abandonar(): void {
+    this.registrarFalha(new Error('partida abandonada'));
   }
 
   private falhar(e: Error): never {
@@ -229,7 +234,7 @@ export class Partida {
         for await (const seg of stream) {
           fila.push(...montador.processar(seg));
           sinal.acordar?.();
-          if (this.estado.fase !== 'ACUSACAO') break;
+          if (this.estado.fase !== 'ACUSACAO' || this.erroFatal) break;
         }
       } catch (e) {
         erroDoStream = e;

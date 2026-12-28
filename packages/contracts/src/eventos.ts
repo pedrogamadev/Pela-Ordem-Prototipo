@@ -16,13 +16,13 @@ import { QuesitoSchema, VotosDoJuriSchema } from './juri.ts';
 /** seq: posição na ata (único por sessão). em: instante do servidor, em ms. */
 const Base = { seq: z.number().int().positive(), em: z.number() };
 
-const OpiniaoJuradoSchema = z.object({
+export const OpiniaoJuradoSchema = z.object({
   jurado: z.string(),
   opiniao: z.string(),
   pesouMais: z.array(z.number().int()),
 });
 
-const ResumoQuesitoSchema = z.object({
+export const ResumoQuesitoSchema = z.object({
   quesito: QuesitoSchema,
   resultado: SimNaoSchema.nullable(),
   placarAberto: z.object({ SIM: z.number().int(), NAO: z.number().int() }),

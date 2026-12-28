@@ -344,6 +344,7 @@
   ],
   "personagens": {
     "juiz": {
+      "id": "helena-prado",
       "nome": "Dra. Helena Prado",
       "estilo": {
         "FACIL": "Tolerante e didática. Explica a decisão em linguagem clara.",
@@ -352,6 +353,7 @@
       }
     },
     "promotor": {
+      "id": "henrique-sales",
       "nome": "Dr. Henrique Sales",
       "estilo": {
         "FACIL": "Passivo. Frases curtas e simples, pouca retórica.",

@@ -6,14 +6,17 @@ import { casoDoAluno } from './visao-do-aluno.ts';
 const { caso } = carregarCaso('01-bar-da-esquina');
 
 describe('personagens que vão para a tela', () => {
-  it.each(['FACIL', 'MEDIO'] as const)('%s: só os nomes, e o id da testemunha', (nivel) => {
-    expect(CasoDoAlunoSchema.parse(casoDoAluno(caso, nivel)).personagens).toEqual({
-      juiz: { nome: 'Dra. Helena Prado' },
-      promotor: { nome: 'Dr. Henrique Sales' },
-      reu: { nome: 'Rafael Duarte Lima' },
-      testemunha: { id: 'marlene', nome: 'Marlene Aparecida Souza' },
-    });
-  });
+  it.each(['FACIL', 'MEDIO'] as const)(
+    '%s: só o nome, e o id de quem tem a ilustração achada por ele',
+    (nivel) => {
+      expect(CasoDoAlunoSchema.parse(casoDoAluno(caso, nivel)).personagens).toEqual({
+        juiz: { id: 'helena-prado', nome: 'Dra. Helena Prado' },
+        promotor: { id: 'henrique-sales', nome: 'Dr. Henrique Sales' },
+        reu: { nome: 'Rafael Duarte Lima' },
+        testemunha: { id: 'marlene', nome: 'Marlene Aparecida Souza' },
+      });
+    },
+  );
 
   it('perfil, estilo, estratégia, segredos e jurados ficam no servidor', () => {
     const { juiz, promotor, reu, testemunhas } = caso.personagens;

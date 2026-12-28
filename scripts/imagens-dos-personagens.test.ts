@@ -19,8 +19,12 @@ const AS_QUATRO = ['neutro', 'nervoso', 'irritado', 'confiante'] as const;
 
 /** Tudo o que a tela pode pedir para um caso. */
 function imagensDo({ ficha, personagens, jurados }: CasePack): string[] {
-  const mudamDeRosto: Papel[] = ['promotor', ...personagens.testemunhas.map((t) => ({ testemunha: t.id }))];
-  const soNeutro: Papel[] = ['juiz', 'reu', 'defesa', ...jurados.map((j) => ({ jurado: j.id }))];
+  const { juiz, promotor, testemunhas } = personagens;
+  const mudamDeRosto: Papel[] = [
+    { promotor: promotor.id },
+    ...testemunhas.map((t) => ({ testemunha: t.id })),
+  ];
+  const soNeutro: Papel[] = [{ juiz: juiz.id }, 'reu', 'defesa', ...jurados.map((j) => ({ jurado: j.id }))];
   return [
     ...mudamDeRosto.flatMap((p) => AS_QUATRO.map((e) => enderecoDaImagem(ficha.id, p, e))),
     ...soNeutro.map((p) => enderecoDaImagem(ficha.id, p)),
@@ -38,18 +42,29 @@ describe('ilustrações dos personagens', () => {
     expect(faltam(carregarCaso(pasta).caso, noDisco)).toEqual([]);
   });
 
-  it('acusa cada imagem que faltar, e a testemunha que ainda não foi desenhada (autoteste)', () => {
+  it('acusa cada imagem que faltar (autoteste)', () => {
     const { caso } = carregarCaso('01-bar-da-esquina');
     const todas = imagensDo(caso);
     // Promotor e testemunha com 4 cada, juíza, réu, defesa e 7 jurados.
     expect(new Set(todas).size).toBe(18);
     for (const uma of todas) expect(faltam(caso, new Set(todas.filter((i) => i !== uma)))).toEqual([uma]);
-    const [marlene] = caso.personagens.testemunhas;
-    if (!marlene) throw new Error('caso sem testemunha');
-    const comOutra = {
-      ...caso,
-      personagens: { ...caso.personagens, testemunhas: [marlene, { ...marlene, id: 'outra' }] },
-    };
-    expect(faltam(comOutra, noDisco)).toHaveLength(4);
+  });
+
+  it('acusa o promotor, o juiz e a testemunha que ainda não foram desenhados (autoteste)', () => {
+    const outro = structuredClone(carregarCaso('01-bar-da-esquina').caso);
+    outro.personagens.promotor.id = 'outro';
+    outro.personagens.juiz.id = 'outra';
+    for (const t of outro.personagens.testemunhas) t.id = 'nova';
+    expect(faltam(outro, noDisco)).toEqual([
+      '/personagens/comum/promotores/outro/neutro.webp',
+      '/personagens/comum/promotores/outro/nervoso.webp',
+      '/personagens/comum/promotores/outro/irritado.webp',
+      '/personagens/comum/promotores/outro/confiante.webp',
+      '/personagens/01-bar-da-esquina/testemunhas/nova/neutro.webp',
+      '/personagens/01-bar-da-esquina/testemunhas/nova/nervoso.webp',
+      '/personagens/01-bar-da-esquina/testemunhas/nova/irritado.webp',
+      '/personagens/01-bar-da-esquina/testemunhas/nova/confiante.webp',
+      '/personagens/comum/juizes/outra/neutro.webp',
+    ]);
   });
 });

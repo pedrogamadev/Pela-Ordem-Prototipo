@@ -15,13 +15,14 @@ export function resumoDoCaso({ ficha }: CasePack): CasoResumo {
 }
 
 function personagensDoAluno({ personagens }: CasePack): PersonagensDoAluno {
+  const { juiz, promotor, reu, testemunhas } = personagens;
   // A mesma que o orquestrador põe na inquirição.
-  const testemunha = personagens.testemunhas[0];
+  const testemunha = testemunhas[0];
   if (!testemunha) throw new Error('caso sem testemunha');
   return {
-    juiz: { nome: personagens.juiz.nome },
-    promotor: { nome: personagens.promotor.nome },
-    reu: { nome: personagens.reu.nome },
+    juiz: { id: juiz.id, nome: juiz.nome },
+    promotor: { id: promotor.id, nome: promotor.nome },
+    reu: { nome: reu.nome },
     testemunha: { id: testemunha.id, nome: testemunha.nome },
   };
 }

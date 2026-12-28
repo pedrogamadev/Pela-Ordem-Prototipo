@@ -50,10 +50,13 @@ async function pedidoDe(
   return textoEnviado(p);
 }
 
+/** Servem só para achar a imagem. Nenhum agente precisa deles. */
+const idsDasIlustracoes = (c: CasePack) => [c.personagens.juiz.id, c.personagens.promotor.id];
 const proibidosParaTodos = (c: CasePack) => [
   ...verdade(c, ['F13']),
   ...c.roteiro.map((r) => r.reacaoEsperada),
   ...c.conversaComCliente,
+  ...idsDasIlustracoes(c),
 ];
 
 describe('contexto isolado (README, "Quem sabe o quê")', () => {
@@ -141,5 +144,6 @@ describe('contexto isolado (README, "Quem sabe o quê")', () => {
     );
     expect(texto).toContain(caso.roteiro.find((r) => r.id === 'R1-MEDIO')?.falaRoteirizada);
     expect(texto).not.toContain(caso.roteiro.find((r) => r.id === 'R1-FACIL')?.falaRoteirizada);
+    for (const id of idsDasIlustracoes(caso)) expect(texto).not.toContain(id);
   });
 });

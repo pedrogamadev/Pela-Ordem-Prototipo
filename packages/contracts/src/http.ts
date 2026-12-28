@@ -46,15 +46,15 @@ export const DocumentoDoAlunoSchema = z
   .strict();
 export type DocumentoDoAluno = z.infer<typeof DocumentoDoAlunoSchema>;
 
-const PessoaSchema = z.object({ nome: z.string() }).strict();
+const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();
 
-/** Quem aparece no plenário: o nome, e o id que acha a ilustração da testemunha. Nada do que cada um sabe. */
+/** Quem aparece no plenário: o nome, e o id que acha a ilustração. O réu é um só por caso, sem id. */
 export const PersonagensDoAlunoSchema = z
   .object({
     juiz: PessoaSchema,
     promotor: PessoaSchema,
-    reu: PessoaSchema,
-    testemunha: PessoaSchema.extend({ id: z.string() }),
+    reu: PessoaSchema.omit({ id: true }),
+    testemunha: PessoaSchema,
   })
   .strict();
 export type PersonagensDoAluno = z.infer<typeof PersonagensDoAlunoSchema>;

@@ -51,6 +51,14 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).erros.join('\n')).toMatch(/sabe o fato F13/);
   });
 
+  it.each(['juiz', 'promotor'] as const)('falha se o %s vier sem id, ou com um id que não serve', (papel) => {
+    for (const id of [undefined, '', 'Helena', 'josé', 'dois nomes', '../outro']) {
+      const caso = original();
+      Object.assign(caso.personagens[papel], { id });
+      expect(validarCaso(caso).ok, `id: ${id}`).toBe(false);
+    }
+  });
+
   it('falha se um nível fica sem distorção', () => {
     const caso = original();
     caso.roteiro = caso.roteiro.filter((r) => !(r.tipo === 'DISTORCAO' && r.niveis.includes('FACIL')));

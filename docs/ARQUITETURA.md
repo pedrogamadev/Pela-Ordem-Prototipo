@@ -122,7 +122,7 @@ flowchart TB
 pela-ordem-prototype/
 ├── apps/
 │   ├── web/
-│   │   ├── public/personagens/    ilustrações do plenário: caso/papel/emoção.webp
+│   │   ├── public/personagens/    ilustrações: comum/ (promotores, juízes, defesa) e uma pasta por caso
 │   │   └── src/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
@@ -175,6 +175,19 @@ pela-ordem-prototype/
 | `apps/api/src/llm/provedores/*` | O SDK do próprio provedor | `agentes`, `sessoes` |
 
 Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
+
+**Ilustrações dos personagens.** Quem pode voltar em outro caso fica em `comum/`, e o caso aponta para ele por id. Réu, testemunha e jurado ficam na pasta do caso:
+
+| Personagem | Caminho dentro de `/personagens/` | Emoções |
+|---|---|---|
+| Promotor | `comum/promotores/<personagens.promotor.id>/<emocao>.webp` | As 4 |
+| Juiz | `comum/juizes/<personagens.juiz.id>/neutro.webp` | Neutro |
+| Defesa (aluno) | `comum/defesa/neutro.webp` | Neutro |
+| Réu | `<casoId>/reu/neutro.webp` | Neutro |
+| Testemunha | `<casoId>/testemunhas/<testemunhaId>/<emocao>.webp` | As 4 |
+| Jurado | `<casoId>/jurados/J1.webp` a `J7.webp` | Uma por jurado |
+
+Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
 
 **Servidor local (provisório).** `scripts/servidor-local.ts` só escuta em `127.0.0.1`, guarda as partidas na memória e usa o mesmo orquestrador e a mesma porta de IA do terminal. As rotas e os formatos são um subconjunto do contrato do M5, em `packages/contracts/src/http.ts`. A tela conhece só a interface `PortaDoServidor`, então trocar de servidor no M6 é trocar uma implementação.
 

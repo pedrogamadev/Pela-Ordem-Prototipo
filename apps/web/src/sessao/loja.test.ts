@@ -10,8 +10,8 @@ const caso = {
   titulo: 'Teste',
   nivel: 'MEDIO' as const,
   personagens: {
-    juiz: { nome: 'Juíza' },
-    promotor: { nome: 'Promotor' },
+    juiz: { id: 'juiza', nome: 'Juíza' },
+    promotor: { id: 'promotor', nome: 'Promotor' },
     reu: { nome: 'Réu' },
     testemunha: { id: 'tereza', nome: 'Tereza' },
   },

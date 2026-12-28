@@ -7,7 +7,8 @@ Simulador de Tribunal do Júri. Produto no `README.md`, arquitetura em `docs/ARQ
 | Comando | O que faz |
 |---|---|
 | `pnpm install` | Instala o monorepo (Node 24, pnpm 10) |
-| `pnpm verificar` | Biome → tsc → Vitest → validar-casos. É o que o CI roda |
+| `pnpm verificar` | Biome → tsc → Vitest → validar-casos. O CI roda isso e o build do `apps/web` |
+| `pnpm tela` | Jogo no navegador, com servidor local em memória e IA gravada. Aceita `--ia real` e `--velocidade N` |
 | `pnpm formatar` | Biome com correção |
 | `pnpm validar-casos` | Zod + checagens dos casos em `cases/` |
 

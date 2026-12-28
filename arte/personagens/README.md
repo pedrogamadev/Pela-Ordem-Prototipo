@@ -42,7 +42,7 @@ O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O
 |---|---|---|
 | Marlene, testemunha | 4 emoções | Sim |
 | Dr. Henrique, promotor | 4 emoções | Sim |
-| Dra. Helena, juíza | neutro | Não |
+| Dra. Helena, juíza | neutro | Sim |
 | Rafael, réu | neutro | Sim |
 | Defesa (aluno) | neutro, de costas | Sim |
 | Jurados J1 a J7 | 1 cada | Sim |

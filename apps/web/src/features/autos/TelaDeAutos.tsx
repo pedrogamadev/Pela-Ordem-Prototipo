@@ -6,7 +6,8 @@ import { useLoja } from '../../sessao/usar-loja.ts';
 import { LeitorDeAutos } from './LeitorDeAutos.tsx';
 
 export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
-  const { voltarParaEscolha, entrarNoPlenario, carregando, falha } = useLoja((s) => s);
+  const { voltarParaEscolha, entrarNoPlenario, reverConversa, lidos, marcarLido, carregando, falha } =
+    useLoja((s) => s);
   return (
     <div className="flex min-h-dvh flex-col sm:h-dvh">
       <Cabecalho
@@ -16,23 +17,32 @@ export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
           </p>
         }
       />
-      <main className="mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col px-6 py-5">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <main className="mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col px-6 py-5 baixa:py-3">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4 baixa:mb-3">
           <div>
             <h1 className="text-3xl">Autos do processo</h1>
             <p className="mt-1 text-suave">
               Leia antes de entrar. No plenário, os autos continuam à mão, mas o relógio não espera.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            {falha && <Recusa>{falha}</Recusa>}
+          <div className="flex flex-wrap items-center gap-3">
+            {falha ? (
+              <Recusa>{falha}</Recusa>
+            ) : (
+              // Só avisa. Quem já conhece o caso entra direto.
+              lidos.length === 0 && (
+                <p className="text-sm leading-tight text-[#f0bd7c] sm:max-w-40 sm:text-right">
+                  Você ainda não abriu nenhum documento.
+                </p>
+              )
+            )}
             <Botao onClick={voltarParaEscolha}>Voltar</Botao>
             <Botao estilo="primario" onClick={() => void entrarNoPlenario()} disabled={carregando}>
               Entrar no plenário <span aria-hidden>→</span>
             </Botao>
           </div>
         </div>
-        <LeitorDeAutos caso={caso} />
+        <LeitorDeAutos caso={caso} lidos={lidos} aoLer={marcarLido} aoReverConversa={reverConversa} />
       </main>
     </div>
   );

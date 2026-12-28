@@ -22,10 +22,17 @@ import {
   semOEnviado,
 } from './rascunho.ts';
 
-export type Tela = 'ESCOLHA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
+export type Tela = 'ESCOLHA' | 'CONVERSA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
-/** Lembra a partida em curso, para o F5 voltar a ela. */
-export type Memoria = { ler(): string | null; gravar(sessaoId: string): void; apagar(): void };
+/** Lembra a partida em curso e os documentos já abertos, para o F5 voltar a eles. */
+export type Memoria = {
+  ler(): string | null;
+  gravar(sessaoId: string): void;
+  lerLidos(): string[];
+  gravarLidos(ids: string[]): void;
+  /** Esquece os dois. */
+  apagar(): void;
+};
 
 type Partida = {
   sessaoId: string | null;
@@ -63,6 +70,8 @@ export type Loja = Partida & {
   casoId: string | null;
   nivel: Nivel;
   caso: CasoDoAluno | null;
+  /** Ids dos documentos que o aluno já abriu. É deles que sai a linha do tempo. */
+  lidos: string[];
   carregando: boolean;
   /** Falha fora da partida: carregar casos, abrir autos, criar a sessão. */
   falha: string | null;
@@ -70,7 +79,12 @@ export type Loja = Partida & {
   iniciar(): Promise<void>;
   escolherCaso(casoId: string): void;
   escolherNivel(nivel: Nivel): void;
-  lerAutos(): Promise<void>;
+  /** Busca o caso e abre a conversa com o cliente. */
+  conversarComCliente(): Promise<void>;
+  /** Volta à conversa com o caso já aberto. */
+  reverConversa(): void;
+  lerAutos(): void;
+  marcarLido(documentoId: string): void;
   voltarParaEscolha(): void;
   entrarNoPlenario(): Promise<void>;
   /** true = o servidor aceitou. false = `recusa` diz por quê, e quem digitou mantém o texto. */
@@ -267,7 +281,7 @@ export function criarLoja(
     const esquecerPartida = () => {
       largarPartida();
       memoria.apagar();
-      set({ ...partidaVazia(), tela: 'ESCOLHA', caso: null });
+      set({ ...partidaVazia(), tela: 'ESCOLHA', caso: null, lidos: [] });
     };
 
     const proximoEvento = (seq: number) =>
@@ -292,13 +306,17 @@ export function criarLoja(
       casoId: null,
       nivel: 'FACIL',
       caso: null,
+      lidos: [],
       carregando: false,
       falha: null,
 
       iniciar: () =>
         carregar(async () => {
           const sessaoId = memoria.ler();
-          if (sessaoId) acompanhar(sessaoId);
+          if (sessaoId) {
+            set({ lidos: memoria.lerLidos() });
+            acompanhar(sessaoId);
+          }
           const [saude, casos] = await Promise.all([porta.saude(), porta.listarCasos()]);
           set((s) => ({ ia: saude.ia, casos, casoId: s.casoId ?? casos[0]?.id ?? null }));
         }),
@@ -306,11 +324,25 @@ export function criarLoja(
       escolherCaso: (casoId) => set({ casoId }),
       escolherNivel: (nivel) => set({ nivel }),
 
-      lerAutos: () =>
+      conversarComCliente: () =>
         carregar(async () => {
           const { casoId, nivel } = get();
-          if (casoId) set({ caso: await porta.abrirCaso(casoId, nivel), tela: 'AUTOS' });
+          if (!casoId) return;
+          const caso = await porta.abrirCaso(casoId, nivel);
+          memoria.gravarLidos([]);
+          set({ caso, lidos: [], tela: 'CONVERSA' });
         }),
+
+      reverConversa: () => set({ tela: 'CONVERSA' }),
+      lerAutos: () => set({ tela: 'AUTOS' }),
+
+      marcarLido: (documentoId) => {
+        const { lidos } = get();
+        if (lidos.includes(documentoId)) return;
+        const agora = [...lidos, documentoId];
+        memoria.gravarLidos(agora);
+        set({ lidos: agora });
+      },
 
       voltarParaEscolha: esquecerPartida,
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AvaliacaoSaidaSchema } from './avaliacao.ts';
-import { DocumentoSchema } from './caso.ts';
+import { ConversaComClienteSchema, DocumentoSchema, PessoaDosAutosSchema } from './caso.ts';
 import { NivelSchema, VereditoSchema } from './comum.ts';
 import { EventoPublicoSchema, OpiniaoJuradoSchema, ResumoQuesitoSchema } from './eventos.ts';
 
@@ -16,6 +16,23 @@ export type ErroHttp = z.infer<typeof ErroHttpSchema>;
 export const SaudeSchema = z.object({ ok: z.literal(true), ia: z.enum(['fake', 'real']) }).strict();
 export type Saude = z.infer<typeof SaudeSchema>;
 
+const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();
+
+/** Quem aparece no plenário: o nome, e o id que acha a ilustração. O réu é um só por caso, sem id. */
+export const PersonagensDoAlunoSchema = z
+  .object({
+    juiz: PessoaSchema,
+    promotor: PessoaSchema,
+    reu: PessoaSchema.omit({ id: true }),
+    testemunha: PessoaSchema,
+  })
+  .strict();
+export type PersonagensDoAluno = z.infer<typeof PersonagensDoAlunoSchema>;
+
+/** Quem está no cartaz do caso. A testemunha fica de fora: ela só aparece depois da escolha. */
+export const PersonagensDoCartazSchema = PersonagensDoAlunoSchema.omit({ testemunha: true });
+export type PersonagensDoCartaz = z.infer<typeof PersonagensDoCartazSchema>;
+
 /** Cada item de GET /casos. */
 export const CasoResumoSchema = z
   .object({
@@ -25,6 +42,7 @@ export const CasoResumoSchema = z
     resumo: z.string(),
     niveis: z.array(NivelSchema),
     duracaoMin: z.number().int(),
+    personagens: PersonagensDoCartazSchema,
   })
   .strict();
 export type CasoResumo = z.infer<typeof CasoResumoSchema>;
@@ -39,6 +57,9 @@ export const DocumentoDoAlunoSchema = z
       dataJuntada: true,
       assinadoPor: true,
       conteudo: true,
+      etapa: true,
+      pessoas: true,
+      horarios: true,
     }).shape,
     /** Só existe no nível em que os importantes vêm marcados (Fácil). */
     importante: z.boolean().optional(),
@@ -46,28 +67,19 @@ export const DocumentoDoAlunoSchema = z
   .strict();
 export type DocumentoDoAluno = z.infer<typeof DocumentoDoAlunoSchema>;
 
-const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();
-
-/** Quem aparece no plenário: o nome, e o id que acha a ilustração. O réu é um só por caso, sem id. */
-export const PersonagensDoAlunoSchema = z
-  .object({
-    juiz: PessoaSchema,
-    promotor: PessoaSchema,
-    reu: PessoaSchema.omit({ id: true }),
-    testemunha: PessoaSchema,
-  })
-  .strict();
-export type PersonagensDoAluno = z.infer<typeof PersonagensDoAlunoSchema>;
-
 /** GET /casos/:id?nivel= : o que o aluno lê antes do plenário. */
 export const CasoDoAlunoSchema = z
   .object({
     id: z.string(),
     titulo: z.string(),
+    crime: z.string(),
+    resumo: z.string(),
     nivel: NivelSchema,
     personagens: PersonagensDoAlunoSchema,
     autos: z.array(DocumentoDoAlunoSchema),
-    conversaComCliente: z.array(z.string()),
+    /** Quem está no plenário e quem é citado nos documentos deste nível. */
+    pessoasDosAutos: z.array(PessoaDosAutosSchema),
+    conversaComCliente: ConversaComClienteSchema,
     dicas: z
       .object({ modo: z.enum(['SEMPRE', 'QUANDO_PEDIR', 'NENHUMA']), itens: z.array(z.string()) })
       .strict(),

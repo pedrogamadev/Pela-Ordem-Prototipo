@@ -58,11 +58,26 @@ export function validarCaso(bruto: unknown): ResultadoValidacao {
     caso.roteiro.map((r) => r.id),
     'roteiro',
   );
+  idsRepetidos(
+    caso.pessoasDosAutos.map((p) => p.id),
+    'pessoasDosAutos',
+  );
 
   // Referências
+  const pessoas = new Set(caso.pessoasDosAutos.map((p) => p.id));
   for (const d of caso.autos) {
     for (const c of d.fatosCitados) {
       if (!fatos.has(c.fatoId)) erros.push(`autos ${d.id}: cita fato inexistente ${c.fatoId}`);
+    }
+    for (const id of d.pessoas) {
+      if (!pessoas.has(id)) erros.push(`autos ${d.id}: cita pessoa inexistente ${id}`);
+    }
+    // A linha do tempo da tela sai daqui: ela não pode dizer nada que o documento não diga.
+    for (const h of d.horarios) {
+      if (!d.conteudo.includes(h.rotulo))
+        erros.push(`autos ${d.id}: o horário "${h.rotulo}" não está escrito no documento`);
+      if (h.quando.slice(0, 10) > d.dataDocumento)
+        erros.push(`autos ${d.id}: o horário "${h.rotulo}" é posterior ao documento`);
     }
     if (d.dataJuntada < d.dataDocumento) erros.push(`autos ${d.id}: juntado antes de existir`);
     for (const n of d.niveis) {

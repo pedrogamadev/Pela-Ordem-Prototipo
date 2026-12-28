@@ -8,6 +8,8 @@ const T = 1_000_000;
 const caso = {
   id: '01-teste',
   titulo: 'Teste',
+  crime: '',
+  resumo: '',
   nivel: 'MEDIO' as const,
   personagens: {
     juiz: { id: 'juiza', nome: 'Juíza' },
@@ -16,7 +18,11 @@ const caso = {
     testemunha: { id: 'tereza', nome: 'Tereza' },
   },
   autos: [],
-  conversaComCliente: [],
+  pessoasDosAutos: [],
+  conversaComCliente: {
+    cena: [{ quem: 'CLIENTE' as const, texto: 'Não fui eu.', cenario: 'PARLATORIO' as const }],
+    perguntas: [],
+  },
   dicas: { modo: 'QUANDO_PEDIR' as const, itens: [] },
 };
 const resultado: ResultadoDaPartida = {
@@ -43,15 +49,25 @@ const veredito: EventoPublico = {
   quesitos: [],
 };
 
-function montar(guardada: string | null = null, agoraLocal: () => number = () => 0) {
+function montar(
+  guardada: string | null = null,
+  agoraLocal: () => number = () => 0,
+  lidosGuardados: string[] = [],
+) {
   let salvo = guardada;
+  let lidos = lidosGuardados;
   const memoria: Memoria = {
     ler: () => salvo,
     gravar: (id) => {
       salvo = id;
     },
+    lerLidos: () => lidos,
+    gravarLidos: (ids) => {
+      lidos = ids;
+    },
     apagar: () => {
       salvo = null;
+      lidos = [];
     },
   };
   const parar = vi.fn();
@@ -59,7 +75,19 @@ function montar(guardada: string | null = null, agoraLocal: () => number = () =>
   const porta = {
     saude: vi.fn(async () => ({ ok: true as const, ia: 'fake' as const })),
     listarCasos: vi.fn(async () => [
-      { id: '01-teste', titulo: 'Teste', crime: '', resumo: '', niveis: ['MEDIO' as const], duracaoMin: 25 },
+      {
+        id: '01-teste',
+        titulo: 'Teste',
+        crime: '',
+        resumo: '',
+        niveis: ['MEDIO' as const],
+        duracaoMin: 25,
+        personagens: {
+          juiz: caso.personagens.juiz,
+          promotor: caso.personagens.promotor,
+          reu: caso.personagens.reu,
+        },
+      },
     ]),
     abrirCaso: vi.fn(async () => caso),
     criarSessao: vi.fn(async () => ({ id: 's1' })),
@@ -75,18 +103,74 @@ function montar(guardada: string | null = null, agoraLocal: () => number = () =>
   const chegar = (...eventos: EventoPublico[]) => {
     for (const ev of eventos) ouvintes.at(-1)?.aoEvento(ev);
   };
-  return { loja, porta, parar, chegar, ouvinte: () => ouvintes.at(-1) as Ouvinte, salvo: () => salvo };
+  return {
+    loja,
+    porta,
+    parar,
+    chegar,
+    ouvinte: () => ouvintes.at(-1) as Ouvinte,
+    salvo: () => salvo,
+    lidos: () => lidos,
+  };
 }
 
 async function jogando() {
   const m = montar();
   await m.loja.getState().iniciar();
-  await m.loja.getState().lerAutos();
+  await m.loja.getState().conversarComCliente();
+  m.loja.getState().lerAutos();
   await m.loja.getState().entrarNoPlenario();
   m.ouvinte().aoHora({ agora: T, velocidade: 1 });
   m.chegar(...inquiricao);
   return m;
 }
+
+describe('antes do plenário', () => {
+  it('escolha, conversa com o cliente, autos: o caso é buscado uma vez só', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    expect(loja.getState().tela).toBe('ESCOLHA');
+    await loja.getState().conversarComCliente();
+    expect(loja.getState()).toMatchObject({ tela: 'CONVERSA', caso });
+    loja.getState().lerAutos();
+    expect(loja.getState().tela).toBe('AUTOS');
+    loja.getState().reverConversa();
+    expect(loja.getState().tela).toBe('CONVERSA');
+    expect(porta.abrirCaso).toHaveBeenCalledTimes(1);
+  });
+
+  it('caso que não abre: continua na escolha, com o motivo', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    porta.abrirCaso.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
+    await loja.getState().conversarComCliente();
+    expect(loja.getState()).toMatchObject({ tela: 'ESCOLHA', falha: 'Sem conexão.', carregando: false });
+  });
+
+  it('documento lido conta uma vez, na ordem, e vale também depois de rever a conversa', async () => {
+    const { loja, lidos } = montar();
+    await loja.getState().iniciar();
+    await loja.getState().conversarComCliente();
+    for (const id of ['D2', 'D1', 'D2']) loja.getState().marcarLido(id);
+    loja.getState().reverConversa();
+    expect(loja.getState().lidos).toEqual(['D2', 'D1']);
+    expect(lidos()).toEqual(['D2', 'D1']);
+  });
+
+  it('os lidos entram no plenário, sobrevivem ao F5 e somem na partida seguinte', async () => {
+    const m = await jogando();
+    m.loja.getState().marcarLido('D5');
+    expect(m.loja.getState()).toMatchObject({ tela: 'PLENARIO', lidos: ['D5'] });
+
+    const depois = montar('s1', () => 0, m.lidos());
+    await depois.loja.getState().iniciar();
+    expect(depois.loja.getState()).toMatchObject({ tela: 'PLENARIO', lidos: ['D5'] });
+
+    depois.loja.getState().voltarParaEscolha();
+    expect(depois.loja.getState().lidos).toEqual([]);
+    expect(depois.lidos()).toEqual([]);
+  });
+});
 
 describe('store da partida', () => {
   it('guarda os eventos e reduz com o evolve; seq repetido é ignorado e seq pulado é normal', async () => {

@@ -13,7 +13,7 @@ import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
 import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
-import { formatarAvaliacao, formatarEvento, listarAutos } from './terminal/formatar.ts';
+import { formatarAvaliacao, formatarConversa, formatarEvento, listarAutos } from './terminal/formatar.ts';
 import { lerIntervencao } from './terminal/intervencao.ts';
 import { resumoDaIa } from './terminal/resumo-da-ia.ts';
 
@@ -143,9 +143,7 @@ async function jogarInterativo(
   console.log(
     `\nAutos do processo (digite "ler D2" para ler um documento, Enter para entrar no plenário):\n${listarAutos(ctx.caso, nivel)}`,
   );
-  console.log(
-    `\nConversa reservada com o cliente:\n${ctx.caso.conversaComCliente.map((c) => `   "${c}"`).join('\n')}`,
-  );
+  console.log(`\nConversa reservada com o cliente:\n${formatarConversa(ctx.caso.conversaComCliente)}`);
   for (;;) {
     const l = await entrada.ler('> ');
     if (l === null) return 1;

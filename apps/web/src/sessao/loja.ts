@@ -11,6 +11,7 @@ import type {
 import { type Estado, estadoInicial, evolve } from '@pela-ordem/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { type Conexao, mensagemDoErro, type PortaDoServidor } from '../lib/servidor.ts';
+import type { Instrumento } from './acoes.ts';
 import type { HoraRecebida } from './cronometro.ts';
 
 export type Tela = 'ESCOLHA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
@@ -62,6 +63,8 @@ export type Loja = Partida & {
   entrarNoPlenario(): Promise<void>;
   /** true = o servidor aceitou. false = `recusa` diz por quê, e quem digitou mantém o texto. */
   enviar(comando: ComandoDaTela): Promise<boolean>;
+  /** 1º passo da intervenção, com um clique. */
+  contestar(linhaContestadaSeq: number, intervencao: Instrumento): Promise<boolean>;
   avisar(recusa: string | null): void;
   mostrarResultado(): void;
   carregarResultado(): Promise<void>;
@@ -82,6 +85,12 @@ const partidaVazia = (): Partida => ({
   resultado: null,
   falhaDoResultado: null,
 });
+
+/**
+ * Quando chega linha nova, o balão troca e a ata rola debaixo do ponteiro. Um clique que já estava a caminho
+ * cairia na linha errada, então os primeiros instantes não contam.
+ */
+const PROTECAO_DO_CLIQUE_MS = 350;
 
 /** O evento de um comando aceito costuma chegar antes da resposta. Se atrasar, os botões esperam até isto. */
 const ESPERA_PELO_EVENTO_MS = 1_500;
@@ -223,6 +232,12 @@ export function criarLoja(
         } finally {
           set({ enviando: false });
         }
+      },
+
+      contestar: async (linhaContestadaSeq, intervencao) => {
+        const { linhaNovaEm, hora, enviar } = get();
+        if (agoraLocal() - linhaNovaEm < PROTECAO_DO_CLIQUE_MS / (hora?.velocidade ?? 1)) return false;
+        return enviar({ tipo: 'PEDIR_INTERVENCAO', intervencao, linhaContestadaSeq });
       },
 
       avisar: (recusa) => set({ recusa }),

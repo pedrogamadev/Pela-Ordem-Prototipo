@@ -12,6 +12,8 @@ export type LinhaDaAta = {
   /** Marca do nível Fácil. A tela não diz por quê. */
   destacar?: boolean;
   decisao?: Decisao;
+  /** Só nas linhas do promotor: o que a defesa já pediu contra ela. `null` = o juiz ainda não decidiu. */
+  contestacoes?: { instrumento: TipoIntervencao; decisao: Decisao | null }[];
 };
 
 export type ItemDaAta =
@@ -31,6 +33,7 @@ export const nomeDoAutor = (autor: Autor) => AUTOR_DA_ATA[autor];
 /** Os eventos que viram linha na ata da tela, na ordem. Votos e veredito têm tela própria. */
 export function itensDaAta(eventos: readonly EventoPublico[]): ItemDaAta[] {
   const pedidos = new Map<number, TipoIntervencao>();
+  const contestacoes = contestacoesPorLinha(eventos);
   return eventos.flatMap((ev): ItemDaAta[] => {
     const base = { tipo: 'LINHA' as const, seq: ev.seq, em: ev.em };
     switch (ev.tipo) {
@@ -45,6 +48,7 @@ export function itensDaAta(eventos: readonly EventoPublico[]): ItemDaAta[] {
             etiqueta: 'fala',
             emocao: ev.emocao,
             destacar: ev.destacar,
+            contestacoes: contestacoes.get(ev.seq) ?? [],
           },
         ];
       case 'PERGUNTA_FEITA':
@@ -91,6 +95,20 @@ export function itensDaAta(eventos: readonly EventoPublico[]): ItemDaAta[] {
         return [];
     }
   });
+}
+
+function contestacoesPorLinha(eventos: readonly EventoPublico[]) {
+  const decisoes = new Map(
+    eventos.flatMap((ev) => (ev.tipo === 'INTERVENCAO_DECIDIDA' ? [[ev.intervencaoSeq, ev.decisao]] : [])),
+  );
+  const saida = new Map<number, NonNullable<LinhaDaAta['contestacoes']>>();
+  for (const ev of eventos) {
+    if (ev.tipo !== 'INTERVENCAO_PEDIDA') continue;
+    const daLinha = saida.get(ev.linhaContestadaSeq) ?? [];
+    daLinha.push({ instrumento: ev.intervencao, decisao: decisoes.get(ev.seq) ?? null });
+    saida.set(ev.linhaContestadaSeq, daLinha);
+  }
+  return saida;
 }
 
 /** Só as falas, para achar a linha que um comentário ou um jurado cita. */

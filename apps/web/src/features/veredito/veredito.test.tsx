@@ -1,0 +1,82 @@
+import { type ResultadoDaPartida, ResultadoDaPartidaSchema } from '@pela-ordem/contracts';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { Resultado } from './TelaDoVeredito.tsx';
+
+const quesito = (id: string, resultado: 'SIM' | 'NAO' | null, SIM: number, NAO: number) => ({
+  quesito: id,
+  resultado,
+  placarAberto: { SIM, NAO },
+});
+const base = ResultadoDaPartidaSchema.parse({
+  casoId: '01-o-bar-da-esquina',
+  nivel: 'FACIL',
+  ata: [
+    {
+      tipo: 'FALA_DO_ALUNO',
+      seq: 7,
+      em: 1_000,
+      texto: 'O poste estava apagado.',
+      metricas: { origem: 'TEXTO', duracaoMs: 0, palavras: 4, editadoDepois: false },
+    },
+  ],
+  veredito: 'ABSOLVIDO',
+  quesitos: [
+    quesito('materialidade', 'SIM', 4, 0),
+    quesito('autoria', 'NAO', 1, 4),
+    quesito('absolve', null, 0, 0),
+  ],
+  pontosObtidos: 10,
+  pontosPossiveis: 20,
+  bastidores: [{ jurado: 'J1', opiniao: 'Fiquei em dúvida.', pesouMais: [7] }],
+  avaliacao: { situacao: 'PENDENTE' },
+});
+const item = (nota: number | null) => ({ nota, comentario: 'Comentário.' });
+const pronta: ResultadoDaPartida['avaliacao'] = {
+  situacao: 'PRONTA',
+  rubrica: {
+    argumentacao: item(16),
+    usoDasProvas: item(15),
+    clarezaETempo: item(null),
+    intervencoes: item(0),
+  },
+  comentarios: [{ seq: 7, tipo: 'ACERTO', titulo: 'Boa prova', texto: 'Usou o poste.' }],
+  resumo: 'Resumo da partida.',
+};
+const ver = (avaliacao: ResultadoDaPartida['avaliacao'], gravada = false) =>
+  renderToStaticMarkup(<Resultado r={{ ...base, avaliacao }} gravada={gravada} />);
+
+describe('tela do veredito', () => {
+  it.each([
+    ['PENDENTE', 'lendo a ata'],
+    ['FALHOU', 'A avaliação falhou'],
+  ] as const)(
+    'avaliação %s: avisa, e o veredito, os pontos e os bastidores já aparecem',
+    (situacao, aviso) => {
+      const html = ver({ situacao });
+      for (const parte of [aviso, 'Réu absolvido', 'de 20', 'não existe no júri real', 'Fiquei em dúvida.'])
+        expect(html).toContain(parte);
+    },
+  );
+
+  it('separa os pontos do veredito, com a frase que explica', () => {
+    expect(ver({ situacao: 'PENDENTE' })).toContain(
+      'Os pontos medem a sua técnica. O veredito é dos jurados.',
+    );
+  });
+
+  it('nota nula aparece como "não avaliado", e zero como zero', () => {
+    const html = ver(pronta);
+    expect(html.match(/não avaliado/g)).toHaveLength(1);
+    expect(html).toContain('0/25');
+  });
+
+  it('o comentário cita a linha da ata de que fala', () => {
+    expect(ver(pronta)).toMatch(/Usou o poste\..*“O poste estava apagado\.”/s);
+  });
+
+  it('só com a IA gravada avisa que a avaliação é ilustrativa', () => {
+    expect(ver(pronta, true)).toContain('ilustrativos');
+    expect(ver(pronta)).not.toContain('ilustrativos');
+  });
+});

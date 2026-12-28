@@ -4,6 +4,8 @@ import { ErroDoServidor, type PortaDoServidor } from './servidor.ts';
 /** O Vite encaminha /api para o servidor local. */
 const BASE = '/api';
 const ESPERA_PARA_RECONECTAR_MS = 2_000;
+/** O servidor manda a hora a cada 15 s. Dois silêncios seguidos = conexão morta que ninguém fechou. */
+const SILENCIO_MAXIMO_MS = 35_000;
 
 function lerErro(status: number, texto: string): ErroDoServidor {
   try {
@@ -47,13 +49,28 @@ export const servidorHttp: PortaDoServidor = {
   acompanhar(sessaoId, ouvinte) {
     let fonte: EventSource | null = null;
     let espera: ReturnType<typeof setTimeout> | undefined;
+    let vigia: ReturnType<typeof setTimeout> | undefined;
     let parado = false;
 
     const conectar = () => {
       const nova = new EventSource(`${BASE}/sessoes/${sessaoId}/eventos`);
       fonte = nova;
+      const sinalDeVida = () => {
+        clearTimeout(vigia);
+        vigia = setTimeout(() => {
+          // Queda sem aviso: o navegador acha que ainda está conectado. A ata volta inteira, e o store ignora
+          // o que já tem.
+          nova.close();
+          ouvinte.aoConexao('RECONECTANDO');
+          conectar();
+        }, SILENCIO_MAXIMO_MS);
+      };
       const ouvir = <T>(tipo: string, fn: (dados: T) => void) =>
-        nova.addEventListener(tipo, (m) => fn(JSON.parse(m.data) as T));
+        nova.addEventListener(tipo, (m) => {
+          sinalDeVida();
+          fn(JSON.parse(m.data) as T);
+        });
+      sinalDeVida();
       ouvir('evento', ouvinte.aoEvento);
       ouvir('hora', ouvinte.aoHora);
       ouvir('situacao', ouvinte.aoSituacao);
@@ -62,7 +79,9 @@ export const servidorHttp: PortaDoServidor = {
         if (parado) return;
         ouvinte.aoConexao('RECONECTANDO');
         // Queda de rede: o próprio navegador reconecta e manda o Last-Event-ID.
-        if (nova.readyState === EventSource.CLOSED) void conferirSeExiste();
+        if (nova.readyState !== EventSource.CLOSED) return;
+        clearTimeout(vigia);
+        void conferirSeExiste();
       });
     };
 
@@ -82,6 +101,7 @@ export const servidorHttp: PortaDoServidor = {
     return () => {
       parado = true;
       clearTimeout(espera);
+      clearTimeout(vigia);
       fonte?.close();
     };
   },

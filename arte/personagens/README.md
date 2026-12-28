@@ -1,0 +1,81 @@
+# Personagens
+
+Ilustrações dos personagens do plenário, geradas com IA (Gemini). São pessoas fictícias.
+
+## Onde fica cada coisa
+
+| Pasta | O que tem | Vai para o navegador? |
+|---|---|---|
+| `apps/web/public/personagens/` | Versão final: WebP 640 x 640, fundo transparente, cerca de 35 KB | Sim |
+| `arte/personagens/` | Original: WebP 1024 x 1024, fundo verde. Serve de referência para gerar novas emoções | Não |
+
+As duas pastas têm a mesma estrutura, com os nomes que o `caso.json` já usa:
+
+```
+personagens/
+├── 01-bar-da-esquina/          id do caso (ficha.id)
+│   ├── promotor/               personagens.promotor
+│   │   ├── neutro.webp
+│   │   ├── nervoso.webp
+│   │   ├── irritado.webp
+│   │   └── confiante.webp
+│   ├── testemunhas/
+│   │   └── marlene/            personagens.testemunhas[].id, com as mesmas 4 emoções
+│   ├── juiz/neutro.webp
+│   ├── reu/neutro.webp
+│   └── jurados/J1.webp         jurados[].id, de J1 a J7
+└── comum/
+    └── defesa/neutro.webp      o aluno, igual em todos os casos
+```
+
+O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O endereço sai dos dados que o jogo já tem, sem tabela de tradução:
+
+```
+/personagens/01-bar-da-esquina/testemunhas/marlene/nervoso.webp
+```
+
+`neutro.webp` é obrigatório para todo personagem, menos os jurados. Se faltar outra emoção, use o neutro.
+
+## Situação do caso 01
+
+| Personagem | Imagens | Pronto |
+|---|---|---|
+| Marlene, testemunha | 4 emoções | Sim |
+| Dr. Henrique, promotor | 4 emoções | Sim |
+| Dra. Helena, juíza | neutro | Não |
+| Rafael, réu | neutro | Não |
+| Defesa (aluno) | neutro, de costas | Não |
+| Jurados J1 a J7 | 1 cada | Não |
+
+## Cuidados do caso 01
+
+- Marlene aparece sem óculos: a miopia é o segredo dela.
+- Rafael usa camisa clara, sem algemas: a testemunha viu um homem de camisa escura.
+- A defesa aparece de costas, para servir a qualquer aluno.
+
+## Como criar um personagem
+
+1. Gere o **neutro** primeiro, com o prompt abaixo e uma imagem aprovada anexada como referência de estilo.
+2. Aprove o neutro ao lado dos personagens prontos, em fundo escuro (`#1a1612`).
+3. Gere cada emoção como edição do **neutro**, nunca de outra emoção: o rosto muda um pouco a cada passo.
+4. Guarde o original aqui. Remova o fundo, reduza para 640 x 640 e guarde a versão final em `apps/web/public/personagens/`.
+5. Em roupa escura, clareie de leve a borda, senão ela some no fundo do plenário.
+
+Prompt do neutro:
+
+```text
+Crie uma ilustração digital pintada, com contorno escuro visível e pinceladas aparentes. Não pode parecer uma fotografia.
+Use a imagem anexada somente como referência de estilo do desenho, luz e enquadramento. Não copie o rosto, a idade nem a roupa.
+Personagem: [nome, idade, profissão, cabelo, roupa].
+Expressão: neutra, boca fechada, olhando para a frente.
+Enquadramento: busto, de frente, centralizado, com margem em volta.
+Fundo: verde liso #00FF00, sem sombra, cenário ou texto. Formato quadrado.
+```
+
+Prompt de cada emoção, na mesma conversa:
+
+```text
+Use como referência o desenho com expressão neutra que você gerou nesta conversa. Mude somente a expressão: [descrição]. Exagere um pouco, para ser reconhecida em tamanho pequeno.
+Mantenha o estilo de ilustração com contorno escuro e pinceladas. Não pode parecer uma fotografia.
+Mantenha rosto, idade, cabelo, roupa, luz, enquadramento, tamanho e fundo verde liso #00FF00.
+```

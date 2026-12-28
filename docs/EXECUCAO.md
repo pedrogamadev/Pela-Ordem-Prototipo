@@ -102,7 +102,8 @@ flowchart LR
     M3 --> M4["M4<br/>IA real<br/>+ evals"]
     M2 --> M5["M5<br/>API"]
     M4 --> M42["M4.2<br/>Tela<br/>local"]
-    M42 --> M6["M6<br/>Web"]
+    M42 --> M44["M4.4<br/>Personagens"]
+    M44 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -111,7 +112,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M6,M7 entrega
+    class M42,M44,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -196,6 +197,17 @@ Jogar no navegador antes de existir a API com banco, para descobrir se o jogo pr
 - Pasta `features/convite` e a entrada pelo código
 - Pasta `voz` e o microfone dentro do `CampoDeFala`, com as métricas da fala
 - Nota no veredito, replay em lista e partidas anteriores
+
+### M4.4 · Personagens ilustrados
+
+- [x] Ilustrações do elenco do caso 01 (`arte/personagens/README.md`): promotor, juíza e defesa em `comum/`, réu, testemunha e jurados na pasta do caso
+- [x] `CasoDoAluno.personagens`: nomes, e os ids que acham as imagens
+- [x] Expressão conforme a emoção da fala, e reação do promotor à contestação
+- [x] Figuras de no mínimo 140 px em 1366 x 768 e 200 px em 1920 x 950, sem rolagem. A silhueta só aparece se a imagem não carregar
+- [x] Jurados ilustrados na cena, na votação e nos bastidores. Na votação, nada liga um voto a um jurado
+- [x] Teste que falha se um caso não tiver todas as imagens
+
+**Pronto quando:** no plenário, cada personagem aparece com a sua ilustração, a expressão acompanha a emoção da fala, e nada rola nem se sobrepõe em 1366 x 768.
 
 ### M5 · API
 

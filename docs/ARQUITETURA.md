@@ -130,7 +130,7 @@ pela-ordem-prototype/
 │   │       │   ├── autos/         leitura dos autos antes do plenário
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
 │   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
 │   └── api/
@@ -401,10 +401,23 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Se a correção do aluno estava certa | ✅ | Só depois do veredito |
 | Votos dos jurados | ✅ | Só os abertos, até o 4º de cada quesito |
 | Opinião de cada jurado | ✅ | Só nos Bastidores, depois do veredito |
+| Nome dos personagens, e o id que acha a ilustração do juiz, do promotor e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
+| Perfil, estilo e estratégia dos personagens, perfil e viés dos jurados | No JSON do caso | ❌ nunca |
 | Verdade, roteiro, segredos das testemunhas | No JSON do caso | ❌ nunca |
 | Tokens e custo | ✅ | ❌ nunca |
 
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
+
+**Expressão dos personagens.** Quem escolhe é a tela, em `apps/web/src/sessao/expressoes.ts`, a partir do que já é público. A ilustração e a etiqueta de texto usam o mesmo resultado. Promotor e testemunha mostram a emoção da fala que está no balão. Sem fala, ou com a testemunha pensando, ficam no neutro. Juiz, réu e defesa ficam sempre no neutro.
+
+O promotor também reage à contestação do aluno. É só visual: não existe na ata, nas regras nem no contrato, e a primeira linha que valer ganha.
+
+| Momento | Expressão do promotor |
+|---|---|
+| Fala pausada por uma intervenção | `irritado` |
+| Decisão `DEFERIDA` à vista na cena | `nervoso` |
+| Decisão `INDEFERIDA` à vista na cena | `confiante` |
+| Fora disso | A da fala no balão |
 
 ---
 
@@ -920,6 +933,7 @@ export const prisma = new PrismaClient({
 | Regras do rito | Vitest no `engine`, com o artigo no nome | CI |
 | Casos | `scripts/validar-casos.ts` (Zod + checagens do README) | CI |
 | Vazamento para o navegador | Gera todos os eventos do caso 01 e procura chaves proibidas na projeção pública | CI |
+| Ilustrações | Cada caso tem a imagem de todos os personagens, emoções e jurados | CI |
 | Contexto isolado | A visão da testemunha só contém fatos do depoimento e dos segredos dela | CI |
 | Arquitetura | Nenhum SDK de IA importado fora de `llm/provedores/` | CI |
 | Provedores | A mesma suíte de contrato: no CI só o `fake`; os reais rodam na mão porque gastam crédito | CI e manual |

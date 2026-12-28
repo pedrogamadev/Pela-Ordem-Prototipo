@@ -9,6 +9,12 @@ const caso = {
   id: '01-teste',
   titulo: 'Teste',
   nivel: 'MEDIO' as const,
+  personagens: {
+    juiz: { id: 'juiza', nome: 'Juíza' },
+    promotor: { id: 'promotor', nome: 'Promotor' },
+    reu: { nome: 'Réu' },
+    testemunha: { id: 'tereza', nome: 'Tereza' },
+  },
   autos: [],
   conversaComCliente: [],
   dicas: { modo: 'QUANDO_PEDIR' as const, itens: [] },

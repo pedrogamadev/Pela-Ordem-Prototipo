@@ -1,7 +1,9 @@
+import type { CasoDoAluno } from '@pela-ordem/contracts';
 import { RITO_PROTOTIPO } from '@pela-ordem/engine';
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
 import { mmss, NOME_DA_FASE, NOME_DO_NIVEL, numeroDoCaso } from '../../lib/formato.ts';
+import { enderecoDaImagem, expressoesDe, type Papel } from '../../lib/personagens.ts';
 import { Botao, classes, Etiqueta } from '../../lib/ui.tsx';
 import { acoesPossiveis } from '../../sessao/acoes.ts';
 import { itensDaAta } from '../../sessao/ata.ts';
@@ -28,6 +30,7 @@ export function TelaDoPlenario() {
     naoEnviados,
     dispensarNaoEnviado,
   } = useLoja((s) => s);
+  useExpressoesCarregadas(caso);
   const [autosAbertos, setAutosAbertos] = useState(false);
   const fecharAutos = useCallback(() => setAutosAbertos(false), []);
   const acoes = acoesPossiveis(estado);
@@ -77,7 +80,7 @@ export function TelaDoPlenario() {
       <Trilha />
       <p
         role="status"
-        className="flex shrink-0 items-center gap-2.5 border-b border-borda-quente bg-faixa px-6 py-1.5 text-sm text-[#f0dcbc]"
+        className="flex shrink-0 items-center gap-2.5 border-b border-borda-quente bg-faixa px-6 py-1.5 text-sm baixa:py-1 text-[#f0dcbc]"
       >
         <span
           aria-hidden
@@ -86,13 +89,14 @@ export function TelaDoPlenario() {
         {aviso.texto}
       </p>
 
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-6 py-3 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-6 py-3 baixa:py-1.5 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="relative min-h-0 max-lg:min-h-[26rem]">
           {votando ? (
-            <Votacao eventos={eventos} aoTerminar={mostrarResultado} />
+            <Votacao eventos={eventos} casoId={caso?.id ?? null} aoTerminar={mostrarResultado} />
           ) : (
             <Cena
               cena={cenaAtual(eventos, estado)}
+              caso={caso}
               acoes={acoes}
               pausada={estado.pausa !== null}
               travado={enviando}
@@ -121,13 +125,31 @@ export function TelaDoPlenario() {
       </main>
 
       {(!votando || naoEnviados.length > 0) && (
-        <footer className="shrink-0 space-y-3 border-t border-borda bg-topo px-6 py-3">
+        <footer className="shrink-0 space-y-3 border-t border-borda bg-topo px-6 py-3 baixa:py-2">
           <TextosNaoEnviados textos={naoEnviados} aoDispensar={dispensarNaoEnviado} />
           <PainelDeAcao acoes={acoes} caso={caso} />
         </footer>
       )}
     </div>
   );
+}
+
+/** Quem muda de rosto tem as expressões baixadas já na entrada, para a primeira troca não piscar. */
+function useExpressoesCarregadas(caso: CasoDoAluno | null) {
+  // Guardadas enquanto a tela existir: sem referência, o navegador pode soltar a imagem antes do uso.
+  const guardadas = useRef<HTMLImageElement[]>([]);
+  useEffect(() => {
+    if (!caso) return;
+    const { promotor, testemunha } = caso.personagens;
+    const papeis: Papel[] = [{ promotor: promotor.id }, { testemunha: testemunha.id }];
+    guardadas.current = papeis.flatMap((papel) =>
+      expressoesDe(papel).map((emocao) => {
+        const imagem = new Image();
+        imagem.src = enderecoDaImagem(caso.id, papel, emocao);
+        return imagem;
+      }),
+    );
+  }, [caso]);
 }
 
 const PRESSA_MS = 30_000;
@@ -160,7 +182,7 @@ function Trilha() {
   const fases = RITO_PROTOTIPO.fases.filter((f) => f.ligada);
   const atual = fase === 'ENCERRADA' ? fases.length - 1 : fases.findIndex((f) => f.id === fase);
   return (
-    <nav aria-label="Fases da sessão" className="shrink-0 border-b border-borda px-6 py-1.5">
+    <nav aria-label="Fases da sessão" className="shrink-0 border-b border-borda px-6 py-1.5 baixa:py-1">
       <ol className="flex flex-wrap gap-1.5 text-[0.8125rem]">
         {fases.map((f, i) => (
           <li

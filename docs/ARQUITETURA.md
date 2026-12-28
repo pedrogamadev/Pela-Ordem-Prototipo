@@ -122,7 +122,7 @@ flowchart TB
 pela-ordem-prototype/
 ├── apps/
 │   ├── web/
-│   │   ├── public/personagens/    ilustrações do plenário: caso/papel/emoção.webp
+│   │   ├── public/personagens/    ilustrações: comum/ (promotores, juízes, defesa) e uma pasta por caso
 │   │   └── src/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
@@ -130,7 +130,7 @@ pela-ordem-prototype/
 │   │       │   ├── autos/         leitura dos autos antes do plenário
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
 │   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
 │   └── api/
@@ -175,6 +175,19 @@ pela-ordem-prototype/
 | `apps/api/src/llm/provedores/*` | O SDK do próprio provedor | `agentes`, `sessoes` |
 
 Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
+
+**Ilustrações dos personagens.** Quem pode voltar em outro caso fica em `comum/`, e o caso aponta para ele por id. Réu, testemunha e jurado ficam na pasta do caso:
+
+| Personagem | Caminho dentro de `/personagens/` | Emoções |
+|---|---|---|
+| Promotor | `comum/promotores/<personagens.promotor.id>/<emocao>.webp` | As 4 |
+| Juiz | `comum/juizes/<personagens.juiz.id>/neutro.webp` | Neutro |
+| Defesa (aluno) | `comum/defesa/neutro.webp` | Neutro |
+| Réu | `<casoId>/reu/neutro.webp` | Neutro |
+| Testemunha | `<casoId>/testemunhas/<testemunhaId>/<emocao>.webp` | As 4 |
+| Jurado | `<casoId>/jurados/J1.webp` a `J7.webp` | Uma por jurado |
+
+Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
 
 **Servidor local (provisório).** `scripts/servidor-local.ts` só escuta em `127.0.0.1`, guarda as partidas na memória e usa o mesmo orquestrador e a mesma porta de IA do terminal. As rotas e os formatos são um subconjunto do contrato do M5, em `packages/contracts/src/http.ts`. A tela conhece só a interface `PortaDoServidor`, então trocar de servidor no M6 é trocar uma implementação.
 
@@ -388,10 +401,23 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Se a correção do aluno estava certa | ✅ | Só depois do veredito |
 | Votos dos jurados | ✅ | Só os abertos, até o 4º de cada quesito |
 | Opinião de cada jurado | ✅ | Só nos Bastidores, depois do veredito |
+| Nome dos personagens, e o id que acha a ilustração do juiz, do promotor e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
+| Perfil, estilo e estratégia dos personagens, perfil e viés dos jurados | No JSON do caso | ❌ nunca |
 | Verdade, roteiro, segredos das testemunhas | No JSON do caso | ❌ nunca |
 | Tokens e custo | ✅ | ❌ nunca |
 
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
+
+**Expressão dos personagens.** Quem escolhe é a tela, em `apps/web/src/sessao/expressoes.ts`, a partir do que já é público. A ilustração e a etiqueta de texto usam o mesmo resultado. Promotor e testemunha mostram a emoção da fala que está no balão. Sem fala, ou com a testemunha pensando, ficam no neutro. Juiz, réu e defesa ficam sempre no neutro.
+
+O promotor também reage à contestação do aluno. É só visual: não existe na ata, nas regras nem no contrato, e a primeira linha que valer ganha.
+
+| Momento | Expressão do promotor |
+|---|---|
+| Fala pausada por uma intervenção | `irritado` |
+| Decisão `DEFERIDA` à vista na cena | `nervoso` |
+| Decisão `INDEFERIDA` à vista na cena | `confiante` |
+| Fora disso | A da fala no balão |
 
 ---
 
@@ -907,6 +933,7 @@ export const prisma = new PrismaClient({
 | Regras do rito | Vitest no `engine`, com o artigo no nome | CI |
 | Casos | `scripts/validar-casos.ts` (Zod + checagens do README) | CI |
 | Vazamento para o navegador | Gera todos os eventos do caso 01 e procura chaves proibidas na projeção pública | CI |
+| Ilustrações | Cada caso tem a imagem de todos os personagens, emoções e jurados | CI |
 | Contexto isolado | A visão da testemunha só contém fatos do depoimento e dos segredos dela | CI |
 | Arquitetura | Nenhum SDK de IA importado fora de `llm/provedores/` | CI |
 | Provedores | A mesma suíte de contrato: no CI só o `fake`; os reais rodam na mão porque gastam crédito | CI e manual |

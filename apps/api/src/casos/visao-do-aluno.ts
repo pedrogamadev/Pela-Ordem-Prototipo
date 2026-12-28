@@ -1,4 +1,4 @@
-import type { CasePack, CasoDoAluno, CasoResumo, Nivel } from '@pela-ordem/contracts';
+import type { CasePack, CasoDoAluno, CasoResumo, Nivel, PersonagensDoAluno } from '@pela-ordem/contracts';
 import { NIVEIS, PONTOS } from '@pela-ordem/engine';
 import { autosDoNivel, itensDoRoteiro } from '../agentes/contexto.ts';
 
@@ -14,12 +14,26 @@ export function resumoDoCaso({ ficha }: CasePack): CasoResumo {
   };
 }
 
+function personagensDoAluno({ personagens }: CasePack): PersonagensDoAluno {
+  const { juiz, promotor, reu, testemunhas } = personagens;
+  // A mesma que o orquestrador põe na inquirição.
+  const testemunha = testemunhas[0];
+  if (!testemunha) throw new Error('caso sem testemunha');
+  return {
+    juiz: { id: juiz.id, nome: juiz.nome },
+    promotor: { id: promotor.id, nome: promotor.nome },
+    reu: { nome: reu.nome },
+    testemunha: { id: testemunha.id, nome: testemunha.nome },
+  };
+}
+
 export function casoDoAluno(caso: CasePack, nivel: Nivel): CasoDoAluno {
   const marcar = NIVEIS[nivel].autos === 'POUCOS_MARCADOS';
   return {
     id: caso.ficha.id,
     titulo: caso.ficha.titulo,
     nivel,
+    personagens: personagensDoAluno(caso),
     autos: autosDoNivel(caso, nivel).map((d) => ({
       id: d.id,
       tipo: d.tipo,

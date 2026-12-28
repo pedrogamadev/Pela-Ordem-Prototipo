@@ -75,6 +75,23 @@ describe('tela do veredito', () => {
     expect(ver(pronta)).toMatch(/Usou o poste\..*“O poste estava apagado\.”/s);
   });
 
+  it('nos bastidores, cada jurado simulado tem a sua ilustração ao lado da opinião', () => {
+    const bastidores = (['J1', 'J5'] as const).map((jurado) => ({
+      jurado,
+      opiniao: `Opinião de ${jurado}.`,
+      pesouMais: [],
+    }));
+    const html = renderToStaticMarkup(
+      <Resultado r={{ ...base, casoId: '01-x', bastidores }} gravada={false} />,
+    );
+    const imagens = [...html.matchAll(/<img src="([^"]+)" alt=""/g)].map((m) => m[1]);
+    expect(imagens).toEqual(['/personagens/01-x/jurados/J1.webp', '/personagens/01-x/jurados/J5.webp']);
+    for (const n of [1, 5])
+      expect(html).toMatch(
+        new RegExp(`jurados/J${n}\\.webp".*Jurado simulado ${n}.*Opinião de J${n}\\.`, 's'),
+      );
+  });
+
   it('só com a IA gravada avisa que a avaliação é ilustrativa', () => {
     expect(ver(pronta, true)).toContain('ilustrativos');
     expect(ver(pronta)).not.toContain('ilustrativos');

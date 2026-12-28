@@ -42,10 +42,20 @@
   }
 }
 
-/* Tela baixa (notebook com as barras do navegador): a cena encolhe em vez de a página rolar. */
-@custom-variant baixa (@media (max-height: 719px));
+/* Até um notebook de 768 px de altura: os vãos do plenário encolhem, para as figuras e o texto não. */
+@custom-variant baixa (@media (max-height: 819px));
 
 @layer base {
+  /*
+   * Altura das ilustrações, com 4 px atrás da bancada. O que se vê tem no mínimo:
+   * 1920 x 950: 200, 150 e 85 px · 1366 x 768: 140, 105 e 55 px · altura menor que 720: 105, 75 e 40 px.
+   * Entre elas, a figura cresce com a janela. Em janela estreita, quem manda é a largura, para sobrar balão.
+   */
+  :root {
+    --altura-pessoa: clamp(109px, min(33vh - 108px, 10.65vw), 260px);
+    --altura-juiz: clamp(79px, 25vh - 82px, 195px);
+    --altura-jurado: clamp(44px, min(17vh - 70px, 14.5vw), 110px);
+  }
   html {
     color-scheme: dark;
   }

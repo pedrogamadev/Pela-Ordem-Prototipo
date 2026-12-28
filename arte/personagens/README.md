@@ -9,29 +9,34 @@ Ilustrações dos personagens do plenário, geradas com IA (Gemini). São pessoa
 | `apps/web/public/personagens/` | Versão final: WebP 640 x 640, fundo transparente, cerca de 35 KB. Jurados: 190 x 277, cerca de 15 KB | Sim |
 | `arte/personagens/` | Original: WebP 1024 x 1024, fundo verde. Serve de referência para gerar novas emoções. Os jurados vêm numa imagem só, `J1-a-J7.webp` | Não |
 
-As duas pastas têm a mesma estrutura, com os nomes que o `caso.json` já usa:
+As duas pastas têm a mesma estrutura. **Personagem que pode voltar em outro caso fica em `comum/`: promotor, juiz e a defesa. Réu, testemunha e jurado ficam na pasta do caso.**
 
 ```
 personagens/
-├── 01-bar-da-esquina/          id do caso (ficha.id)
-│   ├── promotor/               personagens.promotor
-│   │   ├── neutro.webp
-│   │   ├── nervoso.webp
-│   │   ├── irritado.webp
-│   │   └── confiante.webp
-│   ├── testemunhas/
-│   │   └── marlene/            personagens.testemunhas[].id, com as mesmas 4 emoções
-│   ├── juiz/neutro.webp
-│   ├── reu/neutro.webp
-│   └── jurados/J1.webp         jurados[].id, de J1 a J7
-└── comum/
-    └── defesa/neutro.webp      o aluno, igual em todos os casos
+├── comum/
+│   ├── promotores/
+│   │   └── henrique-sales/     personagens.promotor.id
+│   │       ├── neutro.webp
+│   │       ├── nervoso.webp
+│   │       ├── irritado.webp
+│   │       └── confiante.webp
+│   ├── juizes/
+│   │   └── helena-prado/       personagens.juiz.id, só com neutro.webp
+│   └── defesa/neutro.webp      o aluno, igual em todos os casos
+└── 01-bar-da-esquina/          id do caso (ficha.id)
+    ├── reu/neutro.webp
+    ├── testemunhas/
+    │   └── marlene/            personagens.testemunhas[].id, com as mesmas 4 emoções
+    └── jurados/J1.webp         jurados[].id, de J1 a J7
 ```
+
+O `caso.json` diz por id qual promotor e qual juiz o caso usa. Nome, estilo e estratégia continuam no caso: só as imagens são compartilhadas. Um teste (`scripts/imagens-dos-personagens.test.ts`) falha se um caso apontar para uma imagem que não existe.
 
 O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O endereço sai dos dados que o jogo já tem, sem tabela de tradução:
 
 ```
 /personagens/01-bar-da-esquina/testemunhas/marlene/nervoso.webp
+/personagens/comum/promotores/henrique-sales/nervoso.webp
 ```
 
 `neutro.webp` é obrigatório para todo personagem, menos os jurados. Se faltar outra emoção, use o neutro.

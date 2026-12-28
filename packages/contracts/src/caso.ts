@@ -118,6 +118,11 @@ export const CriterioRubricaSchema = z.object({
   somenteVoz: z.boolean(),
 });
 
+/** Pasta da ilustração em personagens/comum/. O mesmo promotor ou juiz pode voltar em outro caso. */
+const IdDePersonagemSchema = z
+  .string()
+  .regex(/^[a-z0-9-]+$/, 'só letras minúsculas sem acento, números e hífen');
+
 export const CasePackSchema = z.object({
   ficha: z.object({
     id: z.string().min(1),
@@ -142,8 +147,9 @@ export const CasePackSchema = z.object({
   autos: z.array(DocumentoSchema).min(1),
   provas: z.array(ProvaSchema),
   personagens: z.object({
-    juiz: z.object({ nome: z.string(), estilo: PorNivelSchema }),
+    juiz: z.object({ id: IdDePersonagemSchema, nome: z.string(), estilo: PorNivelSchema }),
     promotor: z.object({
+      id: IdDePersonagemSchema,
       nome: z.string(),
       estilo: PorNivelSchema,
       estrategia: z.array(z.string()).min(1),

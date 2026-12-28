@@ -69,6 +69,13 @@ describe('cena do plenário', () => {
     expect(cena).toMatchObject({ falando: 'PROMOTOR', convidado: 'REU', balao: { texto: 'Linha 2.' } });
   });
 
+  it('promotor terminou: ninguém está falando, a última linha fica à vista e a tela chama para contestar', () => {
+    const fim = { tipo: 'FALA_CONCLUIDA', participante: 'ACUSACAO', encerraEm: 11_000 } as const;
+    const { cena, aviso } = ver(ata(...acusacao, fim));
+    expect(cena).toMatchObject({ falando: null, balao: { texto: 'Linha 1.' } });
+    expect(aviso).toMatchObject({ minhaVez: true, texto: expect.stringContaining('O promotor terminou') });
+  });
+
   it('na pausa a palavra é da defesa, depois do juiz', () => {
     expect(ver(ata(...acusacao, ...pedido))).toMatchObject({
       cena: { falando: 'DEFESA', balao: { texto: 'Linha 1.' } },

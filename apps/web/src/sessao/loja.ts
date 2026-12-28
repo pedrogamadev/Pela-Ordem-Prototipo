@@ -12,7 +12,7 @@ import { type Estado, estadoInicial, evolve } from '@pela-ordem/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { type Conexao, mensagemDoErro, type PortaDoServidor } from '../lib/servidor.ts';
 import type { Instrumento } from './acoes.ts';
-import type { HoraRecebida } from './cronometro.ts';
+import { acertarHora, type HoraRecebida } from './cronometro.ts';
 
 export type Tela = 'ESCOLHA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
@@ -117,11 +117,12 @@ export function criarLoja(
     };
 
     const receber = (ev: EventoPublico) => {
-      const { estado, eventos, conectouEm, caso } = get();
+      const { estado, eventos, hora, conectouEm, caso } = get();
       if (ev.seq <= estado.ultimoSeq) return;
       set({
         eventos: [...eventos, ev],
         estado: evolve(estado, ev),
+        hora: hora && acertarHora(hora, ev.em, agoraLocal()),
         ...(ev.tipo === 'SEGMENTO_FALADO' && ev.autor === 'PROMOTOR' ? { linhaNovaEm: agoraLocal() } : {}),
         ...(ev.tipo === 'FASE_INICIADA' ? { recusa: null } : {}),
       });

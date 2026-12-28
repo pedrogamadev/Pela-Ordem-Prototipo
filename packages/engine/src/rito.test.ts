@@ -395,6 +395,109 @@ describe('intervenção em dois passos', () => {
   });
 });
 
+describe('depois da última linha da acusação', () => {
+  const contestar = (m: Mesa) =>
+    m.intervir({
+      intervencao: 'PELA_ORDEM',
+      linhaContestadaSeq: ultimaLinhaDoPromotor(m),
+      transcricao: 'Ela não viu o réu.',
+    }).seq;
+  const indeferir = (intervencaoSeq: number): Comando => ({
+    tipo: 'REGISTRAR_DECISAO',
+    intervencaoSeq,
+    decisao: 'INDEFERIDA',
+    fala: 'Indefiro.',
+    correcaoCerta: false,
+    motivo: '',
+    avaliadoPor: 'JUIZ_IA',
+  });
+  const concluir: Comando = { tipo: 'CONCLUIR_FALA', participante: 'ACUSACAO' };
+  const naUltimaLinha = () => {
+    const m = ateAcusacao(new Mesa());
+    m.ok(seg('PROMOTOR', 'Ela viu o réu às 22h.', DISTORCAO));
+    return m;
+  };
+
+  it('a fala concluída abre 10 s para a última contestação, e a palavra continua com a acusação', () => {
+    const m = naUltimaLinha();
+    const eventos = m.ok(concluir);
+    expect(eventos).toMatchObject([
+      { tipo: 'FALA_CONCLUIDA', participante: 'ACUSACAO', encerraEm: m.agora + 10_000 },
+    ]);
+    expect(m.estado).toMatchObject({
+      fase: 'ACUSACAO',
+      comAPalavra: 'ACUSACAO',
+      encerraEm: m.agora + 10_000,
+    });
+    expect(m.recusa(concluir)).toBe('FALA_JA_CONCLUIDA');
+    expect(m.recusa(seg('PROMOTOR', 'E digo mais.'))).toBe('FALA_JA_CONCLUIDA');
+    expect(m.recusa({ tipo: 'CONCLUIR_FALA', participante: 'DEFESA' })).toBe('SEM_PALAVRA');
+  });
+
+  it('contestar nessa janela vale, e a decisão reabre a contagem inteira', () => {
+    const m = naUltimaLinha();
+    m.ok(concluir);
+    m.passar(9_000);
+    const pedido = contestar(m);
+    expect(m.recusa({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' })).toBe('FALA_PAUSADA');
+    m.passar(20_000);
+    const eventos = m.ok(indeferir(pedido));
+    expect(eventos.map((e) => e.tipo)).toEqual(['INTERVENCAO_DECIDIDA', 'FALA_RETOMADA', 'FALA_CONCLUIDA']);
+    expect(m.estado.encerraEm).toBe(m.agora + 10_000);
+  });
+
+  it('explicação que vence nessa janela também reabre a contagem', () => {
+    const m = naUltimaLinha();
+    m.ok(concluir);
+    const [pedido] = m.ok({
+      tipo: 'PEDIR_INTERVENCAO',
+      intervencao: 'PELA_ORDEM',
+      linhaContestadaSeq: ultimaLinhaDoPromotor(m),
+    });
+    m.passar(45_000);
+    m.ok({ tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq: pedido?.seq ?? 0 });
+    expect(m.estado.encerraEm).toBe(m.agora + 10_000);
+  });
+
+  it('decisão no meio da fala não abre contagem: o promotor ainda vai continuar', () => {
+    const m = naUltimaLinha();
+    m.ok(indeferir(contestar(m)));
+    expect(m.estado.encerraEm).toBeNull();
+    m.ok(seg('PROMOTOR', 'Continuando.'));
+  });
+
+  it('art. 477: o prazo da fase limita a janela, na abertura e na reabertura', () => {
+    const m = naUltimaLinha();
+    const prazo = m.estado.prazoEm ?? 0;
+    m.passar(prazo - m.agora - 4_000);
+    m.ok(concluir);
+    expect(m.estado.encerraEm).toBe(prazo);
+    m.passar(1_000);
+    const pedido = contestar(m);
+    m.passar(30_000);
+    m.ok(indeferir(pedido));
+    // A pausa não come o prazo: sobram os mesmos 3 s, e a janela não passa deles.
+    expect(m.estado.prazoEm).toBe(prazo + 30_000);
+    expect(m.estado.encerraEm).toBe(m.agora + 3_000);
+    m.passar(3_000);
+    expect(
+      m.recusa({
+        tipo: 'PEDIR_INTERVENCAO',
+        intervencao: 'PROTESTO_EM_ATA',
+        linhaContestadaSeq: ultimaLinhaDoPromotor(m),
+      }),
+    ).toBe('PRAZO_ESGOTADO');
+    m.ok({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
+    expect(m.estado).toMatchObject({ fase: 'DEFESA', encerraEm: null });
+  });
+
+  it('art. 477: prazo já vencido não abre janela', () => {
+    const m = naUltimaLinha();
+    m.passar(5 * 60_000);
+    expect(m.recusa(concluir)).toBe('PRAZO_ESGOTADO');
+  });
+});
+
 describe('prazos', () => {
   it('art. 477: a acusação tem prazo; esgotado, a fala é cortada e o tempo esgotado vai para a ata', () => {
     const m = ateAcusacao(new Mesa());

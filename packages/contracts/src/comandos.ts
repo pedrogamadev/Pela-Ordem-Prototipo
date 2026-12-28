@@ -66,6 +66,12 @@ export const ComandoSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('ENCERRAR_FALA'),
     participante: ParticipanteSchema,
   }),
+  /** A última linha já foi dita: abre a janela para a última contestação. */
+  z.object({
+    ...Base,
+    tipo: z.literal('CONCLUIR_FALA'),
+    participante: ParticipanteSchema,
+  }),
   z.object({
     ...Base,
     tipo: z.literal('REGISTRAR_SEGMENTO'),
@@ -107,7 +113,7 @@ export type TipoComando = Comando['tipo'];
 
 /**
  * Só o que o aluno pode enviar. É com este schema que a API valida o corpo do HTTP: comando do sistema
- * (`REGISTRAR_*`, `EXPIRAR_*`, `INICIAR_SESSAO`) e campo a mais são recusados.
+ * (`REGISTRAR_*`, `EXPIRAR_*`, `CONCLUIR_FALA`, `INICIAR_SESSAO`) e campo a mais são recusados.
  */
 export const ComandoDoAlunoSchema = z.discriminatedUnion('tipo', [
   PerguntarSchema.strict(),

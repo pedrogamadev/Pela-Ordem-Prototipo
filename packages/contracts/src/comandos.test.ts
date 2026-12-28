@@ -36,6 +36,7 @@ const DO_SISTEMA = [
   { tipo: 'EXPIRAR_TEMPO', fase: 'DEFESA' },
   { tipo: 'EXPIRAR_FUNDAMENTACAO', intervencaoSeq: 1 },
   { tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' },
+  { tipo: 'CONCLUIR_FALA', participante: 'ACUSACAO' },
 ];
 
 const DO_ALUNO = [

@@ -159,6 +159,23 @@ describe('ações possíveis em cada fase, iguais às que o motor aceita', () =>
     expect(m.acoes.contestar).toEqual({ [linha]: ['PROTESTO_EM_ATA'] });
   });
 
+  it('depois da última linha: dá para contestar qualquer linha do promotor até a fase encerrar', () => {
+    const m = naAcusacao();
+    const linha = m.fazer(segmento('PROMOTOR'));
+    m.fazer({ tipo: 'CONCLUIR_FALA', participante: 'ACUSACAO' });
+    expect(m.acoes).toEqual({ ...NADA, contestar: { [linha]: ['PELA_ORDEM', 'PROTESTO_EM_ATA'] } });
+    const pedido = m.fazer({
+      tipo: 'PEDIR_INTERVENCAO',
+      intervencao: 'PELA_ORDEM',
+      linhaContestadaSeq: linha,
+    });
+    m.fazer({ tipo: 'FUNDAMENTAR_INTERVENCAO', intervencaoSeq: pedido, transcricao: 'x' });
+    m.fazer(decisao(pedido));
+    expect(m.acoes).toEqual({ ...NADA, contestar: { [linha]: ['PROTESTO_EM_ATA'] } });
+    m.fazer({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' });
+    expect(m.acoes.contestar).toEqual({});
+  });
+
   it('defesa: falar e encerrar, e as linhas do promotor não se contestam mais', () => {
     const m = naDefesa();
     expect(m.acoes).toEqual({ ...NADA, falar: true, encerrarDefesa: true });

@@ -16,6 +16,8 @@ export type FaseRito = {
 export type Rito = {
   versao: string;
   aparteSegundos: number;
+  /** Da última linha de quem fala até a fase encerrar: a última chance de o outro lado intervir. */
+  segundosParaUltimaContestacao: number;
   votosParaEncerrarQuesito: number;
   /** Intervenções que o rito prevê, mas esta versão ainda não implementa. */
   intervencoesDesligadas: readonly TipoIntervencao[];
@@ -26,6 +28,7 @@ export type Rito = {
 export const RITO_JURI: Rito = {
   versao: 'juri@1',
   aparteSegundos: 30,
+  segundosParaUltimaContestacao: 10,
   votosParaEncerrarQuesito: 4,
   intervencoesDesligadas: [],
   fases: [

@@ -56,6 +56,8 @@ export function formatarEvento(ev: EventoInterno, estado: Estado): string | null
       return '   … a fala da acusação está pausada';
     case 'FALA_RETOMADA':
       return '   … a acusação retoma a palavra';
+    case 'FALA_CONCLUIDA':
+      return `   … o promotor terminou: ${mmss(p.encerraEm - p.em)} para a última contestação`;
     case 'TEMPO_ESGOTADO':
       return `⏱  Tempo esgotado: ${FASE[p.fase] ?? p.fase}`;
     case 'INTERVENCAO_DECIDIDA':

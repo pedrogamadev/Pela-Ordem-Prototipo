@@ -1,4 +1,10 @@
-import { type Comando, type EventoInterno, type EventoNovo, JURADOS } from '@pela-ordem/contracts';
+import {
+  type Comando,
+  type EventoInterno,
+  type EventoNovo,
+  JURADOS,
+  type Participante,
+} from '@pela-ordem/contracts';
 import type { Estado, IntervencaoRegistrada } from './estado.ts';
 import { evolve } from './evolve.ts';
 import { classificarIntervencao, FALA_SEM_FUNDAMENTACAO } from './intervencao.ts';
@@ -84,11 +90,26 @@ function prazoVencido(estado: Estado, agora: number): boolean {
   return estado.prazoEm !== null && estado.pausa === null && agora >= estado.prazoEm;
 }
 
-/** Devolve a palavra à acusação. A pausa não come o tempo de quem tinha a palavra. */
-function retomarFala(estado: Estado, agora: number): EventoNovo {
+/** Abre a contagem para a última contestação. O prazo da fase continua sendo o limite. */
+function concluirFala(
+  rito: Rito,
+  participante: Participante,
+  prazoEm: number | null,
+  agora: number,
+): EventoNovo {
+  const fimDaJanela = agora + rito.segundosParaUltimaContestacao * 1_000;
+  return { tipo: 'FALA_CONCLUIDA', participante, encerraEm: Math.min(fimDaJanela, prazoEm ?? fimDaJanela) };
+}
+
+/**
+ * Devolve a palavra à acusação. A pausa não come o tempo de quem tinha a palavra. Se a fala já tinha
+ * terminado, a contagem para a última contestação recomeça inteira.
+ */
+function retomarFala(estado: Estado, rito: Rito, agora: number): EventoNovo[] {
   const prazoEm =
     estado.prazoEm === null || !estado.pausa ? estado.prazoEm : estado.prazoEm + (agora - estado.pausa.desde);
-  return { tipo: 'FALA_RETOMADA', participante: 'ACUSACAO', prazoEm };
+  const retomada: EventoNovo = { tipo: 'FALA_RETOMADA', participante: 'ACUSACAO', prazoEm };
+  return estado.encerraEm === null ? [retomada] : [retomada, concluirFala(rito, 'ACUSACAO', prazoEm, agora)];
 }
 
 /** A intervenção que está pausando a fala, se for a do número pedido. */
@@ -176,6 +197,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
         if (estado.comAPalavra !== 'ACUSACAO')
           return erro('PROMOTOR_SEM_PALAVRA', 'A palavra não é da acusação.');
         if (estado.pausa) return erro('FALA_PAUSADA', 'A fala está pausada por uma intervenção.');
+        if (estado.encerraEm !== null) return erro('FALA_JA_CONCLUIDA', 'A acusação já terminou a fala.');
         if (prazoVencido(estado, agora)) return erro('PRAZO_ESGOTADO', 'O tempo da acusação acabou.');
         return { ok: true, valor: [segmento] };
       }
@@ -252,7 +274,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
             motivo: 'O prazo da fundamentação venceu sem explicação da defesa.',
             avaliadoPor: 'CODIGO',
           },
-          retomarFala(estado, agora),
+          ...retomarFala(estado, rito, agora),
         ],
       };
     }
@@ -289,7 +311,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
           armadilhaId: c.armadilhaId,
         });
       }
-      valor.push(retomarFala(estado, agora));
+      valor.push(...retomarFala(estado, rito, agora));
       return { ok: true, valor };
     }
 
@@ -316,6 +338,15 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
       }
       if (estado.pausa) return erro('FALA_PAUSADA', 'Há uma intervenção pendente.');
       return { ok: true, valor: abrirFase(proximaFase(estado, rito), agora) };
+    }
+
+    case 'CONCLUIR_FALA': {
+      if (estado.comAPalavra !== cmd.participante)
+        return erro('SEM_PALAVRA', `${cmd.participante} não está com a palavra.`);
+      if (estado.pausa) return erro('FALA_PAUSADA', 'Há uma intervenção pendente.');
+      if (estado.encerraEm !== null) return erro('FALA_JA_CONCLUIDA', 'Essa fala já terminou.');
+      if (prazoVencido(estado, agora)) return erro('PRAZO_ESGOTADO', 'O tempo desta fala acabou.');
+      return { ok: true, valor: [concluirFala(rito, cmd.participante, estado.prazoEm, agora)] };
     }
 
     case 'EXPIRAR_TEMPO': {

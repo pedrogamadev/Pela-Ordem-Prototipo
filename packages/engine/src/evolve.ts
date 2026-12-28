@@ -32,6 +32,7 @@ export function evolve(estado: Estado, ev: EventoInterno | EventoPublico): Estad
         prazoEm: ev.prazoEm,
         comAPalavra: null,
         pausa: null,
+        encerraEm: null,
         fasesOcorridas: [...e.fasesOcorridas, ev.fase],
         status: ev.fase === 'ENCERRADA' ? 'ENCERRADA' : e.status,
       };
@@ -83,6 +84,8 @@ export function evolve(estado: Estado, ev: EventoInterno | EventoPublico): Estad
     }
     case 'FALA_RETOMADA':
       return { ...e, pausa: null, prazoEm: ev.prazoEm, comAPalavra: ev.participante };
+    case 'FALA_CONCLUIDA':
+      return { ...e, encerraEm: ev.encerraEm };
     case 'TEMPO_ESGOTADO':
       return e;
     case 'INTERVENCAO_DECIDIDA': {

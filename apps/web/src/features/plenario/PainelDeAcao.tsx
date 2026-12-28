@@ -62,6 +62,7 @@ export function PainelDeAcao({ acoes, caso }: { acoes: Acoes; caso: CasoDoAluno 
 
 function DuranteAAcusacao({ caso }: { caso: CasoDoAluno | null }) {
   const recusa = useLoja((s) => s.recusa);
+  const { ultimaContestacao } = useRelogios();
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
       <p>
@@ -74,6 +75,14 @@ function DuranteAAcusacao({ caso }: { caso: CasoDoAluno | null }) {
       </p>
       {caso && <Dicas dicas={caso.dicas} />}
       {recusa && <Recusa>{recusa}</Recusa>}
+      {ultimaContestacao && (
+        <p role="timer" className="ml-auto flex items-center gap-2 font-medium">
+          Última contestação
+          <strong className="font-serif text-2xl leading-none text-alerta tabular-nums">
+            {mmss(ultimaContestacao.restanteMs)}
+          </strong>
+        </p>
+      )}
     </div>
   );
 }

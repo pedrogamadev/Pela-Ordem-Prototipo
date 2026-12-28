@@ -216,6 +216,7 @@ Quando uma fase voltar, sai uma nova versão (`juri-prototipo@2`) e as partidas 
 | `FALAR` | Aluno | Defesa |
 | `ENCERRAR_FALA` | Aluno | Termina a inquirição ou a defesa antes do tempo |
 | `REGISTRAR_SEGMENTO` | Orquestrador | Uma frase do promotor ou da testemunha |
+| `CONCLUIR_FALA` | Orquestrador | O promotor disse a última linha. Abre a contagem para a última contestação |
 | `REGISTRAR_DECISAO` | Orquestrador | O juiz deferiu ou indeferiu. Só depois da fundamentação ou do vencimento do prazo |
 | `REGISTRAR_VOTOS` | Orquestrador | O JSON dos 7 jurados |
 | `EXPIRAR_TEMPO` | Timer | Fim do prazo da fase |
@@ -223,7 +224,7 @@ Quando uma fase voltar, sai uma nova versão (`juri-prototipo@2`) e as partidas 
 
 A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num comando do sistema, que passa pelo mesmo `decide`.
 
-**O que o aluno pode enviar** fica num schema próprio, `ComandoDoAlunoSchema` (`packages/contracts/src/comandos.ts`), e é com ele que a API valida o corpo do HTTP: `PERGUNTAR`, `PEDIR_INTERVENCAO`, `FUNDAMENTAR_INTERVENCAO`, `FALAR` e `ENCERRAR_MINHA_FALA`. O último não escolhe o participante: `paraComandoDoMotor` o traduz para `ENCERRAR_FALA` da defesa. `REGISTRAR_*`, `EXPIRAR_*` e `INICIAR_SESSAO` são recusados. A sessão começa pela rota própria, que preenche o hash do caso, a semente e a versão do rito.
+**O que o aluno pode enviar** fica num schema próprio, `ComandoDoAlunoSchema` (`packages/contracts/src/comandos.ts`), e é com ele que a API valida o corpo do HTTP: `PERGUNTAR`, `PEDIR_INTERVENCAO`, `FUNDAMENTAR_INTERVENCAO`, `FALAR` e `ENCERRAR_MINHA_FALA`. O último não escolhe o participante: `paraComandoDoMotor` o traduz para `ENCERRAR_FALA` da defesa. `REGISTRAR_*`, `EXPIRAR_*`, `CONCLUIR_FALA` e `INICIAR_SESSAO` são recusados. A sessão começa pela rota própria, que preenche o hash do caso, a semente e a versão do rito.
 
 **Intervenção em dois passos.** O pedido pausa a fala; a explicação vem depois. Se os dois viessem juntos, o promotor continuaria falando enquanto o aluno explica, e a fase poderia acabar antes do envio.
 
@@ -234,7 +235,7 @@ A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num 
 | Prazo vencido sem explicação | `INDEFERIDA`, com fala fixa do juiz e `avaliadoPor: 'CODIGO'`. A fala é retomada e nenhum ponto é tirado. A linha conta como já contestada com aquele instrumento |
 | Pontos | Só com fundamentação |
 | Tempo da pausa | Não consome o prazo da acusação: a retomada empurra o prazo da fase |
-| Fim da acusação | A fase não encerra com intervenção pendente |
+| Fim da acusação | Depois da última linha, a defesa tem 10 s de jogo para contestar (`Rito.segundosParaUltimaContestacao`). A intervenção pausa essa contagem, e a decisão a reabre inteira. O prazo da fase é o limite. A fase não encerra com intervenção pendente |
 
 **Eventos principais:**
 
@@ -246,6 +247,7 @@ A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num 
 | `INTERVENCAO_PEDIDA` (instrumento, linha e prazo da fundamentação) | Sim |
 | `INTERVENCAO_FUNDAMENTADA` (a explicação) | Sim, sem as métricas da fala |
 | `FALA_PAUSADA`, `FALA_RETOMADA`, `TEMPO_ESGOTADO` | Sim |
+| `FALA_CONCLUIDA` (quem terminou e até quando dá para contestar) | Sim |
 | `INTERVENCAO_DECIDIDA` (decisão e fala do juiz) | Sim, sem a avaliação da correção |
 | `PONTOS_CONCEDIDOS` | Só depois do veredito |
 | `VOTOS_REGISTRADOS` | Não |
@@ -296,7 +298,7 @@ sequenceDiagram
 | `(session_id, seq)` único no banco | Se duas escritas competirem, uma falha em vez de embaralhar a ata |
 | Todo comando do aluno leva um `comandoId` (UUID gerado no navegador) | Se o POST for repetido por falha de rede, o servidor devolve o resultado anterior em vez de registrar duas vezes |
 | O estado fica em cache na memória e é reconstruído do banco quando falta | A API pode reiniciar no meio de uma partida |
-| Timers são prazos gravados no estado | Na subida, a API recalcula os prazos pendentes e reagenda: o da fase (`prazoEm`) e o da fundamentação (`prazoFundamentacaoEm` da intervenção pendente) |
+| Timers são prazos gravados no estado | Na subida, a API recalcula os prazos pendentes e reagenda: o da fase (`prazoEm`), o da fundamentação (`prazoFundamentacaoEm` da intervenção pendente) e o da última contestação (`encerraEm`) |
 
 **SSE:**
 
@@ -366,7 +368,7 @@ sequenceDiagram
 
 O orquestrador só chama o juiz (IA) quando o código não resolve sozinho: pela ordem numa linha com distorção plantada. Protesto em ata, instrumento errado e linha sem distorção são decididos pelo código.
 
-Se o prazo da fase acabar com segmentos sobrando, a fala é cortada e a ata registra `TEMPO_ESGOTADO`. Se o stream já tiver acabado e houver intervenção pendente, a fase espera a decisão. Os dois prazos usam o relógio injetado (`Relogio`), nunca `Date.now()`.
+Se o prazo da fase acabar com segmentos sobrando, a fala é cortada e a ata registra `TEMPO_ESGOTADO`. Se o stream já tiver acabado e houver intervenção pendente, a fase espera a decisão. Dita a última linha, a ata registra `FALA_CONCLUIDA` e a fase só encerra quando passa a janela da última contestação. Todos os prazos usam o relógio injetado (`Relogio`), nunca `Date.now()`.
 
 ---
 

@@ -22,6 +22,7 @@ const visivel = (e: Estado) => ({
   comAPalavra: e.comAPalavra,
   prazoEm: e.prazoEm,
   pausa: e.pausa,
+  encerraEm: e.encerraEm,
   perguntas: e.perguntas,
   linhas: Object.values(e.linhas).map(({ seq, autor, fase }) => ({ seq, autor, fase })),
   intervencoes: e.intervencoes,

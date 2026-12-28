@@ -1,3 +1,4 @@
+import type { EventoDoTipo, EventoInterno } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import { ataPublicaComoTexto } from '../agentes/ata.ts';
 import { FALA_COERENTE } from '../agentes/juiz.ts';
@@ -182,6 +183,7 @@ describe('orquestrador: intervenção em dois passos', () => {
       'INTERVENCAO_DECIDIDA',
       'PONTOS_CONCEDIDOS',
       'FALA_RETOMADA',
+      'FALA_CONCLUIDA',
       'FASE_INICIADA',
       'PALAVRA_CONCEDIDA',
     ]);
@@ -198,6 +200,7 @@ describe('orquestrador: intervenção em dois passos', () => {
       'FALA_PAUSADA',
       'INTERVENCAO_DECIDIDA',
       'FALA_RETOMADA',
+      'FALA_CONCLUIDA',
       'FASE_INICIADA',
       'PALAVRA_CONCEDIDA',
     ]);
@@ -270,6 +273,100 @@ describe('orquestrador: intervenção em dois passos', () => {
     expect(p.estado.pontos).toBe(10);
     const chamada = registro.chamadas.find((c) => c.perfil === 'juiz');
     expect(chamada?.desvios.join(' ')).toMatch(/juiz se contradisse/);
+  });
+});
+
+describe('orquestrador: tempo depois da última linha do promotor', () => {
+  const discurso: Gravacao = () =>
+    ['Senhores jurados.', '{{T1}}', '{{T2}}', 'Peço a condenação.']
+      .map((texto) => JSON.stringify({ texto, emocao: 'confiante' }))
+      .join('\n');
+  const nova = () => partida([], { promotor: discurso }).p;
+  const eventos = <T extends EventoInterno['tipo']>(p: Partida, tipo: T) =>
+    p.ata.filter((e): e is EventoDoTipo<T> => e.tipo === tipo);
+  const inicio = (p: Partida, fase: string) =>
+    eventos(p, 'FASE_INICIADA').find((e) => e.fase === fase)?.em ?? Number.NaN;
+  const linhaDa = (p: Partida, armadilha: string) =>
+    eventos(p, 'SEGMENTO_FALADO').find((e) => e.alegacoes.some((a) => a.armadilhaId === armadilha))?.seq ?? 0;
+
+  /** Contesta uma armadilha por janela, sempre `reacaoMs` depois de a janela abrir. */
+  function contestarNasJanelas(
+    p: Partida,
+    reacaoMs: number,
+    pedidos: { tipo: 'PELA_ORDEM' | 'PROTESTO_EM_ATA'; armadilha: string }[],
+  ) {
+    const { relogio } = p.opcoes;
+    p.opcoes.aoEvento = (ev) => {
+      if (ev.tipo !== 'FALA_CONCLUIDA') return;
+      const proximo = pedidos.shift();
+      if (!proximo) return;
+      relogio.agendar(relogio.agora() + reacaoMs, () => {
+        const r = p.pedirIntervencao(proximo.tipo, linhaDa(p, proximo.armadilha));
+        if (!r.ok) throw new Error(r.erro.mensagem);
+        relogio.agendar(relogio.agora() + 20_000, () =>
+          p.fundamentarIntervencao(r.pedidoSeq, 'Ela não viu o rosto. Conste em ata.'),
+        );
+      });
+    };
+  }
+
+  it('sem contestação: espera 10 s de jogo e passa a palavra à defesa', async () => {
+    const p = nova();
+    await p.acusacao();
+    const [concluida, ...outras] = eventos(p, 'FALA_CONCLUIDA');
+    expect(outras).toEqual([]);
+    const ultima = eventos(p, 'SEGMENTO_FALADO').at(-1);
+    expect(concluida?.em).toBeGreaterThan(ultima?.em ?? 0);
+    expect(concluida?.encerraEm).toBe((concluida?.em ?? 0) + 10_000);
+    expect(inicio(p, 'DEFESA')).toBe(concluida?.encerraEm);
+  });
+
+  it('contestar dentro da janela: pausa a contagem, pontua, e a contagem recomeça inteira', async () => {
+    const p = nova();
+    contestarNasJanelas(p, 9_000, [{ tipo: 'PROTESTO_EM_ATA', armadilha: 'R2' }]);
+    await p.acusacao();
+    const [antes, depois, ...outras] = eventos(p, 'FALA_CONCLUIDA');
+    const [decisao] = eventos(p, 'INTERVENCAO_DECIDIDA');
+    expect(outras).toEqual([]);
+    expect(decisao).toMatchObject({ decisao: 'DEFERIDA', em: (antes?.em ?? 0) + 29_000 });
+    expect(depois).toMatchObject({ em: decisao?.em, encerraEm: (decisao?.em ?? 0) + 10_000 });
+    expect(inicio(p, 'DEFESA')).toBe(depois?.encerraEm);
+    expect(p.estado.pontos).toBe(10);
+  });
+
+  it('cada contestação abre uma janela nova: dá para contestar as duas armadilhas depois do fim', async () => {
+    const p = nova();
+    contestarNasJanelas(p, 5_000, [
+      { tipo: 'PELA_ORDEM', armadilha: 'R1-MEDIO' },
+      { tipo: 'PROTESTO_EM_ATA', armadilha: 'R2' },
+    ]);
+    await p.acusacao();
+    expect(eventos(p, 'FALA_CONCLUIDA')).toHaveLength(3);
+    expect(p.estado).toMatchObject({ pontos: 20, fase: 'DEFESA' });
+  });
+
+  it('o prazo da fase corta a janela, e a ata registra o tempo esgotado', async () => {
+    const medida = nova();
+    await medida.acusacao();
+    const duracao = (eventos(medida, 'FALA_CONCLUIDA')[0]?.em ?? 0) - inicio(medida, 'ACUSACAO');
+
+    const p = nova();
+    const prazo = p.estado.prazoEm ?? 0;
+    // A acusação começa tarde e termina a fala 4 s antes do prazo.
+    await p.opcoes.relogio.esperar(5 * 60_000 - duracao - 4_000);
+    await p.acusacao();
+    expect(eventos(p, 'FALA_CONCLUIDA')).toMatchObject([{ em: prazo - 4_000, encerraEm: prazo }]);
+    expect(eventos(p, 'TEMPO_ESGOTADO')).toMatchObject([{ em: prazo, fase: 'ACUSACAO' }]);
+    expect(p.estado.fase).toBe('DEFESA');
+  });
+
+  it('abandonar dentro da janela: a acusação termina com erro e a defesa não abre', async () => {
+    const p = nova();
+    p.opcoes.aoEvento = (ev) => {
+      if (ev.tipo === 'FALA_CONCLUIDA') p.abandonar();
+    };
+    await expect(p.acusacao()).rejects.toThrow('partida abandonada');
+    expect(p.estado.fase).toBe('ACUSACAO');
   });
 });
 

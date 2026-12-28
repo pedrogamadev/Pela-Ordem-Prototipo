@@ -207,7 +207,8 @@ export class Partida {
 
   /**
    * Fala da acusação: o promotor gera em stream, o orquestrador troca os marcadores e libera cada segmento
-   * no ritmo do nível. Para quando a fala acaba ou o prazo vence. Intervenções pausam a liberação.
+   * no ritmo do nível. Para quando o prazo vence ou quando, dita a última linha, a defesa já não contesta.
+   * Intervenções pausam a liberação.
    */
   async acusacao(): Promise<void> {
     if (this.estado.fase !== 'ACUSACAO') throw new Error('a acusação não está em andamento');
@@ -293,17 +294,28 @@ export class Partida {
       await this.opcoes.relogio.esperar(duracaoDaFalaMs(seg.texto, ritmo));
     }
 
-    // Com intervenção pendente a fala não termina, mesmo com o stream já no fim.
-    while (this.estado.pausa) await this.aguardarRetomada();
-    if (this.erroFatal) throw this.erroFatal;
-    if (this.estado.fase === 'ACUSACAO') {
-      if (this.prazoVencido()) this.exigir({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
-      else this.exigir({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' });
-    }
+    await this.encerrarAcusacao();
     await consumidor;
     for (const d of montador.desvios) {
       this.desvios.push(d);
       this.opcoes.llm.anotar(correlacao, d);
+    }
+  }
+
+  /**
+   * Depois da última linha, a defesa ainda tem alguns segundos para contestar. Uma intervenção pausa essa
+   * contagem, e a decisão a reabre inteira. Com intervenção pendente, a fase não encerra.
+   */
+  private async encerrarAcusacao(): Promise<void> {
+    const { relogio } = this.opcoes;
+    while (this.estado.fase === 'ACUSACAO') {
+      if (this.erroFatal) throw this.erroFatal;
+      const { pausa, encerraEm } = this.estado;
+      if (pausa) await this.aguardarRetomada();
+      else if (this.prazoVencido()) this.exigir({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
+      else if (encerraEm === null) this.exigir({ tipo: 'CONCLUIR_FALA', participante: 'ACUSACAO' });
+      else if (relogio.agora() < encerraEm) await relogio.esperar(encerraEm - relogio.agora());
+      else this.exigir({ tipo: 'ENCERRAR_FALA', participante: 'ACUSACAO' });
     }
   }
 

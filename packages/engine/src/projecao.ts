@@ -42,6 +42,8 @@ export function projetarPublico(ev: EventoInterno, estado: Estado): EventoPublic
       return { ...base, tipo: ev.tipo, participante: ev.participante };
     case 'FALA_RETOMADA':
       return { ...base, tipo: ev.tipo, participante: ev.participante, prazoEm: ev.prazoEm };
+    case 'FALA_CONCLUIDA':
+      return { ...base, tipo: ev.tipo, participante: ev.participante, encerraEm: ev.encerraEm };
     case 'TEMPO_ESGOTADO':
       return { ...base, tipo: ev.tipo, fase: ev.fase };
     case 'INTERVENCAO_DECIDIDA':

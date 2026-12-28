@@ -52,7 +52,8 @@ export function cenaAtual(eventos: readonly EventoPublico[], estado: Estado): Ce
 
 function quemFala(estado: Estado): Autor | null {
   if (estado.pausa) return estado.intervencoes[estado.pausa.intervencaoSeq]?.fundamentada ? 'JUIZ' : 'DEFESA';
-  return estado.comAPalavra === 'ACUSACAO' ? 'PROMOTOR' : estado.comAPalavra;
+  if (estado.comAPalavra === 'ACUSACAO') return estado.encerraEm === null ? 'PROMOTOR' : null;
+  return estado.comAPalavra;
 }
 
 /** A faixa do topo: de quem é a vez e o que dá para fazer agora. */
@@ -69,7 +70,9 @@ export function avisoDaVez(estado: Estado): { texto: string; minhaVez: boolean }
         ? espera('A testemunha está respondendo · aguarde.')
         : vez('Sua vez · pergunte à testemunha ou encerre a inquirição.');
     case 'ACUSACAO':
-      return espera('O promotor está com a palavra · conteste na hora a linha que estiver errada.');
+      return estado.encerraEm === null
+        ? espera('O promotor está com a palavra · conteste na hora a linha que estiver errada.')
+        : vez('O promotor terminou · é a última chance de contestar uma linha antes da sua defesa.');
     case 'DEFESA':
       return vez('Sua vez · fale aos jurados. Você pode enviar a defesa em vários trechos.');
     case 'QUESITOS':

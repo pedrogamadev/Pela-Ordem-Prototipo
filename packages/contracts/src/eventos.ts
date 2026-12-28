@@ -86,6 +86,13 @@ export const EventoInternoSchema = z.discriminatedUnion('tipo', [
     participante: ParticipanteSchema,
     prazoEm: z.number().nullable(),
   }),
+  /** Quem falava terminou. Até `encerraEm` o outro lado ainda pode intervir. */
+  z.object({
+    ...Base,
+    tipo: z.literal('FALA_CONCLUIDA'),
+    participante: ParticipanteSchema,
+    encerraEm: z.number(),
+  }),
   z.object({ ...Base, tipo: z.literal('TEMPO_ESGOTADO'), fase: FaseIdSchema }),
   z.object({
     ...Base,
@@ -172,6 +179,13 @@ export const EventoPublicoSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('FALA_RETOMADA'),
     participante: ParticipanteSchema,
     prazoEm: z.number().nullable(),
+  }),
+  /** Quem falava terminou. Até `encerraEm` o outro lado ainda pode intervir. */
+  z.object({
+    ...Base,
+    tipo: z.literal('FALA_CONCLUIDA'),
+    participante: ParticipanteSchema,
+    encerraEm: z.number(),
   }),
   z.object({ ...Base, tipo: z.literal('TEMPO_ESGOTADO'), fase: FaseIdSchema }),
   z.object({

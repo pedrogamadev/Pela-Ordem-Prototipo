@@ -44,6 +44,8 @@ export type Estado = {
   comAPalavra: Participante | null;
   /** Fala pausada por uma intervenção ainda sem decisão. */
   pausa: { desde: number; intervencaoSeq: number } | null;
+  /** A fala terminou, e o outro lado pode intervir até esta hora. Na pausa não conta: a retomada reabre. */
+  encerraEm: number | null;
   perguntas: number;
   linhas: Record<number, LinhaDaAta>;
   intervencoes: Record<number, IntervencaoRegistrada>;
@@ -63,6 +65,7 @@ export function estadoInicial(): Estado {
     prazoEm: null,
     comAPalavra: null,
     pausa: null,
+    encerraEm: null,
     perguntas: 0,
     linhas: {},
     intervencoes: {},

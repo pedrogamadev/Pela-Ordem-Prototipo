@@ -192,7 +192,7 @@ async function jogarInterativo(
   );
   const config = NIVEIS[nivel];
   console.log(
-    `   A fala para na hora, e você tem ${config.segundosParaFundamentar} s para explicar na linha seguinte.\n   Se preferir, mande tudo junto: po <linha> <explicação>.`,
+    `   A fala para na hora, e você tem ${config.segundosParaFundamentar} s para explicar na linha seguinte.\n   Se preferir, mande tudo junto: po <linha> <explicação>.\n   Depois da última linha dele, ainda dá para contestar por alguns segundos.`,
   );
   const dicas = itensDoRoteiro(ctx.caso, nivel, 'ACUSACAO')
     .filter((i) => i.dica)

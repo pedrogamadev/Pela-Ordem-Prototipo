@@ -95,6 +95,7 @@ function todasAsAtas(): EventoInterno[][] {
         avaliadoPor: 'JUIZ_IA',
       });
     }
+    m.ok({ tipo: 'CONCLUIR_FALA', participante: 'ACUSACAO' });
     m.passar(10 * 60_000);
     m.ok({ tipo: 'EXPIRAR_TEMPO', fase: 'ACUSACAO' });
     m.ok({
@@ -129,6 +130,7 @@ describe('projeção pública', () => {
         'INTERVENCAO_FUNDAMENTADA',
         'FALA_PAUSADA',
         'FALA_RETOMADA',
+        'FALA_CONCLUIDA',
         'TEMPO_ESGOTADO',
         'INTERVENCAO_DECIDIDA',
         'PONTOS_CONCEDIDOS',

@@ -2,7 +2,7 @@ import type { EventoPublico } from '@pela-ordem/contracts';
 import { estadoInicial, evolve } from '@pela-ordem/engine';
 import { describe, expect, it } from 'vitest';
 import { mmss } from '../lib/formato.ts';
-import { horaDoJogo, relogios } from './cronometro.ts';
+import { acertarHora, horaDoJogo, relogios } from './cronometro.ts';
 
 const T = 1_000_000;
 const MIN = 60_000;
@@ -33,10 +33,22 @@ describe('hora do jogo', () => {
   });
 });
 
+describe('acerto da hora pelos eventos', () => {
+  const hora = { agora: T, velocidade: 2, recebidaEm: 500 };
+  it('estimativa atrás do evento avança até ele; assim a contagem não abre com um segundo a mais', () => {
+    const certa = acertarHora(hora, T + 2_004, 1_500);
+    expect(horaDoJogo(certa, 1_500)).toBe(T + 2_004);
+    expect(horaDoJogo(certa, 2_500)).toBe(T + 4_004);
+  });
+  it('evento antigo, reenviado depois de um F5, não atrasa o relógio', () => {
+    expect(acertarHora(hora, T - MIN, 1_500)).toBe(hora);
+  });
+});
+
 describe('cronômetros', () => {
   it('fase sem prazo não tem relógio', () => {
     const e = estado({ seq: 1, em: T, tipo: 'FASE_INICIADA', fase: 'INQUIRICAO', prazoEm: null });
-    expect(relogios(e, T + MIN)).toEqual({ fase: null, explicacao: null });
+    expect(relogios(e, T + MIN)).toEqual({ fase: null, explicacao: null, ultimaContestacao: null });
   });
 
   it('o relógio da fase corre até zero e não fica negativo', () => {
@@ -47,7 +59,11 @@ describe('cronômetros', () => {
 
   it('na pausa, o da fase para e aparece o da explicação', () => {
     const r = relogios(estado(...acusacao, ...pedido), T + MIN + 15_000);
-    expect(r).toEqual({ fase: { restanteMs: 4 * MIN, parado: true }, explicacao: { restanteMs: 30_000 } });
+    expect(r).toEqual({
+      fase: { restanteMs: 4 * MIN, parado: true },
+      explicacao: { restanteMs: 30_000 },
+      ultimaContestacao: null,
+    });
   });
 
   it('explicação enviada: só o relógio parado da fase, até o juiz decidir', () => {
@@ -61,7 +77,31 @@ describe('cronômetros', () => {
     expect(relogios(e, T + 2 * MIN)).toEqual({
       fase: { restanteMs: 4 * MIN, parado: true },
       explicacao: null,
+      ultimaContestacao: null,
     });
+  });
+
+  it('promotor terminou: conta até a fase encerrar, some na pausa e volta inteira', () => {
+    const concluida = (seq: number, em: number): EventoPublico => ({
+      seq,
+      em,
+      tipo: 'FALA_CONCLUIDA',
+      participante: 'ACUSACAO',
+      encerraEm: em + 10_000,
+    });
+    const terminou = [...acusacao, concluida(4, T + MIN - 4_000)];
+    expect(relogios(estado(...terminou), T + MIN).ultimaContestacao).toEqual({ restanteMs: 6_000 });
+    expect(relogios(estado(...terminou), T + 2 * MIN).ultimaContestacao).toEqual({ restanteMs: 0 });
+    expect(relogios(estado(...terminou, ...pedido), T + MIN).ultimaContestacao).toBeNull();
+    const retomada: EventoPublico = {
+      seq: 9,
+      em: T + 2 * MIN,
+      tipo: 'FALA_RETOMADA',
+      participante: 'ACUSACAO',
+      prazoEm: T + 6 * MIN,
+    };
+    const reaberta = estado(...terminou, ...pedido, retomada, concluida(10, T + 2 * MIN));
+    expect(relogios(reaberta, T + 2 * MIN).ultimaContestacao).toEqual({ restanteMs: 10_000 });
   });
 
   it('retomada a fala, vale o prazo novo, sem o tempo da pausa', () => {

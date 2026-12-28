@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useStore } from 'zustand';
 import { servidorHttp } from '../lib/servidor-http.ts';
 import { horaDoJogo, type Relogios, relogios } from './cronometro.ts';
@@ -21,11 +21,11 @@ const PASSO_DO_RELOGIO_MS = 250;
 export function useRelogios(): Relogios {
   const estado = useLoja((s) => s.estado);
   const hora = useLoja((s) => s.hora);
-  const [agora, setAgora] = useState(() => performance.now());
+  const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
-    const t = setInterval(() => setAgora(performance.now()), PASSO_DO_RELOGIO_MS);
+    const t = setInterval(redesenhar, PASSO_DO_RELOGIO_MS);
     return () => clearInterval(t);
   }, []);
-  if (!hora) return { fase: null, explicacao: null };
-  return relogios(estado, horaDoJogo(hora, Math.max(agora, hora.recebidaEm)));
+  if (!hora) return { fase: null, explicacao: null, ultimaContestacao: null };
+  return relogios(estado, horaDoJogo(hora, performance.now()));
 }

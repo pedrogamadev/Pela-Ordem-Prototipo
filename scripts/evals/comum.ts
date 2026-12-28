@@ -7,8 +7,8 @@ import { type ConfigPerfil, PERFIS } from '../../apps/api/src/llm/perfis.ts';
 import type { PerfilId } from '../../apps/api/src/llm/porta.ts';
 import { ProvedorFake } from '../../apps/api/src/llm/provedores/fake/fake.ts';
 import type { LlmCall, RegistroLlm } from '../../apps/api/src/llm/registro.ts';
-import { resolverModelo } from '../../apps/api/src/llm/resolucao.ts';
-import type { LlmServico } from '../../apps/api/src/llm/servico.ts';
+import { PROVEDORES_CONHECIDOS, resolverModelo } from '../../apps/api/src/llm/resolucao.ts';
+import { type LlmServico, separarModelo } from '../../apps/api/src/llm/servico.ts';
 import { RelogioVirtual } from '../../apps/api/src/orquestrador/relogio.ts';
 import { jogarRoteiro, lerRoteiro } from '../partida-roteirizada.ts';
 import { GRAVACAO_JUIZ_EVAL } from './juiz-eval.ts';
@@ -20,7 +20,7 @@ export type Papel = (typeof PAPEIS)[number];
 export type PerfilEval = PerfilId | 'juiz-eval';
 
 export const PERFIL_JUIZ_EVAL: ConfigPerfil = {
-  modelo: 'anthropic:claude-sonnet-5-5',
+  modelo: 'forte',
   temperatura: 0,
   maxTokens: 600,
   timeoutMs: 30_000,
@@ -178,9 +178,10 @@ export function celula(texto: string | number | boolean | null | undefined): str
   return String(texto).replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
 }
 
-/** Troca Haiku por Sonnet e vice-versa, para a comparação lado a lado. */
-export function outroModelo(modelo: string): string {
-  if (modelo.includes('haiku')) return modelo.replace('claude-haiku-5-5', 'claude-sonnet-5-5');
-  if (modelo.includes('sonnet')) return modelo.replace(/claude-sonnet-[\d-]+/, 'claude-haiku-5-5');
-  return modelo;
+/** Troca o modelo rápido pelo forte do mesmo provedor e vice-versa, para a comparação lado a lado. */
+export function outroModelo(completo: string): string {
+  const { provedor, modelo } = separarModelo(completo);
+  const modelos = PROVEDORES_CONHECIDOS[provedor]?.modelos;
+  if (!modelos) return completo;
+  return `${provedor}:${modelo === modelos.rapido ? modelos.forte : modelos.rapido}`;
 }

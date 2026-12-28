@@ -1,6 +1,7 @@
 import { SegmentoSchema } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { PROVEDORES_CONHECIDOS } from '../resolucao.ts';
 import { ErroProvedor, PADRAO_DE_CHAVE } from './erros.ts';
 import type { PedacoStream, ProvedorLlm, RequisicaoNormalizada } from './tipos.ts';
 
@@ -131,8 +132,10 @@ export function suiteDeContrato(nome: string, o: OpcoesContrato): void {
       const p = o.criar();
       const erro = (await p.gerar(requisicao('modelo-que-nao-existe')).catch((e: unknown) => e)) as Error;
       expect(erro.message).not.toMatch(new RegExp(PADRAO_DE_CHAVE.source));
-      const chave = process.env.ANTHROPIC_API_KEY;
-      if (chave) expect(erro.message).not.toContain(chave);
+      for (const { variavelDaChave } of Object.values(PROVEDORES_CONHECIDOS)) {
+        const chave = variavelDaChave && process.env[variavelDaChave];
+        if (chave) expect(erro.message).not.toContain(chave);
+      }
     });
   });
 }

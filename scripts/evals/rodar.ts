@@ -14,7 +14,8 @@ const AJUDA = `Uso: pnpm eval [--papel promotor|testemunha|juiz|jurados|avaliado
                     Perfis: ${Object.keys(PERFIS_EVAL).join(', ')}.
   --limite-usd      Teto de gasto da execução (padrão 2). Ao atingir, para e grava o relatório parcial.
   --rotulo          Entra no nome do relatório: resultados/AAAA-MM-DD-<rotulo>.md.
-  --ia              real (padrão) usa a chave de apps/api/.env; fake prova que a bateria roda sem rede.
+  --ia              real (padrão) usa a IA de LLM_PROVEDOR, em apps/api/.env (sem ele, anthropic);
+                    fake prova que a bateria roda sem rede.
   --sem-comparacao  Não repete com o outro modelo o papel que não bater a meta.`;
 
 function principalSync() {

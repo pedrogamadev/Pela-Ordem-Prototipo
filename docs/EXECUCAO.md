@@ -68,7 +68,7 @@ stateDiagram-v2
 | Defesa por voz (Web Speech API) ou texto | Voz da IA |
 | Quesitos com os 7 jurados num JSON + apuração no motor + bastidores | Recusa de jurados (art. 468) |
 | Nota pelos pontos do roteiro + avaliador no fim da partida | Avaliador em lote |
-| Camada de IA trocável (perfis, preços, `LlmCall`) | Segundo provedor de IA |
+| Camada de IA trocável (`LLM_PROVEDOR`, perfis, preços, `LlmCall`), com Claude e Gemini | Outros provedores |
 | — | **Interrogatório do réu, réplica e tréplica** (ver [Fazer quando possível](#fazer-quando-possível)) |
 
 **Pontuação na fase 1:**
@@ -171,6 +171,7 @@ flowchart LR
 
 - [x] Provedor `anthropic` com saída estruturada, cache do bloco estável e stream em segmentos
 - [x] `perfis.ts`, `precos.ts`, validação na subida
+- [x] Provedor `google` (Gemini) e `LLM_PROVEDOR`, que troca a IA do sistema inteiro
 - [x] Montador de contexto por papel + teste de contexto isolado
 - [x] Prompts `v1`: promotor, testemunha, juiz, jurados, avaliador
 - [x] Bateria das 10 situações em `scripts/evals/`, aceitando `--perfil papel=provedor:modelo`

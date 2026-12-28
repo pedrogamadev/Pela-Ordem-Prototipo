@@ -330,6 +330,33 @@ describe('LlmServico: stream em NDJSON (gerarSegmentos)', () => {
 });
 
 describe('LlmServico: limites, cache e custo', () => {
+  it('a folga para o modelo pensar entra na estimativa que protege o orçamento', async () => {
+    const chamar = (tokensParaPensar: number) => {
+      const provedor: ProvedorLlm = {
+        id: 'anthropic',
+        capacidades: { saidaEstruturada: true, cacheExplicito: false, streaming: true, tokensParaPensar },
+        gerar: async () => ({
+          texto: '{}',
+          uso: { entrada: 1, saida: 1, cacheLeitura: 0, cacheEscrita: 0 },
+          parada: 'fim',
+        }),
+        async *stream() {},
+      };
+      const objeto = { ...PERFIS.objeto, modelo: 'anthropic:claude-sonnet-5-5', reserva: undefined };
+      const { llm } = criarLlm<Perfil>({
+        modo: 'real',
+        perfis: { objeto, fala: objeto } as Record<Perfil, ConfigPerfil>,
+        provedores: [provedor],
+        ambiente: { ANTHROPIC_API_KEY: 'x' },
+        orcamento: new Orcamento(0.1),
+      });
+      return llm.gerarObjeto({ ...pedido('objeto'), saida: z.object({}) });
+    };
+    await expect(chamar(0)).resolves.toMatchObject({ dado: {} });
+    // 100 mil tokens de saída a US$ 10 por milhão passam do teto de US$ 0,10.
+    await expect(chamar(100_000)).rejects.toMatchObject({ tipo: 'ORCAMENTO_ESGOTADO' });
+  });
+
   it('orçamento em memória: ao atingir, a chamada falha com erro claro, sem chamar o provedor', async () => {
     const m = montar([], { orcamento: new Orcamento(0) });
     // O fake custa zero; um gasto anterior basta para esgotar um orçamento zerado.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LlmCall } from '../../apps/api/src/llm/registro.ts';
 import { rodarBateria } from './bateria.ts';
-import { PAPEIS } from './comum.ts';
+import { outroModelo, PAPEIS } from './comum.ts';
 import { contaParaAMeta, unanimidadeDe } from './papeis/jurados.ts';
 import { analisarFala } from './papeis/promotor.ts';
 import { montarRelatorio } from './relatorio.ts';
@@ -50,6 +50,15 @@ describe('bateria de evals com o provedor fake (prova que roda sem rede)', () =>
     });
     expect(r.parcial).toMatch(/parou em "juiz"/);
     expect(r.relatorio).toContain('Relatório **parcial**');
+  });
+});
+
+describe('comparação lado a lado', () => {
+  it('troca o rápido pelo forte do mesmo provedor e vice-versa', () => {
+    expect(outroModelo('anthropic:claude-haiku-5-5')).toBe('anthropic:claude-sonnet-5-5');
+    expect(outroModelo('anthropic:claude-sonnet-5-6')).toBe('anthropic:claude-haiku-5-5');
+    expect(outroModelo('google:gemini-3.8-flash')).toBe('google:gemini-3.5-flash-lite');
+    expect(outroModelo('fake:juiz')).toBe('fake:juiz');
   });
 });
 

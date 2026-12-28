@@ -6,12 +6,15 @@ export type Capacidades = {
   /** Dá para marcar o bloco estável para cache. */
   cacheExplicito: boolean;
   streaming: boolean;
+  /** Folga que o adaptador soma ao maxTokens quando o provedor conta o pensamento no mesmo limite. */
+  tokensParaPensar?: number;
 };
 
 export type RequisicaoNormalizada = {
   /** Só o nome, sem o prefixo do provedor. */
   modelo: string;
   temperatura: number;
+  /** Tamanho da resposta visível. */
   maxTokens: number;
   sistemaEstavel: string;
   sistemaVariavel?: string;

@@ -1,13 +1,19 @@
 import type { Nivel } from '@pela-ordem/contracts';
 import type { PerfilId } from './porta.ts';
 
+/**
+ * Cada provedor tem um modelo de cada categoria (PROVEDORES_CONHECIDOS, em resolucao.ts). É o que deixa o jogo
+ * inteiro trocar de IA por LLM_PROVEDOR, sem mexer nos perfis.
+ */
+export type Categoria = 'forte' | 'rapido';
+
 export type ConfigPerfil = {
-  /** 'provedor:modelo' */
+  /** Uma Categoria, ou 'provedor:modelo' para prender o perfil a um modelo, seja qual for o LLM_PROVEDOR. */
   modelo: string;
   porNivel?: Partial<Record<Nivel, string>>;
-  /** Se o principal falhar depois das retentativas. */
+  /** Se o principal falhar depois das retentativas. Uma Categoria sai do mesmo provedor do principal. */
   reserva?: string;
-  /** Provedores que aceitam (o adaptador anthropic não envia: a API 2026-10-21 recusa temperature). */
+  /** Só para provedores que aceitam: os modelos atuais da Anthropic e do Google não têm mais temperature. */
   temperatura: number;
   maxTokens: number;
   timeoutMs: number;
@@ -18,12 +24,12 @@ export type ConfigPerfil = {
   cache: boolean;
 };
 
-/** Trocar modelo é mudar uma linha. Ordem de resolução: LLM_<PERFIL> no ambiente → porNivel → modelo. */
+/** Ordem de resolução: LLM_<PERFIL> no ambiente → porNivel → modelo. */
 export const PERFIS = {
   promotor: {
-    modelo: 'anthropic:claude-sonnet-5-5',
-    porNivel: { FACIL: 'anthropic:claude-haiku-5-5' },
-    reserva: 'anthropic:claude-haiku-5-5',
+    modelo: 'forte',
+    porNivel: { FACIL: 'rapido' },
+    reserva: 'rapido',
     temperatura: 0.7,
     // Até 16 linhas de 35 palavras, em JSON, ficam perto de 1200 tokens: 2000 dá folga para a fala terminar.
     maxTokens: 2000,
@@ -31,28 +37,28 @@ export const PERFIS = {
     cache: false,
   },
   testemunha: {
-    modelo: 'anthropic:claude-haiku-5-5',
+    modelo: 'rapido',
     temperatura: 0.6,
     maxTokens: 400,
     timeoutMs: 15_000,
     cache: true,
   },
   juiz: {
-    modelo: 'anthropic:claude-haiku-5-5',
+    modelo: 'rapido',
     temperatura: 0.2,
     maxTokens: 300,
     timeoutMs: 15_000,
     cache: true,
   },
   jurados: {
-    modelo: 'anthropic:claude-haiku-5-5',
+    modelo: 'rapido',
     temperatura: 0.8,
     maxTokens: 1800,
     timeoutMs: 30_000,
     cache: false,
   },
   avaliador: {
-    modelo: 'anthropic:claude-sonnet-5-5',
+    modelo: 'forte',
     temperatura: 0.2,
     maxTokens: 2000,
     timeoutMs: 60_000,

@@ -17,6 +17,6 @@ export function carregarAmbiente(caminho = CAMINHO_ENV): boolean {
   }
 }
 
-export function temChaveAnthropic(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+export function temChave(variavel: string): boolean {
+  return Boolean(process.env[variavel]?.trim());
 }

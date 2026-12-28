@@ -18,7 +18,7 @@ export const PADRAO_DE_CHAVE = /\bsk-[a-z]+-[A-Za-z0-9_-]{8,}/g;
 export function semSegredos(texto: string): string {
   return texto
     .replace(PADRAO_DE_CHAVE, '[chave omitida]')
-    .replace(/(x-api-key|authorization)\s*[:=]\s*\S+/gi, '$1: [omitido]');
+    .replace(/(x-api-key|x-goog-api-key|authorization)\s*[:=]\s*\S+/gi, '$1: [omitido]');
 }
 
 export class ErroProvedor extends Error {

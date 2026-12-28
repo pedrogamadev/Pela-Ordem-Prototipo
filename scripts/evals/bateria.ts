@@ -151,15 +151,20 @@ export async function rodarBateria(o: OpcoesBateria): Promise<ResultadoBateria> 
     );
   }
   observacoes.push(
-    'Temperatura: o adaptador anthropic não envia temperature, porque a API 2026-10-21 (a do SDK 1.x) recusa o parâmetro. A temperatura 0 do juiz-eval só vale para provedores que a aceitam; a estabilidade do juiz-eval vem da rubrica fixa.',
+    'Temperatura: os adaptadores anthropic e google não enviam temperature, que as duas APIs descontinuaram. A temperatura 0 do juiz-eval só vale para provedores que a aceitam; a estabilidade do juiz-eval vem da rubrica fixa.',
   );
 
   const data = new Date().toISOString().slice(0, 10);
-  // Sempre o que está em perfis.ts, sem sobrescrita, mesmo numa execução com o fake.
-  const modelosPadrao = (Object.keys(PERFIS_EVAL) as PerfilEval[]).map(
-    (p) =>
-      `${p}: ${NIVEIS_DO_JOGO.map((n) => `${n} ${resolverModelo(PERFIS_EVAL[p], p, n, { modo: 'real' }).modelo}`).join(' · ')}${PERFIS_EVAL[p].reserva ? ` (reserva ${PERFIS_EVAL[p].reserva})` : ''}${PERFIS_EVAL[p].cache ? ', cache ligado' : ''}`,
-  );
+  // Sempre o que está em perfis.ts com o LLM_PROVEDOR, sem outra sobrescrita, mesmo numa execução com o fake.
+  const ambiente = { LLM_PROVEDOR: process.env.LLM_PROVEDOR };
+  const modelosPadrao = (Object.keys(PERFIS_EVAL) as PerfilEval[]).map((p) => {
+    const porNivel = NIVEIS_DO_JOGO.map((n) => ({
+      nivel: n,
+      ...resolverModelo(PERFIS_EVAL[p], p, n, { modo: 'real', ambiente }),
+    }));
+    const reserva = porNivel.find((r) => r.reserva)?.reserva;
+    return `${p}: ${porNivel.map((r) => `${r.nivel} ${r.modelo}`).join(' · ')}${reserva ? ` (reserva ${reserva})` : ''}${PERFIS_EVAL[p].cache ? ', cache ligado' : ''}`;
+  });
   const relatorio = montarRelatorio({
     data,
     rotulo: o.rotulo,

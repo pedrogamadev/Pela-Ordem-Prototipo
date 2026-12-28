@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { criarLlm, ErroDeConfiguracao, NIVEIS_DO_JOGO } from './fabrica.ts';
+import { criarLlm, ErroDeConfiguracao, lerModoIa, NIVEIS_DO_JOGO } from './fabrica.ts';
 import { PERFIS } from './perfis.ts';
-import { resolverModelo, validarPerfis } from './resolucao.ts';
+import { precoDe } from './precos.ts';
+import { PROVEDORES_CONHECIDOS, resolverModelo, validarPerfis } from './resolucao.ts';
 
 describe('resolução do modelo de cada perfil', () => {
   it('porNivel vale antes do modelo do perfil', () => {
@@ -43,6 +44,61 @@ describe('resolução do modelo de cada perfil', () => {
         modelo: `fake:${perfil}`,
       });
     }
+  });
+});
+
+describe('LLM_PROVEDOR escolhe a IA do sistema inteiro', () => {
+  const google = { LLM_PROVEDOR: 'google', GEMINI_API_KEY: 'presente' };
+
+  it('troca todos os papéis de provedor, com a reserva junto', () => {
+    const o = { modo: 'real', ambiente: google } as const;
+    expect(resolverModelo(PERFIS.promotor, 'promotor', 'MEDIO', o)).toEqual({
+      modelo: 'google:gemini-3.8-flash',
+      reserva: 'google:gemini-3.5-flash-lite',
+    });
+    expect(criarLlm({ modo: 'real', ambiente: google, provedores: [] }).modelos).toEqual([
+      'google:gemini-3.5-flash-lite',
+      'google:gemini-3.8-flash',
+    ]);
+  });
+
+  it('pede só a chave da IA escolhida', () => {
+    expect(validarPerfis(PERFIS, NIVEIS_DO_JOGO, { modo: 'real', ambiente: google })).toEqual([]);
+    const erros = validarPerfis(PERFIS, NIVEIS_DO_JOGO, {
+      modo: 'real',
+      ambiente: { LLM_PROVEDOR: 'google', ANTHROPIC_API_KEY: 'presente' },
+    });
+    expect(erros.length).toBeGreaterThan(0);
+    for (const e of erros) expect(e).toContain('precisa de GEMINI_API_KEY em apps/api/.env');
+  });
+
+  it('LLM_<PERFIL> continua valendo para um papel só, e a reserva dele vem do mesmo provedor', () => {
+    const o = { modo: 'real', ambiente: { LLM_PROMOTOR: 'google:gemini-3.8-flash' } } as const;
+    expect(resolverModelo(PERFIS.promotor, 'promotor', 'MEDIO', o).reserva).toBe(
+      'google:gemini-3.5-flash-lite',
+    );
+    expect(resolverModelo(PERFIS.juiz, 'juiz', 'MEDIO', o).modelo).toBe('anthropic:claude-haiku-5-5');
+  });
+
+  it('valor desconhecido diz quais existem', () => {
+    expect(
+      validarPerfis(PERFIS, NIVEIS_DO_JOGO, { modo: 'real', ambiente: { LLM_PROVEDOR: 'gemini' } }),
+    ).toEqual(['LLM_PROVEDOR="gemini" não é uma IA disponível. Em apps/api/.env, use anthropic ou google']);
+  });
+
+  it('sem --ia, a IA escolhida liga a real; sem as duas, a gravada; --ia sempre manda', () => {
+    expect(lerModoIa(undefined, google)).toBe('real');
+    expect(lerModoIa(undefined, {})).toBe('fake');
+    expect(lerModoIa(undefined, { LLM_PROVEDOR: ' ' })).toBe('fake');
+    expect(lerModoIa('fake', google)).toBe('fake');
+    expect(lerModoIa('real', {})).toBe('real');
+    expect(() => lerModoIa('gemini', {})).toThrow('--ia precisa ser fake ou real');
+  });
+
+  it('todo modelo de todo provedor tem preço', () => {
+    for (const [provedor, { modelos }] of Object.entries(PROVEDORES_CONHECIDOS))
+      for (const modelo of Object.values(modelos ?? {}))
+        expect([modelo, precoDe(`${provedor}:${modelo}`)]).toEqual([modelo, expect.anything()]);
   });
 });
 

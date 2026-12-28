@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createServer, type ViteDevServer } from 'vite';
 import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
-import { criarLlm, ErroDeConfiguracao } from '../apps/api/src/llm/fabrica.ts';
+import { criarLlm, ErroDeConfiguracao, lerModoIa } from '../apps/api/src/llm/fabrica.ts';
 import { RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
 import { criarServidorLocal, type ServidorLocal } from './servidor-local.ts';
 
 const AJUDA = `Uso: pnpm tela [--ia fake|real] [--velocidade N]
 
-  --ia          fake (padrão): respostas gravadas, sem rede e sem custo.
-                real: os modelos de apps/api/src/llm/perfis.ts, com a chave de apps/api/.env.
+  --ia          Sem ele, vale a IA de LLM_PROVEDOR, em apps/api/.env. Se estiver vazio, fake.
+                fake: respostas gravadas, sem rede e sem custo.
+                real: a IA de LLM_PROVEDOR (sem ele, anthropic), com a chave de apps/api/.env.
   --velocidade  Acelera o relógio do jogo (20 = um minuto em 3 segundos). Padrão 1.`;
 
 const PORTA_DA_TELA = 5173;
@@ -19,7 +20,7 @@ const PORTA_DA_TELA = 5173;
 async function principal(): Promise<void> {
   const { values } = parseArgs({
     options: {
-      ia: { type: 'string', default: 'fake' },
+      ia: { type: 'string' },
       velocidade: { type: 'string', default: '1' },
       ajuda: { type: 'boolean', short: 'h' },
     },
@@ -31,15 +32,15 @@ async function principal(): Promise<void> {
   const velocidade = Number(values.velocidade);
   if (!Number.isFinite(velocidade) || velocidade <= 0)
     throw new Error('--velocidade precisa ser um número positivo');
-  if (values.ia !== 'fake' && values.ia !== 'real') throw new Error('--ia precisa ser fake ou real');
 
   carregarAmbiente();
+  const modo = lerModoIa(values.ia, process.env);
   // Sem chave ou com perfil errado, para aqui, antes de abrir a tela.
-  const { llm, registro } = criarLlm({ modo: values.ia });
+  const { llm, registro, modelos } = criarLlm({ modo });
   const servidor = criarServidorLocal({
     llm,
     registro,
-    modo: values.ia,
+    modo,
     relogio: new RelogioReal(velocidade),
     velocidade,
     semente: () => randomInt(1, 1_000_000),
@@ -49,7 +50,7 @@ async function principal(): Promise<void> {
 
   console.log(`\n⚖️  Pela Ordem em ${vite.resolvedUrls?.local[0] ?? ''}`);
   console.log(
-    `   IA ${values.ia === 'real' ? 'real: cada partida gasta crédito' : 'gravada, sem custo'} · velocidade ${velocidade} · Ctrl+C encerra`,
+    `   IA ${modo === 'real' ? `real (${modelos.join(', ')}): cada partida gasta crédito ou cota` : 'gravada, sem custo'} · velocidade ${velocidade} · Ctrl+C encerra`,
   );
   const encerrar = () => {
     Promise.allSettled([vite.close(), servidor.fechar()]).finally(() => process.exit(0));

@@ -143,6 +143,15 @@ describe('arquitetura: quem pode importar quem (ARQUITETURA.md, seção 3)', () 
     ).toEqual([]);
   });
 
+  it('o SDK do Google só aparece em apps/api/src/llm/provedores/google/', () => {
+    expect(
+      violacoes(
+        (a) => !a.rel.startsWith('apps/api/src/llm/provedores/google/'),
+        (_a, t) => t.startsWith('@google/'),
+      ),
+    ).toEqual([]);
+  });
+
   it('a regra pega um import de SDK fora dos provedores (autoteste da varredura)', () => {
     const falso: Arquivo = {
       rel: 'apps/api/src/agentes/x.ts',

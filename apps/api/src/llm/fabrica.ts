@@ -4,12 +4,26 @@ import { type ConfigPerfil, PERFIS } from './perfis.ts';
 import type { PerfilId } from './porta.ts';
 import { ProvedorAnthropic } from './provedores/anthropic/anthropic.ts';
 import { ProvedorFake } from './provedores/fake/fake.ts';
+import { ProvedorGoogle } from './provedores/google/google.ts';
 import type { ProvedorLlm } from './provedores/tipos.ts';
 import { RegistroLlm } from './registro.ts';
-import { type ModeloResolvido, resolverModelo, validarPerfis } from './resolucao.ts';
+import {
+  type ModeloResolvido,
+  modelosEmUso,
+  provedorEscolhido,
+  resolverModelo,
+  validarPerfis,
+} from './resolucao.ts';
 import { LlmServico } from './servico.ts';
 
 export type ModoIa = 'real' | 'fake';
+
+/** `--ia` manda. Sem ele, vale a IA de LLM_PROVEDOR; sem as duas coisas, as respostas gravadas. */
+export function lerModoIa(ia: string | undefined, ambiente: Record<string, string | undefined>): ModoIa {
+  if (ia === undefined) return provedorEscolhido(ambiente) ? 'real' : 'fake';
+  if (ia !== 'fake' && ia !== 'real') throw new Error('--ia precisa ser fake ou real');
+  return ia;
+}
 
 export const NIVEIS_DO_JOGO: readonly Nivel[] = ['FACIL', 'MEDIO'];
 
@@ -40,10 +54,13 @@ export type LlmMontado<P extends string> = {
   registro: RegistroLlm;
   orcamento: Orcamento;
   resolver: (perfil: P, nivel: Nivel) => ModeloResolvido;
+  /** Os modelos que esta montagem usa, para mostrar no terminal. */
+  modelos: string[];
 };
 
 const CRIADORES: Record<string, () => ProvedorLlm> = {
   anthropic: () => new ProvedorAnthropic(),
+  google: () => new ProvedorGoogle(),
   fake: () => new ProvedorFake(),
 };
 
@@ -91,7 +108,7 @@ export function criarLlm<P extends string = PerfilId>(o: OpcoesFabrica<P>): LlmM
     ...(o.esperar ? { esperar: o.esperar } : {}),
     ...(o.maxChamadasPorSessao ? { maxChamadasPorSessao: o.maxChamadasPorSessao } : {}),
   });
-  return { llm, registro, orcamento, resolver };
+  return { llm, registro, orcamento, resolver, modelos: modelosEmUso(perfis, niveis, opcoesResolucao) };
 }
 
 /** Atalho do M3: serviço com o provedor fake. */

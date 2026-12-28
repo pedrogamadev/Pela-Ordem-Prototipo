@@ -1,4 +1,4 @@
-import { carregarAmbiente, temChaveAnthropic } from '../../../config/ambiente.ts';
+import { carregarAmbiente, temChave } from '../../../config/ambiente.ts';
 import { suiteDeContrato } from '../contrato.ts';
 import { ProvedorAnthropic } from './anthropic.ts';
 
@@ -8,5 +8,5 @@ carregarAmbiente();
 suiteDeContrato('anthropic', {
   criar: () => new ProvedorAnthropic(),
   modelo: 'claude-haiku-5-5',
-  pular: !temChaveAnthropic(),
+  pular: !temChave('ANTHROPIC_API_KEY'),
 });

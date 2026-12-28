@@ -7,7 +7,7 @@ import { itensDoRoteiro, textoDoDocumento } from '../apps/api/src/agentes/contex
 import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
 import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
 import { ErroLlm } from '../apps/api/src/llm/erros.ts';
-import { criarLlm, ErroDeConfiguracao, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
+import { criarLlm, ErroDeConfiguracao, lerModoIa, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
 import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
@@ -19,8 +19,9 @@ import { resumoDaIa } from './terminal/resumo-da-ia.ts';
 
 const AJUDA = `Uso: pnpm jogar [--ia fake|real] [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
 
-  --ia          fake (padrão): respostas gravadas, sem rede e sem custo.
-                real: os modelos de apps/api/src/llm/perfis.ts, com a chave de apps/api/.env.
+  --ia          Sem ele, vale a IA de LLM_PROVEDOR, em apps/api/.env. Se estiver vazio, fake.
+                fake: respostas gravadas, sem rede e sem custo.
+                real: a IA de LLM_PROVEDOR (sem ele, anthropic), com a chave de apps/api/.env.
   --nivel       Fácil ou Médio. Sem o parâmetro, o jogo pergunta.
   --velocidade  Acelera o relógio do jogo (20 = um minuto em 3 segundos). Padrão 1.
   --roteiro     Joga sozinho, seguindo um roteiro de scripts/partidas/.
@@ -286,7 +287,7 @@ async function principal(): Promise<number> {
       velocidade: { type: 'string', default: '1' },
       roteiro: { type: 'string' },
       semente: { type: 'string' },
-      ia: { type: 'string', default: 'fake' },
+      ia: { type: 'string' },
       ajuda: { type: 'boolean', short: 'h' },
     },
   });
@@ -297,10 +298,9 @@ async function principal(): Promise<number> {
   const velocidade = Number(values.velocidade);
   if (!Number.isFinite(velocidade) || velocidade <= 0)
     throw new Error('--velocidade precisa ser um número positivo');
-  if (values.ia !== 'fake' && values.ia !== 'real') throw new Error('--ia precisa ser fake ou real');
-  const modo: ModoIa = values.ia;
   const { caso, hash } = carregarCaso('01-bar-da-esquina');
   carregarAmbiente();
+  const modo = lerModoIa(values.ia, process.env);
   // Valida todos os perfis em todos os níveis antes da 1ª chamada.
   const { llm, registro } = criarLlm({ modo });
   ctxAtual = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade), modo };

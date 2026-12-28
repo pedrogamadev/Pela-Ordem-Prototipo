@@ -473,6 +473,7 @@ export type Capacidades = {
   saidaEstruturada: boolean;   // schema nativo no provedor
   cacheExplicito: boolean;     // dá para marcar o bloco estável
   streaming: boolean;
+  tokensParaPensar?: number;   // folga somada ao maxTokens quando o pensamento conta no mesmo limite
 };
 
 export type RequisicaoNormalizada = {
@@ -512,7 +513,7 @@ O `LlmServico` compensa o que o provedor não tem:
 
 | Capacidade | Se o provedor tem | Se não tem |
 |---|---|---|
-| Saída estruturada | Usa a nativa (na Anthropic, `output_config.format`) | Pede JSON no prompt, valida com Zod e tenta mais 1 vez |
+| Saída estruturada | Usa a nativa (na Anthropic, `output_config.format`; no Gemini, `responseJsonSchema`) | Pede JSON no prompt, valida com Zod e tenta mais 1 vez |
 | Cache explícito | Marca o `sistemaEstavel` para cache | Ignora. O bloco estável vai primeiro de qualquer jeito, o que ajuda o cache automático de quem tiver |
 | Streaming | Stream em segmentos (uma linha JSON por segmento, cada uma validada) | Gera inteiro e fatia por frase |
 
@@ -528,25 +529,37 @@ O `LlmServico` compensa o que o provedor não tem:
 
 ### 8.3 Perfis: trocar modelo é mudar uma linha
 
+**`LLM_PROVEDOR` escolhe a IA do sistema inteiro.** Os perfis não dizem o provedor, só a categoria do modelo. Cada provedor diz qual é o modelo de cada categoria:
+
+| `LLM_PROVEDOR` | `forte` | `rapido` | Chave |
+|---|---|---|---|
+| `anthropic` | Sonnet 5.5 | Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| `google` | Gemini 3.8 Flash | Gemini 3.5 Flash-Lite | `GEMINI_API_KEY` |
+
+Sem `LLM_PROVEDOR`, `pnpm tela` e `pnpm jogar` usam as respostas gravadas. Com `--ia real` ou `pnpm eval`, vale `anthropic`. Só a chave da IA escolhida é exigida.
+
+> [!WARNING]
+> Na camada gratuita do Gemini, o Google usa o conteúdo enviado para melhorar os produtos dele. Serve para casos fictícios, nunca para documento de processo real.
+
 ```ts
 // apps/api/src/llm/perfis.ts
 export const PERFIS = {
   promotor: {
-    modelo: 'anthropic:claude-sonnet-5-5',
-    porNivel: { FACIL: 'anthropic:claude-haiku-5-5' },
-    reserva: 'anthropic:claude-haiku-5-5',  // se o principal falhar depois dos retries
+    modelo: 'forte',
+    porNivel: { FACIL: 'rapido' },
+    reserva: 'rapido',  // se o principal falhar depois dos retries; sai do mesmo provedor
     temperatura: 0.7, maxTokens: 2000, timeoutMs: 30_000, cache: false,
   },
-  testemunha: { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000, cache: true },
-  juiz:       { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000, cache: true },
-  jurados:    { modelo: 'anthropic:claude-haiku-5-5',  temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000, cache: false },
-  avaliador:  { modelo: 'anthropic:claude-sonnet-5-5', temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000, cache: false },
+  testemunha: { modelo: 'rapido', temperatura: 0.6, maxTokens: 400,  timeoutMs: 15_000, cache: true },
+  juiz:       { modelo: 'rapido', temperatura: 0.2, maxTokens: 300,  timeoutMs: 15_000, cache: true },
+  jurados:    { modelo: 'rapido', temperatura: 0.8, maxTokens: 1800, timeoutMs: 30_000, cache: false },
+  avaliador:  { modelo: 'forte',  temperatura: 0.2, maxTokens: 2000, timeoutMs: 60_000, cache: false },
 } satisfies Record<PerfilId, ConfigPerfil>;
 ```
 
 **Cache só onde há releitura.** O campo `cache` marca o bloco estável para cache. Fica ligado na testemunha e no juiz, chamados várias vezes na mesma partida. Fica desligado no promotor, nos jurados e no avaliador, chamados uma vez por partida: neles a escrita de cache custa mais que a entrada normal e nunca é lida. O bloco estável não é enchido para alcançar o tamanho mínimo de cache do modelo.
 
-**Ordem de resolução do modelo:** variável de ambiente (`LLM_PROMOTOR=provedor:modelo`) → `porNivel` → `modelo`.
+**Ordem de resolução do modelo:** variável de ambiente (`LLM_PROMOTOR=provedor:modelo`) → `porNivel` → `modelo`. O que sair como categoria vira o modelo do `LLM_PROVEDOR`. Um `provedor:modelo` explícito prende o papel àquele modelo.
 
 **Preços** ficam numa tabela à parte, usada para gravar o custo de cada chamada:
 
@@ -556,10 +569,16 @@ export const PRECOS: Record<string, Preco> = {
   'anthropic:claude-haiku-5-5':  { entrada: 0.10, saida: 0.50,  cacheLeitura: 0.01, cacheEscrita: 0.125 },
   'anthropic:claude-sonnet-5-5': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10, cacheEscrita: 2.50 },
   'anthropic:claude-sonnet-5-6': { entrada: 2.00, saida: 10.00, cacheLeitura: 0.10, cacheEscrita: 2.50 },
+  'google:gemini-3.8-flash':      { entrada: 1.50, saida: 7.50,  cacheLeitura: 0.15, cacheEscrita: 1.50 },
+  'google:gemini-3.5-flash-lite': { entrada: 0.30, saida: 2.50,  cacheLeitura: 0.03, cacheEscrita: 0.30 },
 };
 ```
 
+O código não sabe se a chave do Gemini é da camada gratuita. Nela nada é cobrado, e o custo mostrado é o que a mesma partida custaria na camada paga.
+
 **Pensamento estendido.** O jogo pede resposta rápida, então o adaptador desliga o pensamento onde dá: `disabled` no Haiku 5.5 e `between_tools` no Sonnet 5.5. O Sonnet 5.6 não deixa desligar (as duas formas dão 400): ele roda com `output_config.effort: 'low'`, e o pensamento conta no `maxTokens` e é cobrado como saída.
+
+No Gemini também não dá para desligar: o 3.8 Flash roda em `LOW` e o 3.5 Flash-Lite em `MINIMAL`. Como o pensamento conta no limite de saída, o adaptador soma uma folga de 4096 tokens ao `maxTokens` do perfil, e a estimativa que protege o orçamento conta essa folga.
 
 A escrita de cache (5 min) é cobrada à parte e entra no custo. Acima de 100 mil tokens de entrada o Haiku 5.5 cobra outra faixa; nenhuma chamada do jogo chega perto, então essa faixa não é modelada, e uma chamada que passar disso é registrada como erro no `LlmCall`, com o uso real.
 
@@ -569,10 +588,11 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 
 | Quero... | Mexo em... |
 |---|---|
+| Trocar a IA do sistema inteiro | `LLM_PROVEDOR` no ambiente, com a chave dela |
 | Trocar o modelo do promotor | Uma linha em `perfis.ts`, ou `LLM_PROMOTOR` no ambiente sem deploy de código |
 | Usar um modelo diferente por nível | `porNivel` do perfil |
 | Comparar dois modelos antes de trocar | `pnpm eval --perfil promotor=provedor:modelo` na bateria das 10 situações |
-| Colocar um provedor novo | Um arquivo em `provedores/`, uma linha no registro, os preços, e rodar a suíte de contrato |
+| Colocar um provedor novo | Uma pasta em `provedores/`, os modelos e a chave em `PROVEDORES_CONHECIDOS` (`resolucao.ts`), uma linha em `CRIADORES` (`fabrica.ts`), os preços, e rodar a suíte de contrato |
 | Mudar um prompt | Arquivo novo `prompts/promotor.v2.md` e `promptVersao` no agente. O antigo fica para comparar |
 | Ter plano B se o provedor cair | Campo `reserva` no perfil |
 
@@ -595,7 +615,7 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 
 | Porta | Hoje | Depois |
 |---|---|---|
-| `LlmPorta` (api) | Anthropic | Qualquer provedor com adaptador |
+| `LlmPorta` (api) | Anthropic e Google | Qualquer provedor com adaptador |
 | `ReconhecimentoDeVoz` (web) | Web Speech API do navegador | Transcrição no servidor |
 | `SinteseDeVoz` (web) | Não existe na fase 1 | Voz do navegador ou TTS pago |
 
@@ -864,7 +884,8 @@ export const prisma = new PrismaClient({
 |---|---|
 | `DATABASE_URL` | Conexão da app (pooler) |
 | `DIRECT_URL` | Conexão direta, usada pelo `prisma.config.ts` nas migrations |
-| `ANTHROPIC_API_KEY` | Provedor de IA. Só no backend |
+| `LLM_PROVEDOR` | Qual IA o sistema usa: `anthropic` ou `google` |
+| `ANTHROPIC_API_KEY` ou `GEMINI_API_KEY` | A chave da IA escolhida. Só no backend |
 | `JWT_SECRET` | Assinatura do token do convite |
 | `CORS_ORIGIN` | Domínio do web na Vercel |
 | `ORCAMENTO_DIARIO_USD` | Teto de gasto por dia |

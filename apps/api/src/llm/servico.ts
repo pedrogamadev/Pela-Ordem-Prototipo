@@ -100,7 +100,12 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   }
 
   /** Teto de chamadas por partida e orçamento do processo, conferidos antes de cada chamada. */
-  private autorizar(p: PedidoLlm<z.ZodType, P>, completo: string, req: RequisicaoNormalizada): void {
+  private autorizar(
+    p: PedidoLlm<z.ZodType, P>,
+    completo: string,
+    req: RequisicaoNormalizada,
+    provedor: ProvedorLlm,
+  ): void {
     if (p.sessaoId) {
       if (this.encerradas.has(p.sessaoId)) throw new ErroLlm('SESSAO_ENCERRADA', 'A partida foi encerrada.');
       const max = this.opcoes.maxChamadasPorSessao ?? 60;
@@ -122,7 +127,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       entrada: req.cache ? 0 : entrada,
       cacheEscrita: req.cache ? entrada : 0,
       cacheLeitura: 0,
-      saida: req.maxTokens,
+      saida: req.maxTokens + (provedor.capacidades.tokensParaPensar ?? 0),
     });
     if (!this.orcamento.cabe(estimado)) {
       throw new ErroLlm(
@@ -236,7 +241,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       for (;;) {
         tentativa++;
         const req = this.requisicao(p, modelo, provedor, 'objeto');
-        this.autorizar(p, completo, req);
+        this.autorizar(p, completo, req, provedor);
         const call = this.novaChamada(p, completo, tentativa, reserva);
         const inicio = this.agora();
         try {
@@ -307,7 +312,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       const provedor = this.provedor(nomeProvedor);
       for (let tentativa = 1; tentativa <= 2; tentativa++) {
         const req = this.requisicao(p, modelo, provedor, 'segmentos');
-        this.autorizar(p, completo, req);
+        this.autorizar(p, completo, req, provedor);
         const call = this.novaChamada(p, completo, tentativa, reserva);
         call.segmentosValidos = 0;
         call.linhasInvalidas = 0;

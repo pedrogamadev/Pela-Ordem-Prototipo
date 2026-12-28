@@ -6,8 +6,8 @@ Ilustrações dos personagens do plenário, geradas com IA (Gemini). São pessoa
 
 | Pasta | O que tem | Vai para o navegador? |
 |---|---|---|
-| `apps/web/public/personagens/` | Versão final: WebP 640 x 640, fundo transparente, cerca de 35 KB | Sim |
-| `arte/personagens/` | Original: WebP 1024 x 1024, fundo verde. Serve de referência para gerar novas emoções | Não |
+| `apps/web/public/personagens/` | Versão final: WebP 640 x 640, fundo transparente, cerca de 35 KB. Jurados: 190 x 277, cerca de 15 KB | Sim |
+| `arte/personagens/` | Original: WebP 1024 x 1024, fundo verde. Serve de referência para gerar novas emoções. Os jurados vêm numa imagem só, `J1-a-J7.webp` | Não |
 
 As duas pastas têm a mesma estrutura, com os nomes que o `caso.json` já usa:
 
@@ -43,14 +43,15 @@ O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O
 | Marlene, testemunha | 4 emoções | Sim |
 | Dr. Henrique, promotor | 4 emoções | Sim |
 | Dra. Helena, juíza | neutro | Não |
-| Rafael, réu | neutro | Não |
-| Defesa (aluno) | neutro, de costas | Não |
-| Jurados J1 a J7 | 1 cada | Não |
+| Rafael, réu | neutro | Sim |
+| Defesa (aluno) | neutro, de costas | Sim |
+| Jurados J1 a J7 | 1 cada | Sim |
 
 ## Cuidados do caso 01
 
 - Marlene aparece sem óculos: a miopia é o segredo dela.
-- Rafael usa camisa clara, sem algemas: a testemunha viu um homem de camisa escura.
+- Rafael usa camisa social azul-clara, de botões, sem algemas: a testemunha viu um homem de camisa escura.
+- A juíza não pode ter o mesmo rosto da Marlene: as duas aparecem juntas na inquirição.
 - A defesa aparece de costas, para servir a qualquer aluno.
 
 ## Como criar um personagem

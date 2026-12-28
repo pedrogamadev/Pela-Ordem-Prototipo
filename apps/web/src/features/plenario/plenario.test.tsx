@@ -1,3 +1,4 @@
+import type { EventoPublico } from '@pela-ordem/contracts';
 import { estadoInicial } from '@pela-ordem/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -5,9 +6,10 @@ import { acoesPossiveis } from '../../sessao/acoes.ts';
 import type { ItemDaAta } from '../../sessao/ata.ts';
 import type { Cena as DadosDaCena } from '../../sessao/cena.ts';
 import { Item } from './Ata.tsx';
-import { Cena } from './Cena.tsx';
+import { Cena, Jurados } from './Cena.tsx';
 import { imagemAVista } from './Figura.tsx';
 import { Dicas } from './PainelDeAcao.tsx';
+import { Votacao } from './Votacao.tsx';
 
 const linha = {
   tipo: 'LINHA',
@@ -162,5 +164,23 @@ describe('personagens na cena', () => {
     expect(imagemAVista('neutro', { neutro: 'FALHOU' })).toBeNull();
     // Um neutro perdido não esconde uma emoção que carregou.
     expect(imagemAVista('irritado', { irritado: 'PRONTA', neutro: 'FALHOU' })).toBe('irritado');
+  });
+});
+
+describe('jurados na votação', () => {
+  it('voto secreto: a fila é idêntica à da cena, com ou sem voto aberto', () => {
+    // O renderizador do teste põe antes de tudo um <link> por imagem, que não faz parte da fila.
+    const fila = renderToStaticMarkup(<Jurados casoId="01-x" />).replace(/<link[^>]*>/g, '');
+    expect(fila.match(/<img/g)).toHaveLength(7);
+    const base = { em: 1_000, tipo: 'VOTO_ABERTO', quesito: 'materialidade' } as const;
+    const votos: EventoPublico[] = [
+      { ...base, seq: 1, ordem: 1, voto: 'SIM' },
+      { ...base, seq: 2, ordem: 2, voto: 'NAO' },
+      { seq: 3, em: 1_000, tipo: 'VEREDITO_PROFERIDO', veredito: 'ABSOLVIDO', quesitos: [] },
+    ];
+    for (const eventos of [[], votos])
+      expect(
+        renderToStaticMarkup(<Votacao eventos={eventos} casoId="01-x" aoTerminar={() => {}} />),
+      ).toContain(fila);
   });
 });

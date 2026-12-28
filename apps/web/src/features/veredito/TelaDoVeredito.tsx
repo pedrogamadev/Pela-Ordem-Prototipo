@@ -5,6 +5,7 @@ import { horaDaAta, NOME_DO_NIVEL, numeroDoCaso, QUESITOS, simNao } from '../../
 import { Botao, classes, Etiqueta, Recusa } from '../../lib/ui.tsx';
 import { type LinhaDaAta, linhaPorSeq, nomeDoAutor } from '../../sessao/ata.ts';
 import { useLoja } from '../../sessao/usar-loja.ts';
+import { BANCADA, Ilustracao } from '../plenario/Figura.tsx';
 import { TextosNaoEnviados } from '../plenario/TextoNaoEnviado.tsx';
 
 export function TelaDoVeredito() {
@@ -103,19 +104,29 @@ export function Resultado({ r, gravada }: { r: ResultadoDaPartida; gravada: bool
         </p>
         <ul className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {r.bastidores.map((b) => (
-            <li key={b.jurado} className="rounded-xl bg-[#221d18] p-4">
-              <h3 className="font-sans text-xs font-semibold text-suave">
-                Jurado simulado {b.jurado.replace('J', '')}
-              </h3>
-              <p className="mt-1.5">{b.opiniao}</p>
-              {b.pesouMais.some((seq) => linhas.has(seq)) && (
-                <div className="mt-2.5 text-xs text-suave">
-                  O que mais pesou:
-                  {b.pesouMais.map((seq) => (
-                    <Citacao key={seq} linha={linhas.get(seq)} />
-                  ))}
-                </div>
-              )}
+            <li key={b.jurado} className="flex gap-3.5 rounded-xl bg-[#221d18] p-4">
+              <div className="shrink-0 self-start">
+                <Ilustracao
+                  casoId={r.casoId}
+                  papel={{ jurado: b.jurado }}
+                  className="aspect-[190/277] h-24"
+                />
+                <div className={classes(BANCADA, 'h-2 rounded-b-md border-[#4a3a27]')} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-sans text-xs font-semibold text-suave">
+                  Jurado simulado {b.jurado.replace('J', '')}
+                </h3>
+                <p className="mt-1.5">{b.opiniao}</p>
+                {b.pesouMais.some((seq) => linhas.has(seq)) && (
+                  <div className="mt-2.5 text-xs text-suave">
+                    O que mais pesou:
+                    {b.pesouMais.map((seq) => (
+                      <Citacao key={seq} linha={linhas.get(seq)} />
+                    ))}
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ul>

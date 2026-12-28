@@ -1,19 +1,12 @@
-import type { CasoDoAluno, MetricasFala } from '@pela-ordem/contracts';
+import type { CasoDoAluno } from '@pela-ordem/contracts';
 import { useState } from 'react';
 import { mmss, NOME_DO_INSTRUMENTO } from '../../lib/formato.ts';
 import { Botao, classes, Recusa } from '../../lib/ui.tsx';
 import { type Acoes, MAXIMO_DE_PERGUNTAS } from '../../sessao/acoes.ts';
 import { linhaPorSeq } from '../../sessao/ata.ts';
+import { envioProximo } from '../../sessao/rascunho.ts';
 import { useLoja, useRelogios } from '../../sessao/usar-loja.ts';
 import { CampoDeFala } from './CampoDeFala.tsx';
-
-/** O mesmo que o terminal envia para texto digitado. */
-const metricasDoTexto = (texto: string): MetricasFala => ({
-  origem: 'TEXTO',
-  duracaoMs: 0,
-  palavras: texto.trim().split(/\s+/).length,
-  editadoDepois: false,
-});
 
 /** O rodapé do plenário: o que o aluno pode fazer na fase atual. */
 export function PainelDeAcao({ acoes, caso }: { acoes: Acoes; caso: CasoDoAluno | null }) {
@@ -33,7 +26,6 @@ export function PainelDeAcao({ acoes, caso }: { acoes: Acoes; caso: CasoDoAluno 
         botao="Perguntar"
         focar
         bloqueio={acoes.perguntar ? null : 'A testemunha está respondendo. Aguarde.'}
-        aoEnviar={(texto) => enviar({ tipo: 'PERGUNTAR', texto, metricas: metricasDoTexto(texto) })}
         encerrar={{ rotulo: 'Encerrar inquirição', acao: encerrar }}
       >
         <p className="text-center text-sm text-suave">
@@ -43,21 +35,26 @@ export function PainelDeAcao({ acoes, caso }: { acoes: Acoes; caso: CasoDoAluno 
     );
   }
   if (estado.fase === 'ACUSACAO') return <DuranteAAcusacao caso={caso} />;
-  if (estado.fase === 'DEFESA')
-    return (
-      <CampoDeFala
-        rotulo="Sua defesa aos jurados"
-        exemplo="Senhores jurados…"
-        linhas={4}
-        enviarCom="CTRL_ENTER"
-        botao="Falar aos jurados"
-        focar
-        bloqueio={acoes.falar ? null : 'A palavra não está com a defesa.'}
-        aoEnviar={(texto) => enviar({ tipo: 'FALAR', texto, metricas: metricasDoTexto(texto) })}
-        encerrar={{ rotulo: 'Encerrar a defesa', acao: encerrar }}
-      />
-    );
+  if (estado.fase === 'DEFESA') return <Defesa acoes={acoes} aoEncerrar={encerrar} />;
   return null;
+}
+
+function Defesa({ acoes, aoEncerrar }: { acoes: Acoes; aoEncerrar: () => void }) {
+  const estado = useLoja((s) => s.estado);
+  const acabando = envioProximo(estado, useRelogios());
+  return (
+    <CampoDeFala
+      rotulo="Sua defesa aos jurados"
+      exemplo="Senhores jurados…"
+      linhas={4}
+      enviarCom="CTRL_ENTER"
+      botao="Falar aos jurados"
+      focar
+      bloqueio={acoes.falar ? null : 'A palavra não está com a defesa.'}
+      aviso={acabando ? 'No fim do tempo, o texto do campo será enviado automaticamente.' : null}
+      encerrar={{ rotulo: 'Encerrar a defesa', acao: aoEncerrar }}
+    />
+  );
 }
 
 function DuranteAAcusacao({ caso }: { caso: CasoDoAluno | null }) {
@@ -106,7 +103,7 @@ export function Dicas({ dicas: { modo, itens } }: { dicas: CasoDoAluno['dicas'] 
 const PRESSA_MS = 15_000;
 
 function Explicacao({ acoes, intervencaoSeq }: { acoes: Acoes; intervencaoSeq: number }) {
-  const { estado, eventos, enviar } = useLoja((s) => s);
+  const { estado, eventos } = useLoja((s) => s);
   const { explicacao } = useRelogios();
   const pedido = estado.intervencoes[intervencaoSeq];
   const linha = pedido && linhaPorSeq(eventos).get(pedido.linhaContestadaSeq);
@@ -126,14 +123,6 @@ function Explicacao({ acoes, intervencaoSeq }: { acoes: Acoes; intervencaoSeq: n
         botao="Enviar explicação"
         focar
         bloqueio={acoes.explicar === null ? 'O juiz está decidindo. Aguarde.' : null}
-        aoEnviar={(transcricao) =>
-          enviar({
-            tipo: 'FUNDAMENTAR_INTERVENCAO',
-            intervencaoSeq,
-            transcricao,
-            metricas: metricasDoTexto(transcricao),
-          })
-        }
       >
         {explicacao && (
           <p role="timer" className="text-center text-sm text-suave">

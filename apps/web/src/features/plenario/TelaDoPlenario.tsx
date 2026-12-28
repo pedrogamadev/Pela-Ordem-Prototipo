@@ -11,6 +11,7 @@ import { LeitorDeAutos } from '../autos/LeitorDeAutos.tsx';
 import { Ata } from './Ata.tsx';
 import { Cena } from './Cena.tsx';
 import { PainelDeAcao } from './PainelDeAcao.tsx';
+import { TextosNaoEnviados } from './TextoNaoEnviado.tsx';
 import { Votacao } from './Votacao.tsx';
 
 export function TelaDoPlenario() {
@@ -24,6 +25,8 @@ export function TelaDoPlenario() {
     contestar,
     mostrarResultado,
     voltarParaEscolha,
+    naoEnviados,
+    dispensarNaoEnviado,
   } = useLoja((s) => s);
   const [autosAbertos, setAutosAbertos] = useState(false);
   const fecharAutos = useCallback(() => setAutosAbertos(false), []);
@@ -117,8 +120,9 @@ export function TelaDoPlenario() {
         </div>
       </main>
 
-      {!votando && (
-        <footer className="shrink-0 border-t border-borda bg-topo px-6 py-3">
+      {(!votando || naoEnviados.length > 0) && (
+        <footer className="shrink-0 space-y-3 border-t border-borda bg-topo px-6 py-3">
+          <TextosNaoEnviados textos={naoEnviados} aoDispensar={dispensarNaoEnviado} />
           <PainelDeAcao acoes={acoes} caso={caso} />
         </footer>
       )}

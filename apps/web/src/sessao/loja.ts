@@ -13,15 +13,19 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { type Conexao, mensagemDoErro, type PortaDoServidor } from '../lib/servidor.ts';
 import type { Instrumento } from './acoes.ts';
 import { acertarHora, type HoraRecebida } from './cronometro.ts';
+import {
+  type ComandoDaTela,
+  campoAberto,
+  comandoDoCampo,
+  esperaAteOEnvio,
+  type NaoEnviado,
+  semOEnviado,
+} from './rascunho.ts';
 
 export type Tela = 'ESCOLHA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
 /** Lembra a partida em curso, para o F5 voltar a ela. */
 export type Memoria = { ler(): string | null; gravar(sessaoId: string): void; apagar(): void };
-
-/** Omit em união perde os campos de cada comando; este distribui. */
-type SemId<C> = C extends unknown ? Omit<C, 'comandoId'> : never;
-export type ComandoDaTela = SemId<ComandoDoAluno>;
 
 type Partida = {
   sessaoId: string | null;
@@ -40,6 +44,14 @@ type Partida = {
   enviando: boolean;
   /** Por que o servidor recusou o último comando. */
   recusa: string | null;
+  /** O que está no campo aberto. Fica aqui, e não no componente, para não sumir junto com o campo. */
+  rascunho: string;
+  /** A parte do rascunho que está a caminho do servidor. */
+  aCaminho: string | null;
+  /** O prazo do campo está acabando: não dá mais para escrever, e o que há nele vai sozinho. */
+  noLimite: boolean;
+  /** Textos que não chegaram a tempo, para o aluno ver em vez de perder. */
+  naoEnviados: NaoEnviado[];
   resultado: ResultadoDaPartida | null;
   falhaDoResultado: string | null;
 };
@@ -65,6 +77,10 @@ export type Loja = Partida & {
   enviar(comando: ComandoDaTela): Promise<boolean>;
   /** 1º passo da intervenção, com um clique. */
   contestar(linhaContestadaSeq: number, intervencao: Instrumento): Promise<boolean>;
+  escrever(texto: string): void;
+  /** Envia o que está no campo, com o comando do campo aberto. Só apaga depois do aceite. */
+  enviarRascunho(): Promise<boolean>;
+  dispensarNaoEnviado(chave: string): void;
   avisar(recusa: string | null): void;
   mostrarResultado(): void;
   carregarResultado(): Promise<void>;
@@ -82,6 +98,10 @@ const partidaVazia = (): Partida => ({
   situacao: null,
   enviando: false,
   recusa: null,
+  rascunho: '',
+  aCaminho: null,
+  noLimite: false,
+  naoEnviados: [],
   resultado: null,
   falhaDoResultado: null,
 });
@@ -101,6 +121,9 @@ export function criarLoja(
   agoraLocal: () => number = () => performance.now(),
 ): StoreApi<Loja> {
   let pararDeAcompanhar = () => {};
+  let alarme: ReturnType<typeof setTimeout> | undefined;
+  /** Campo cujo envio automático já disparou. É um só por campo. */
+  let jaDisparou: string | null = null;
 
   return createStore<Loja>()((set, get, loja) => {
     /** Uma falha de rede numa ação fora da partida vira `falha`, com a tela no mesmo lugar. */
@@ -116,16 +139,86 @@ export function criarLoja(
       }
     };
 
+    /** O campo fechou ou virou outro. O que sobrou nele vira aviso; o que está a caminho espera a resposta. */
+    const aoFecharCampo = (antes: Estado, depois: Estado): Partial<Partida> => {
+      const campo = campoAberto(antes);
+      if (!campo || campo.chave === campoAberto(depois)?.chave) return {};
+      const { rascunho, aCaminho, naoEnviados } = get();
+      const texto = semOEnviado(rascunho, aCaminho);
+      return {
+        rascunho: '',
+        noLimite: false,
+        ...(texto.trim()
+          ? { naoEnviados: [...naoEnviados, { chave: campo.chave, tipo: campo.tipo, texto }] }
+          : {}),
+      };
+    };
+
+    /** Refeito a cada evento e a cada acerto da hora: o prazo ou a conta dele pode ter mudado. */
+    const agendarEnvio = () => {
+      clearTimeout(alarme);
+      const { estado, hora } = get();
+      const campo = campoAberto(estado);
+      if (!campo || campo.prazoEm === null || !hora || campo.chave === jaDisparou) return;
+      const { chave, prazoEm } = campo;
+      alarme = setTimeout(() => void enviarNoLimite(chave), esperaAteOEnvio(prazoEm, hora, agoraLocal()));
+    };
+
+    const enviarNoLimite = async (chave: string) => {
+      jaDisparou = chave;
+      set({ noLimite: true });
+      // Envio manual em curso: se for aceito, o campo fica vazio e não há o que repetir.
+      await semEnvioEmCurso();
+      if (campoAberto(get().estado)?.chave === chave) await get().enviarRascunho();
+    };
+
+    const semEnvioEmCurso = () =>
+      new Promise<void>((pronto) => {
+        if (!get().enviando) return pronto();
+        const parar = loja.subscribe((s) => {
+          if (s.enviando) return;
+          parar();
+          pronto();
+        });
+      });
+
+    /**
+     * Envia um comando. `aoTerminar` entra na mesma atualização que destrava os botões: ninguém vê o campo
+     * destravado e ainda cheio com o que já foi aceito.
+     */
+    const despachar = async (
+      comando: ComandoDaTela,
+      aoTerminar: (aceito: boolean, s: Loja) => Partial<Partida> = () => ({}),
+    ): Promise<boolean> => {
+      const { sessaoId, enviando, estado } = get();
+      if (!sessaoId || enviando) return false;
+      set({ enviando: true, recusa: null });
+      let recusa: string | null = null;
+      try {
+        await porta.enviar(sessaoId, { ...comando, comandoId: crypto.randomUUID() } as ComandoDoAluno);
+        await proximoEvento(estado.ultimoSeq);
+      } catch (e) {
+        recusa = mensagemDoErro(e);
+      }
+      const aceito = recusa === null;
+      // Quem saiu da partida no meio do envio já está com o estado de outra.
+      if (get().sessaoId === sessaoId) set((s) => ({ enviando: false, recusa, ...aoTerminar(aceito, s) }));
+      return aceito;
+    };
+
     const receber = (ev: EventoPublico) => {
-      const { estado, eventos, hora, conectouEm, caso } = get();
-      if (ev.seq <= estado.ultimoSeq) return;
+      const { estado: antes, eventos, hora, conectouEm, caso } = get();
+      if (ev.seq <= antes.ultimoSeq) return;
+      const estado = evolve(antes, ev);
       set({
         eventos: [...eventos, ev],
-        estado: evolve(estado, ev),
+        estado,
+        ...aoFecharCampo(antes, estado),
         hora: hora && acertarHora(hora, ev.em, agoraLocal()),
         ...(ev.tipo === 'SEGMENTO_FALADO' && ev.autor === 'PROMOTOR' ? { linhaNovaEm: agoraLocal() } : {}),
         ...(ev.tipo === 'FASE_INICIADA' ? { recusa: null } : {}),
       });
+      agendarEnvio();
       // Depois de um F5, é a ata que diz qual caso e nível estão em jogo.
       if (ev.tipo === 'SESSAO_INICIADA' && !caso) void abrirCasoDaSessao(ev.casoId, ev.nivel);
       if (ev.tipo === 'VEREDITO_PROFERIDO' && conectouEm !== null && ev.em <= conectouEm)
@@ -141,17 +234,25 @@ export function criarLoja(
       }
     };
 
-    const acompanhar = (sessaoId: string) => {
+    const largarPartida = () => {
       pararDeAcompanhar();
+      clearTimeout(alarme);
+      jaDisparou = null;
+    };
+
+    const acompanhar = (sessaoId: string) => {
+      largarPartida();
       memoria.gravar(sessaoId);
       set({ ...partidaVazia(), sessaoId, tela: 'PLENARIO' });
       pararDeAcompanhar = porta.acompanhar(sessaoId, {
         aoEvento: receber,
-        aoHora: (hora) =>
+        aoHora: (hora) => {
           set((s) => ({
             hora: { ...hora, recebidaEm: agoraLocal() },
             conectouEm: s.conectouEm ?? hora.agora,
-          })),
+          }));
+          agendarEnvio();
+        },
         aoSituacao: (situacao) => {
           set({ situacao });
           // Depois de qualquer uma das três não vem mais nada: sem isto, o navegador ficaria reconectando.
@@ -164,7 +265,7 @@ export function criarLoja(
     };
 
     const esquecerPartida = () => {
-      pararDeAcompanhar();
+      largarPartida();
       memoria.apagar();
       set({ ...partidaVazia(), tela: 'ESCOLHA', caso: null });
     };
@@ -219,21 +320,38 @@ export function criarLoja(
           if (casoId) acompanhar((await porta.criarSessao(casoId, nivel)).id);
         }),
 
-      enviar: async (comando) => {
-        const { sessaoId, enviando, estado } = get();
-        if (!sessaoId || enviando) return false;
-        set({ enviando: true, recusa: null });
-        try {
-          await porta.enviar(sessaoId, { ...comando, comandoId: crypto.randomUUID() } as ComandoDoAluno);
-          await proximoEvento(estado.ultimoSeq);
-          return true;
-        } catch (e) {
-          set({ recusa: mensagemDoErro(e) });
-          return false;
-        } finally {
-          set({ enviando: false });
-        }
+      enviar: (comando) => despachar(comando),
+
+      escrever: (rascunho) => {
+        if (!get().noLimite) set({ rascunho });
       },
+
+      enviarRascunho: async () => {
+        const { estado, rascunho, enviando } = get();
+        const campo = campoAberto(estado);
+        const texto = rascunho.trim();
+        if (!campo || !texto || enviando) return false;
+        set({ aCaminho: rascunho });
+        return despachar(comandoDoCampo(campo, texto), (aceito, s) => {
+          const aberto = campoAberto(s.estado)?.chave === campo.chave;
+          if (aceito)
+            return { aCaminho: null, ...(aberto ? { rascunho: semOEnviado(s.rascunho, rascunho) } : {}) };
+          if (aberto) return { aCaminho: null };
+          // Recusado depois de o campo fechar. Junta com o que foi digitado durante o envio, se houver.
+          const { chave, tipo } = campo;
+          const resto = s.naoEnviados.find((n) => n.chave === chave)?.texto;
+          return {
+            aCaminho: null,
+            naoEnviados: [
+              ...s.naoEnviados.filter((n) => n.chave !== chave),
+              { chave, tipo, texto: resto ? `${texto} ${resto}` : texto },
+            ],
+          };
+        });
+      },
+
+      dispensarNaoEnviado: (chave) =>
+        set((s) => ({ naoEnviados: s.naoEnviados.filter((n) => n.chave !== chave) })),
 
       contestar: async (linhaContestadaSeq, intervencao) => {
         const { linhaNovaEm, hora, enviar } = get();

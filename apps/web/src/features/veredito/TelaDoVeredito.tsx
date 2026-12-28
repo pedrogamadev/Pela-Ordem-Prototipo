@@ -5,11 +5,20 @@ import { horaDaAta, NOME_DO_NIVEL, numeroDoCaso, QUESITOS, simNao } from '../../
 import { Botao, classes, Etiqueta, Recusa } from '../../lib/ui.tsx';
 import { type LinhaDaAta, linhaPorSeq, nomeDoAutor } from '../../sessao/ata.ts';
 import { useLoja } from '../../sessao/usar-loja.ts';
+import { TextosNaoEnviados } from '../plenario/TextoNaoEnviado.tsx';
 
 export function TelaDoVeredito() {
-  const { resultado, falhaDoResultado, carregarResultado, voltarParaEscolha, ia, casos, casoId } = useLoja(
-    (s) => s,
-  );
+  const {
+    resultado,
+    falhaDoResultado,
+    carregarResultado,
+    voltarParaEscolha,
+    naoEnviados,
+    dispensarNaoEnviado,
+    ia,
+    casos,
+    casoId,
+  } = useLoja((s) => s);
   const caso = casos?.find((c) => c.id === (resultado?.casoId ?? casoId));
   return (
     <>
@@ -24,6 +33,7 @@ export function TelaDoVeredito() {
         }
       />
       <main className="mx-auto max-w-[1136px] space-y-5 px-6 py-7">
+        <TextosNaoEnviados textos={naoEnviados} aoDispensar={dispensarNaoEnviado} />
         {falhaDoResultado && (
           <div className="flex items-center gap-4">
             <Recusa>{falhaDoResultado}</Recusa>

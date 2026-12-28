@@ -1,7 +1,8 @@
 import type { EventoPublico, ResultadoDaPartida } from '@pela-ordem/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDoServidor, type Ouvinte, type PortaDoServidor } from '../lib/servidor.ts';
 import { criarLoja, type Memoria } from './loja.ts';
+import { ANTECEDENCIA_DO_ENVIO_MS } from './rascunho.ts';
 
 const T = 1_000_000;
 const caso = {
@@ -36,7 +37,7 @@ const veredito: EventoPublico = {
   quesitos: [],
 };
 
-function montar(guardada: string | null = null) {
+function montar(guardada: string | null = null, agoraLocal: () => number = () => 0) {
   let salvo = guardada;
   const memoria: Memoria = {
     ler: () => salvo,
@@ -64,7 +65,7 @@ function montar(guardada: string | null = null) {
       return parar;
     }),
   } satisfies PortaDoServidor;
-  const loja = criarLoja(porta, memoria, () => 0);
+  const loja = criarLoja(porta, memoria, agoraLocal);
   const chegar = (...eventos: EventoPublico[]) => {
     for (const ev of eventos) ouvintes.at(-1)?.aoEvento(ev);
   };
@@ -159,5 +160,215 @@ describe('store da partida', () => {
     expect(porta.abandonar).toHaveBeenCalledWith('s1');
     expect(salvo()).toBeNull();
     expect(loja.getState()).toMatchObject({ tela: 'ESCOLHA', sessaoId: null, eventos: [] });
+  });
+});
+
+describe('envio automático perto do prazo', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const MIN = 60_000;
+  const defesa: EventoPublico[] = [
+    { seq: 1, em: T, tipo: 'SESSAO_INICIADA', casoId: '01-teste', nivel: 'MEDIO' },
+    { seq: 20, em: T, tipo: 'FASE_INICIADA', fase: 'DEFESA', prazoEm: T + 5 * MIN },
+    { seq: 21, em: T, tipo: 'PALAVRA_CONCEDIDA', participante: 'DEFESA' },
+  ];
+  const explicando: EventoPublico[] = [
+    { seq: 1, em: T, tipo: 'SESSAO_INICIADA', casoId: '01-teste', nivel: 'MEDIO' },
+    { seq: 2, em: T, tipo: 'FASE_INICIADA', fase: 'ACUSACAO', prazoEm: T + 5 * MIN },
+    { seq: 3, em: T, tipo: 'PALAVRA_CONCEDIDA', participante: 'ACUSACAO' },
+    {
+      seq: 5,
+      em: T,
+      tipo: 'INTERVENCAO_PEDIDA',
+      intervencao: 'PELA_ORDEM',
+      linhaContestadaSeq: 4,
+      prazoFundamentacaoEm: T + 45_000,
+    },
+    { seq: 6, em: T, tipo: 'FALA_PAUSADA', participante: 'ACUSACAO' },
+  ];
+  const falou = (seq: number, texto: string): EventoPublico => ({ seq, em: T, tipo: 'FALA_DO_ALUNO', texto });
+  const votacao: EventoPublico = { seq: 30, em: T, tipo: 'FASE_INICIADA', fase: 'QUESITOS', prazoEm: null };
+  const tarde = new ErroDoServidor(409, 'PRAZO_ESGOTADO', 'O tempo da defesa acabou.');
+
+  async function comPrazo(eventos: EventoPublico[], velocidade = 1) {
+    const m = montar(null, () => Date.now());
+    await m.loja.getState().iniciar();
+    await m.loja.getState().entrarNoPlenario();
+    m.ouvinte().aoHora({ agora: T, velocidade });
+    m.chegar(...eventos);
+    const enviados = () => m.porta.enviar.mock.calls.map(([, cmd]) => cmd);
+    const estado = () => m.loja.getState();
+    return { ...m, enviados, estado };
+  }
+
+  it('defesa: envia o texto do campo 1,5 s antes do prazo, uma única vez', async () => {
+    const { enviados, estado, chegar, ouvinte } = await comPrazo(defesa);
+    estado().escrever('  Na dúvida, absolvam. ');
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS - 1);
+    expect(enviados()).toEqual([]);
+    expect(estado().noLimite).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(enviados()).toEqual([expect.objectContaining({ tipo: 'FALAR', texto: 'Na dúvida, absolvam.' })]);
+    chegar(falou(22, 'Na dúvida, absolvam.'));
+    // A hora do servidor chega de novo e refaz a conta do prazo: não pode disparar outra vez.
+    ouvinte().aoHora({ agora: T + 5 * MIN - 1_400, velocidade: 1 });
+    await vi.advanceTimersByTimeAsync(MIN);
+    chegar(votacao);
+    expect(enviados()).toHaveLength(1);
+    expect(estado()).toMatchObject({ rascunho: '', noLimite: false, naoEnviados: [] });
+  });
+
+  it('a antecedência é em tempo de parede: no jogo 4 vezes mais rápido, o envio sai 1,5 s antes do fim real', async () => {
+    const { enviados, estado } = await comPrazo(defesa, 4);
+    estado().escrever('Absolvam.');
+    await vi.advanceTimersByTimeAsync((5 * MIN) / 4 - ANTECEDENCIA_DO_ENVIO_MS - 1);
+    expect(enviados()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(enviados()).toHaveLength(1);
+  });
+
+  it('explicação: envia para o pedido certo antes de o prazo dela vencer', async () => {
+    const { enviados, estado } = await comPrazo(explicando);
+    estado().escrever('Ela não viu o rosto.');
+    await vi.advanceTimersByTimeAsync(45_000 - ANTECEDENCIA_DO_ENVIO_MS);
+    expect(enviados()).toEqual([
+      expect.objectContaining({
+        tipo: 'FUNDAMENTAR_INTERVENCAO',
+        intervencaoSeq: 5,
+        transcricao: 'Ela não viu o rosto.',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['vazio', ''],
+    ['só com espaços', '  \n '],
+  ])('campo %s não envia nada, nem vira aviso', async (_, texto) => {
+    const { enviados, estado, chegar } = await comPrazo(defesa);
+    estado().escrever(texto);
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    chegar(votacao);
+    expect(enviados()).toEqual([]);
+    expect(estado().naoEnviados).toEqual([]);
+  });
+
+  it('envio manual ainda a caminho no limite: aceito, não é repetido', async () => {
+    const { porta, enviados, estado, chegar } = await comPrazo(defesa);
+    let aceitar = () => {};
+    porta.enviar.mockImplementationOnce(() => new Promise<void>((r) => (aceitar = r)));
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS - 100);
+    estado().escrever('Absolvam.');
+    const manual = estado().enviarRascunho();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(estado().noLimite).toBe(true);
+    chegar(falou(22, 'Absolvam.'));
+    aceitar();
+    expect(await manual).toBe(true);
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(enviados()).toHaveLength(1);
+  });
+
+  it('clicar em enviar com o automático a caminho não duplica', async () => {
+    const { porta, enviados, estado } = await comPrazo(defesa);
+    porta.enviar.mockImplementationOnce(() => new Promise<void>(() => {}));
+    estado().escrever('Absolvam.');
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS);
+    expect(await estado().enviarRascunho()).toBe(false);
+    expect(enviados()).toHaveLength(1);
+  });
+
+  it('envio manual recusado pouco antes do limite: o automático tenta uma vez', async () => {
+    const { porta, enviados, estado } = await comPrazo(defesa);
+    porta.enviar.mockRejectedValue(new ErroDoServidor(0, 'SEM_CONEXAO', 'Sem conexão.'));
+    estado().escrever('Absolvam.');
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS - 100);
+    expect(await estado().enviarRascunho()).toBe(false);
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(enviados()).toHaveLength(2);
+    expect(estado()).toMatchObject({ rascunho: 'Absolvam.', recusa: 'Sem conexão.' });
+  });
+
+  it.each(['antes', 'depois'])(
+    'automático recusado %s de o campo fechar: o texto aparece para o aluno',
+    async (quando) => {
+      const { porta, estado, chegar } = await comPrazo(defesa);
+      let recusar = () => {};
+      porta.enviar.mockImplementationOnce(
+        () => new Promise<void>((_, falhou) => (recusar = () => falhou(tarde))),
+      );
+      estado().escrever('Na dúvida, absolvam.');
+      await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS);
+      if (quando === 'depois') chegar(votacao);
+      recusar();
+      await vi.advanceTimersByTimeAsync(0);
+      if (quando === 'antes') chegar(votacao);
+      expect(estado()).toMatchObject({
+        rascunho: '',
+        naoEnviados: [{ tipo: 'DEFESA', texto: 'Na dúvida, absolvam.' }],
+      });
+      estado().dispensarNaoEnviado('DEFESA');
+      expect(estado().naoEnviados).toEqual([]);
+    },
+  );
+
+  it('explicação aceita com a decisão chegando antes da resposta HTTP: nada vira aviso', async () => {
+    const { porta, estado, chegar } = await comPrazo(explicando);
+    let aceitar = () => {};
+    porta.enviar.mockImplementationOnce(() => new Promise<void>((r) => (aceitar = r)));
+    estado().escrever('Ela não viu o rosto.');
+    const manual = estado().enviarRascunho();
+    chegar(
+      {
+        seq: 7,
+        em: T,
+        tipo: 'INTERVENCAO_FUNDAMENTADA',
+        intervencaoSeq: 5,
+        transcricao: 'Ela não viu o rosto.',
+      },
+      {
+        seq: 8,
+        em: T,
+        tipo: 'INTERVENCAO_DECIDIDA',
+        intervencaoSeq: 5,
+        decisao: 'DEFERIDA',
+        fala: 'Defiro.',
+      },
+      { seq: 9, em: T, tipo: 'FALA_RETOMADA', participante: 'ACUSACAO', prazoEm: T + 6 * MIN },
+    );
+    aceitar();
+    expect(await manual).toBe(true);
+    expect(estado()).toMatchObject({ rascunho: '', aCaminho: null, naoEnviados: [] });
+  });
+
+  it('o que foi digitado durante um envio fica no campo e vai no envio automático', async () => {
+    const { enviados, estado, chegar } = await comPrazo(defesa);
+    estado().escrever('Primeiro trecho.');
+    const manual = estado().enviarRascunho();
+    estado().escrever('Primeiro trecho. Segundo');
+    chegar(falou(22, 'Primeiro trecho.'));
+    await manual;
+    expect(estado().rascunho).toBe('Segundo');
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    expect(enviados()).toMatchObject([{ texto: 'Primeiro trecho.' }, { texto: 'Segundo' }]);
+  });
+
+  it('no limite o campo não aceita mais texto: nada entra depois do envio automático', async () => {
+    const { estado } = await comPrazo(defesa);
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS);
+    estado().escrever('Tarde demais');
+    expect(estado().rascunho).toBe('');
+  });
+
+  it('sair da partida cancela o envio automático', async () => {
+    const { enviados, estado } = await comPrazo(defesa);
+    estado().escrever('Absolvam.');
+    await estado().sairDaPartida();
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    expect(enviados()).toEqual([]);
   });
 });

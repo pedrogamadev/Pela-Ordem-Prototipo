@@ -232,6 +232,7 @@ A IA nunca escreve na ata direto. O orquestrador transforma a resposta dela num 
 |---|---|
 | Prazo da fundamentação (`NIVEIS.segundosParaFundamentar`) | 🟢 Fácil 60 s · 🟡 Médio 45 s · 🔴 Difícil 30 s. Vai no evento público, para o cronômetro da tela |
 | O que pode ser fundamentado | Só a intervenção pendente, uma vez, dentro do prazo |
+| Texto ainda no campo quando o prazo acaba | A tela o envia sozinha 1,5 s antes, em tempo real, uma vez só. Vale para a explicação e para a defesa. Se o servidor recusar, a tela mostra o texto ao aluno (`apps/web/src/sessao/rascunho.ts`) |
 | Prazo vencido sem explicação | `INDEFERIDA`, com fala fixa do juiz e `avaliadoPor: 'CODIGO'`. A fala é retomada e nenhum ponto é tirado. A linha conta como já contestada com aquele instrumento |
 | Pontos | Só com fundamentação |
 | Tempo da pausa | Não consome o prazo da acusação: a retomada empurra o prazo da fase |

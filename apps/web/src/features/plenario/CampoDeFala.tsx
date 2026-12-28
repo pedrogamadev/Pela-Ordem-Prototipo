@@ -1,10 +1,10 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react';
 import { Botao, classes, Recusa } from '../../lib/ui.tsx';
 import { useLoja } from '../../sessao/usar-loja.ts';
 
 /**
- * O campo em que a defesa fala: pergunta, explicação e debate. O texto só sai do campo depois que o servidor
- * aceita. No M6 a voz entra aqui.
+ * O campo em que a defesa fala: pergunta, explicação e debate. O texto mora no store, que sabe qual comando
+ * enviar e o envia sozinho perto do prazo. No M6 a voz entra aqui.
  */
 export function CampoDeFala({
   rotulo,
@@ -13,7 +13,7 @@ export function CampoDeFala({
   enviarCom,
   botao,
   bloqueio = null,
-  aoEnviar,
+  aviso = null,
   encerrar,
   focar = false,
   children,
@@ -25,7 +25,8 @@ export function CampoDeFala({
   botao: string;
   /** Por que não dá para escrever agora. O campo continua com o foco, só não aceita texto. */
   bloqueio?: string | null;
-  aoEnviar: (texto: string) => Promise<boolean>;
+  /** Aviso urgente, no lugar da dica de teclas. */
+  aviso?: string | null;
   encerrar?: { rotulo: string; acao: () => void };
   /** Leva o foco para o campo quando ele aparece. */
   focar?: boolean;
@@ -33,20 +34,19 @@ export function CampoDeFala({
 }) {
   const id = useId();
   const campo = useRef<HTMLTextAreaElement>(null);
-  const [texto, setTexto] = useState('');
-  const { enviando, recusa, avisar } = useLoja((s) => s);
+  const { rascunho, noLimite, enviando, recusa, escrever, enviarRascunho, avisar } = useLoja((s) => s);
+  const vazio = !rascunho.trim();
   const travado = enviando || bloqueio !== null;
+  const soLeitura = bloqueio !== null || noLimite;
+  const urgente = noLimite ? (vazio ? 'O tempo acabou.' : 'O tempo acabou. Enviando o seu texto…') : aviso;
 
   useEffect(() => {
     if (focar) campo.current?.focus();
   }, [focar]);
 
   const enviar = async () => {
-    const pronto = texto.trim();
-    if (!pronto || travado) return;
-    // Quem continuou digitando durante o envio não perde o que veio depois.
-    if (await aoEnviar(pronto))
-      setTexto((agora) => (agora.startsWith(texto) ? agora.slice(texto.length).trimStart() : agora));
+    if (vazio || travado) return;
+    await enviarRascunho();
     campo.current?.focus();
   };
 
@@ -72,10 +72,14 @@ export function CampoDeFala({
             {rotulo}
           </label>
           <span id={`${id}-ajuda`} className="text-xs text-suave">
+            <span role="status" className="font-medium text-alerta">
+              {bloqueio === null && urgente}
+            </span>
             {bloqueio ??
-              (enviarCom === 'ENTER'
-                ? 'Enter envia · Shift+Enter quebra a linha'
-                : 'Ctrl+Enter envia · Enter quebra a linha')}
+              (!urgente &&
+                (enviarCom === 'ENTER'
+                  ? 'Enter envia · Shift+Enter quebra a linha'
+                  : 'Ctrl+Enter envia · Enter quebra a linha'))}
           </span>
         </div>
         <textarea
@@ -83,14 +87,14 @@ export function CampoDeFala({
           id={id}
           aria-describedby={`${id}-ajuda`}
           rows={linhas}
-          value={texto}
-          readOnly={bloqueio !== null}
+          value={rascunho}
+          readOnly={soLeitura}
           placeholder={bloqueio ? '' : exemplo}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => escrever(e.target.value)}
           onKeyDown={aoTeclar}
           className={classes(
             'block w-full resize-none rounded-lg border border-[#465061] bg-fundo px-3 py-2 text-base leading-snug placeholder:text-[#8f8a80]',
-            bloqueio !== null && 'cursor-not-allowed opacity-60',
+            soLeitura && 'cursor-not-allowed opacity-60',
           )}
         />
         {recusa && (
@@ -101,16 +105,16 @@ export function CampoDeFala({
       </div>
       <div className="flex w-48 flex-col justify-end gap-2 max-sm:w-full">
         {children}
-        <Botao type="submit" estilo="primario" disabled={travado || !texto.trim()}>
+        <Botao type="submit" estilo="primario" disabled={travado || vazio}>
           {botao}
         </Botao>
         {encerrar && (
           <Botao
             disabled={travado}
             onClick={() =>
-              texto.trim()
-                ? avisar('Você tem um texto não enviado. Envie ou apague antes de encerrar.')
-                : encerrar.acao()
+              vazio
+                ? encerrar.acao()
+                : avisar('Você tem um texto não enviado. Envie ou apague antes de encerrar.')
             }
           >
             {encerrar.rotulo}

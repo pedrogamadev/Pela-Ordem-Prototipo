@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > Como sair do README para um protótipo que 5 a 10 alunos conseguem jogar.
-> A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md). Atualizado em 10/12/2026.
+> A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md). Atualizado em 28/12/2026.
 
 ## 📑 Sumário
 
@@ -60,7 +60,8 @@ stateDiagram-v2
 |---|---|
 | Convite por código | Login próprio, portal da faculdade |
 | Escolha do caso e do nível: Fácil e Médio | Nível Difícil (depende do documento surpresa, art. 479) |
-| Autos em texto antes do plenário | Linha do tempo visual dos autos, conversa com o cliente |
+| Conversa com o cliente antes dos autos, com falas e perguntas escritas no caso | Conversa livre com o cliente, por IA |
+| Autos em texto antes do plenário, com linha do tempo, quem é quem e progresso de leitura | — |
 | Inquirição: o aluno faz até 6 perguntas à testemunha | Inquirição pelo promotor e pedido de indeferimento |
 | Acusação com a fala liberada no ritmo da fala | Aparte de 30 s |
 | Pela ordem contestando a linha da ata | — |
@@ -103,7 +104,8 @@ flowchart LR
     M2 --> M5["M5<br/>API"]
     M4 --> M42["M4.2<br/>Tela<br/>local"]
     M42 --> M44["M4.4<br/>Personagens"]
-    M44 --> M6["M6<br/>Web"]
+    M44 --> M45["M4.5<br/>Antes do<br/>plenário"]
+    M45 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -112,7 +114,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M6,M7 entrega
+    class M42,M44,M45,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -209,6 +211,19 @@ Jogar no navegador antes de existir a API com banco, para descobrir se o jogo pr
 
 **Pronto quando:** no plenário, cada personagem aparece com a sua ilustração, a expressão acompanha a emoção da fala, e nada rola nem se sobrepõe em 1366 x 768.
 
+### M4.5 · Antes do plenário
+
+Quem abre o jogo entende o caso antes de ler os autos inteiros. O fluxo passa a ser escolha, conversa com o cliente, autos e plenário.
+
+- [x] Cartaz do caso só com réu, promotor e juiz. O promotor muda de rosto conforme o nível
+- [x] Conversa com o cliente em cena: falas em ordem fixa e, no fim, perguntas opcionais. Caso sem perguntas vai direto aos autos
+- [x] Seis cenários em SVG, sem dependência nova. Quem pede menos movimento vê tudo parado e o texto inteiro
+- [x] Autos agrupados por etapa, com a explicação de cada tipo de documento, quem aparece nele e o que já foi lido
+- [x] Linha do tempo que só recebe os horários dos documentos abertos
+- [x] Checagem no cadastro: horário que não está escrito no documento reprova o caso
+
+**Pronto quando:** dá para ir da escolha ao plenário só com o teclado, sem erro no console, e o F5 no plenário mantém o que já foi lido.
+
 ### M5 · API
 
 - [ ] Fastify + Prisma 7 (5 tabelas) + `prisma.config.ts`
@@ -224,7 +239,7 @@ Jogar no navegador antes de existir a API com banco, para descobrir se o jogo pr
 
 - [ ] Entrada pelo convite
 - [x] Escolha do caso e do nível (M4.2)
-- [x] Autos em texto (M4.2)
+- [x] Autos em texto (M4.2), com as ajudas de leitura (M4.5)
 - [x] Plenário (M4.2): ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, painel de autos
 - [ ] `CampoDeFala` com a porta `ReconhecimentoDeVoz` (segurar ESPAÇO, transcrição parcial, cair para texto sem suporte)
 - [x] Veredito (M4.2): quesitos abrindo voto a voto, pontos separados do veredito, bastidores

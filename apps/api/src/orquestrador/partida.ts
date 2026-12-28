@@ -463,7 +463,8 @@ export class Partida {
             decisao: 'DEFERIDA',
             fala: FALAS_DO_JUIZ.juizIndisponivel,
             correcaoCerta: null,
-            motivo: `juiz indisponível: ${(e as Error).message}`,
+            // O motivo vai para o aluno depois do veredito: o detalhe do erro fica só no aviso.
+            motivo: 'O juiz (IA) não respondeu. A manifestação foi registrada sem avaliação.',
             avaliadoPor: 'CODIGO',
           };
         }

@@ -13,6 +13,7 @@ export type LinhaDaAta = {
   seq: number;
   autor: Autor;
   fase: FaseId;
+  /** Sempre vazia no navegador: o evento público não leva as alegações. */
   alegacoes: Alegacao[];
 };
 
@@ -28,13 +29,14 @@ export type IntervencaoRegistrada = {
 
 export type Estado = {
   status: 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'ENCERRADA';
+  /** No navegador só vêm o caso e o nível: o resto não está no evento público. */
   sessao: {
     casoId: string;
-    casoVersao: number;
-    casoHash: string;
     nivel: Nivel;
-    semente: number;
-    ritoVersao: string;
+    casoVersao?: number;
+    casoHash?: string;
+    semente?: number;
+    ritoVersao?: string;
   } | null;
   fase: FaseId | null;
   fasesOcorridas: FaseId[];

@@ -10,10 +10,11 @@
     "verificar": "pnpm run lint && pnpm run tipos && pnpm run test && pnpm run validar-casos",
     "lint": "biome check .",
     "formatar": "biome check --write .",
-    "tipos": "tsc -p tsconfig.json",
+    "tipos": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "test": "vitest run",
     "validar-casos": "tsx scripts/validar-casos.ts",
     "jogar": "tsx scripts/jogar-no-terminal.ts",
+    "tela": "tsx scripts/tela.ts",
     "test:provedores": "vitest run --config vitest.provedores.config.ts",
     "eval": "tsx scripts/evals/rodar.ts"
   },
@@ -24,6 +25,7 @@
     "@types/node": "^24.10.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   }

@@ -1,8 +1,11 @@
-import type { EventoInterno } from '@pela-ordem/contracts';
+import type { EventoInterno, EventoPublico } from '@pela-ordem/contracts';
 import type { Estado } from './estado.ts';
 
-/** Aplica um evento ao estado. Roda igual na API, no navegador e no replay. */
-export function evolve(estado: Estado, ev: EventoInterno): Estado {
+/**
+ * Aplica um evento ao estado. Roda igual na API, no navegador e no replay. O navegador só recebe eventos
+ * públicos: o que eles não trazem (alegações, semente, votos) fica vazio, e o que a tela mostra sai igual.
+ */
+export function evolve(estado: Estado, ev: EventoInterno | EventoPublico): Estado {
   const e: Estado = { ...estado, ultimoSeq: Math.max(estado.ultimoSeq, ev.seq) };
   switch (ev.tipo) {
     case 'SESSAO_INICIADA':
@@ -11,11 +14,15 @@ export function evolve(estado: Estado, ev: EventoInterno): Estado {
         status: 'EM_ANDAMENTO',
         sessao: {
           casoId: ev.casoId,
-          casoVersao: ev.casoVersao,
-          casoHash: ev.casoHash,
           nivel: ev.nivel,
-          semente: ev.semente,
-          ritoVersao: ev.ritoVersao,
+          ...('casoHash' in ev
+            ? {
+                casoVersao: ev.casoVersao,
+                casoHash: ev.casoHash,
+                semente: ev.semente,
+                ritoVersao: ev.ritoVersao,
+              }
+            : {}),
         },
       };
     case 'FASE_INICIADA':
@@ -35,7 +42,12 @@ export function evolve(estado: Estado, ev: EventoInterno): Estado {
         ...e,
         linhas: {
           ...e.linhas,
-          [ev.seq]: { seq: ev.seq, autor: ev.autor, fase: e.fase ?? 'ABERTURA', alegacoes: ev.alegacoes },
+          [ev.seq]: {
+            seq: ev.seq,
+            autor: ev.autor,
+            fase: e.fase ?? 'ABERTURA',
+            alegacoes: 'alegacoes' in ev ? ev.alegacoes : [],
+          },
         },
       };
     case 'PERGUNTA_FEITA':
@@ -85,7 +97,8 @@ export function evolve(estado: Estado, ev: EventoInterno): Estado {
       return {
         ...e,
         pontos: e.pontos + ev.pontos,
-        armadilhasPontuadas: [...e.armadilhasPontuadas, ev.armadilhaId],
+        armadilhasPontuadas:
+          'armadilhaId' in ev ? [...e.armadilhasPontuadas, ev.armadilhaId] : e.armadilhasPontuadas,
       };
     case 'VOTOS_REGISTRADOS':
       return { ...e, votos: ev.votos };
@@ -98,6 +111,6 @@ export function evolve(estado: Estado, ev: EventoInterno): Estado {
   }
 }
 
-export function reconstruir(eventos: readonly EventoInterno[], inicial: Estado): Estado {
+export function reconstruir(eventos: readonly (EventoInterno | EventoPublico)[], inicial: Estado): Estado {
   return eventos.reduce(evolve, inicial);
 }

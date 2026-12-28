@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 // e rodam só por `pnpm test:provedores`.
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/*.real.test.ts'],
     passWithNoTests: true,
   },

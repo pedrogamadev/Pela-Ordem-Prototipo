@@ -46,12 +46,26 @@ export const DocumentoDoAlunoSchema = z
   .strict();
 export type DocumentoDoAluno = z.infer<typeof DocumentoDoAlunoSchema>;
 
+const PessoaSchema = z.object({ nome: z.string() }).strict();
+
+/** Quem aparece no plenário: o nome, e o id que acha a ilustração da testemunha. Nada do que cada um sabe. */
+export const PersonagensDoAlunoSchema = z
+  .object({
+    juiz: PessoaSchema,
+    promotor: PessoaSchema,
+    reu: PessoaSchema,
+    testemunha: PessoaSchema.extend({ id: z.string() }),
+  })
+  .strict();
+export type PersonagensDoAluno = z.infer<typeof PersonagensDoAlunoSchema>;
+
 /** GET /casos/:id?nivel= : o que o aluno lê antes do plenário. */
 export const CasoDoAlunoSchema = z
   .object({
     id: z.string(),
     titulo: z.string(),
     nivel: NivelSchema,
+    personagens: PersonagensDoAlunoSchema,
     autos: z.array(DocumentoDoAlunoSchema),
     conversaComCliente: z.array(z.string()),
     dicas: z

@@ -12,9 +12,11 @@ const VEREDITO_NA_TELA_MS = 2_200;
 /** Os votos chegam juntos. A tela abre um de cada vez, por quesito, e só depois diz o veredito. */
 export function Votacao({
   eventos,
+  casoId,
   aoTerminar,
 }: {
   eventos: readonly EventoPublico[];
+  casoId: string | null;
   aoTerminar: () => void;
 }) {
   const votos = eventos.filter((e) => e.tipo === 'VOTO_ABERTO');
@@ -75,7 +77,7 @@ export function Votacao({
           </span>
         )}
       </p>
-      <Jurados />
+      <Jurados casoId={casoId} />
     </section>
   );
 }

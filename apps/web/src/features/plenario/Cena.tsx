@@ -1,12 +1,21 @@
-import type { Emocao } from '@pela-ordem/contracts';
+import type { Autor, CasoDoAluno, Emocao } from '@pela-ordem/contracts';
 import type { ReactNode } from 'react';
 import { NOME_DA_EMOCAO } from '../../lib/formato.ts';
 import { classes, Etiqueta, type Tom } from '../../lib/ui.tsx';
 import type { Acoes, Instrumento } from '../../sessao/acoes.ts';
 import type { LinhaDaAta } from '../../sessao/ata.ts';
 import type { Cena as DadosDaCena } from '../../sessao/cena.ts';
+import { type Expressao, expressoes } from '../../sessao/expressoes.ts';
 import { BotoesDeContestacao } from './Contestar.tsx';
-import { type EtiquetaDaFigura, Figura, Silhueta } from './Figura.tsx';
+import {
+  BANCADA,
+  type EtiquetaDaFigura,
+  Figura,
+  Ilustracao,
+  LugarDaEtiqueta,
+  luz,
+  NomeEPapel,
+} from './Figura.tsx';
 
 const TOM_DA_EMOCAO: Record<Emocao, Tom> = {
   neutro: 'neutro',
@@ -15,72 +24,77 @@ const TOM_DA_EMOCAO: Record<Emocao, Tom> = {
   confiante: 'quente',
 };
 
-const JURADOS = [
-  { pele: '#c9a27c', roupa: '#43516a' },
-  { pele: '#8a5a3c', roupa: '#643f56' },
-  { pele: '#e0b894', roupa: '#37604a' },
-  { pele: '#6b4a35', roupa: '#57553f' },
-  { pele: '#d3a780', roupa: '#33456f' },
-  { pele: '#a87a55', roupa: '#694a35' },
-  { pele: '#f0cdb0', roupa: '#454953' },
-];
+const JURADOS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'];
 
-function etiquetaDe(linha: LinhaDaAta | null, falando: boolean): EtiquetaDaFigura | undefined {
-  if (!linha?.emocao) return falando ? { texto: 'com a palavra', tom: 'azul' } : undefined;
-  const emocao = NOME_DA_EMOCAO[linha.emocao];
-  return { texto: falando ? `${emocao} · falando` : emocao, tom: TOM_DA_EMOCAO[linha.emocao] };
+function etiquetaDe({ emocao, aVista }: Expressao, falando: boolean): EtiquetaDaFigura | undefined {
+  if (!aVista) return falando ? { texto: 'com a palavra', tom: 'azul' } : undefined;
+  const nome = NOME_DA_EMOCAO[emocao];
+  return { texto: falando ? `${nome} · falando` : nome, tom: TOM_DA_EMOCAO[emocao] };
 }
 
 export function Cena({
   cena,
+  caso,
   acoes,
   pausada,
   travado,
   aoContestar,
 }: {
   cena: DadosDaCena;
+  /** `null` até o caso chegar, como logo depois de um F5. */
+  caso: Pick<CasoDoAluno, 'id' | 'personagens'> | null;
   acoes: Acoes;
   pausada: boolean;
   travado: boolean;
   aoContestar: (seq: number, instrumento: Instrumento) => void;
 }) {
   const { falando, balao } = cena;
-  const doBalao = (autor: LinhaDaAta['autor']) => (balao?.autor === autor ? balao : null);
+  const casoId = caso?.id ?? null;
+  const pessoas = caso?.personagens;
+  const rosto = expressoes(cena, pausada);
+  const doPapel = (autor: Autor) => ({
+    casoId,
+    emocao: rosto[autor].emocao,
+    falando: falando === autor,
+    etiqueta: etiquetaDe(rosto[autor], falando === autor),
+  });
+  const juiz = doPapel('JUIZ');
   return (
     <section
       aria-label="Plenário"
-      className="flex h-full min-h-0 flex-col justify-between gap-3 overflow-y-auto rounded-2xl border border-borda-quente bg-plenario p-4 lg:baixa:gap-1.5 lg:baixa:px-4 lg:baixa:py-2.5"
+      className="flex h-full min-h-0 flex-col justify-between gap-2 overflow-y-auto rounded-2xl border border-borda-quente bg-plenario px-3 py-2 lg:baixa:gap-1 lg:baixa:py-1"
     >
-      <div className="flex flex-col items-center gap-2 lg:baixa:grid lg:baixa:grid-cols-[1fr_auto_1fr] lg:baixa:items-center">
-        <span className="hidden lg:baixa:block" />
-        <div className="flex flex-col items-center gap-1">
-          <div
-            className={classes(
-              'flex w-36 justify-center rounded-t-xl border-b-4 bg-[#2a221a] px-3 pt-3 lg:baixa:pt-1.5',
-              falando === 'JUIZ' ? 'border-destaque' : 'border-[#4a3a27]',
-            )}
-          >
-            <Silhueta pele="#c9a27c" roupa="#0e1013" toga className="h-[clamp(2.75rem,8.5vh,4.5rem)]" />
-          </div>
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            Juiz presidente
-            {cena.juiz?.emocao && falando === 'JUIZ' && (
-              <Etiqueta tom={TOM_DA_EMOCAO[cena.juiz.emocao]}>{NOME_DA_EMOCAO[cena.juiz.emocao]}</Etiqueta>
-            )}
-          </p>
+      {/* O juiz fica no meio, com o nome de um lado e a fala do outro: ela entra e sai sem mover ninguém. */}
+      <div className="flex flex-col items-center gap-x-4 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-start">
+        <div className="text-center max-md:order-1 md:flex md:h-(--altura-juiz) md:flex-col md:items-end md:justify-center md:text-right">
+          <NomeEPapel nome={pessoas?.juiz.nome} papel="Presidente do júri" />
+          <LugarDaEtiqueta etiqueta={juiz.etiqueta} />
         </div>
-        <FalaDoJuiz linha={cena.juiz} />
+        <div
+          className={classes(
+            'rounded-2xl border-[3px]',
+            juiz.falando ? 'border-destaque' : 'border-transparent',
+          )}
+        >
+          <Ilustracao
+            casoId={casoId}
+            papel={{ juiz: pessoas?.juiz.id ?? '' }}
+            emocao={juiz.emocao}
+            className={classes('mx-6 aspect-square h-(--altura-juiz)', luz(juiz.falando))}
+          />
+          <div className={classes(BANCADA, 'h-3 rounded-b-xl border-[#4a3a27] baixa:h-2')} />
+        </div>
+        <FalaDoJuiz linha={cena.juiz} encurtar={pausada} />
       </div>
 
       <div className="flex items-end gap-3 max-sm:flex-wrap max-sm:justify-center">
         <Figura
-          nome="Promotor"
-          pele="#bb8d66"
-          roupa="var(--color-promotor)"
-          falando={falando === 'PROMOTOR'}
-          etiqueta={etiquetaDe(doBalao('PROMOTOR'), falando === 'PROMOTOR')}
+          {...doPapel('PROMOTOR')}
+          papel={{ promotor: pessoas?.promotor.id ?? '' }}
+          nome={pessoas?.promotor.nome}
+          descricao="Promotor"
         />
-        <div className="flex min-w-0 flex-1 flex-col justify-end self-stretch pb-7 lg:baixa:pb-5 max-sm:order-last max-sm:basis-full">
+        <div className="flex min-w-0 flex-1 flex-col justify-center self-stretch max-sm:order-last max-sm:basis-full">
           <BalaoDoMeio
             cena={cena}
             pausada={pausada}
@@ -98,37 +112,38 @@ export function Cena({
         </div>
         {cena.convidado === 'TESTEMUNHA' ? (
           <Figura
-            nome="Testemunha"
-            pele="#d9b596"
-            roupa="#5a5170"
-            falando={falando === 'TESTEMUNHA'}
-            etiqueta={etiquetaDe(doBalao('TESTEMUNHA'), falando === 'TESTEMUNHA')}
+            {...doPapel('TESTEMUNHA')}
+            papel={{ testemunha: pessoas?.testemunha.id ?? '' }}
+            nome={pessoas?.testemunha.nome}
+            descricao="Testemunha"
           />
         ) : (
-          <Figura nome="Réu" pele="#d3a780" roupa="#4a5363" falando={false} />
+          <Figura {...doPapel('REU')} papel="reu" nome={pessoas?.reu.nome} descricao="Réu" />
         )}
-        <Figura
-          nome="Você · defesa"
-          pele="#c08a64"
-          roupa="var(--color-defesa)"
-          falando={falando === 'DEFESA'}
-          etiqueta={etiquetaDe(null, falando === 'DEFESA')}
-        />
+        <Figura {...doPapel('DEFESA')} papel="defesa" nome="Você" descricao="Defesa" />
       </div>
 
-      <Jurados />
+      <Jurados casoId={casoId} />
     </section>
   );
 }
 
-function FalaDoJuiz({ linha }: { linha: LinhaDaAta | null }) {
-  if (!linha) return <span className="hidden lg:baixa:block" />;
+/** A ponta indica o juiz, à esquerda. */
+const FALA_DO_JUIZ =
+  'max-w-xl rounded-xl bg-balao px-4 py-2 text-tinta max-md:order-2 md:self-center md:justify-self-start md:rounded-bl-sm motion-safe:animate-surgir';
+
+function FalaDoJuiz({
+  linha,
+  encurtar,
+}: {
+  linha: LinhaDaAta | null;
+  /** Na contestação seguinte, a decisão anterior cede espaço. O texto inteiro está na ata. */
+  encurtar: boolean;
+}) {
+  if (!linha) return null;
   if (!linha.decisao)
     return (
-      <p
-        key={linha.seq}
-        className="max-w-xl rounded-xl bg-balao px-4 py-2 text-center font-serif text-balance text-tinta motion-safe:animate-surgir"
-      >
+      <p key={linha.seq} className={classes(FALA_DO_JUIZ, 'font-serif leading-snug')}>
         {linha.texto}
       </p>
     );
@@ -137,10 +152,7 @@ function FalaDoJuiz({ linha }: { linha: LinhaDaAta | null }) {
     <div
       key={linha.seq}
       role="status"
-      className={classes(
-        'max-w-xl rounded-xl border-2 bg-balao px-4 py-2 text-tinta motion-safe:animate-surgir',
-        deferida ? 'border-positivo' : 'border-alerta',
-      )}
+      className={classes(FALA_DO_JUIZ, 'border-2', deferida ? 'border-positivo' : 'border-alerta')}
     >
       <p
         className={classes(
@@ -150,7 +162,7 @@ function FalaDoJuiz({ linha }: { linha: LinhaDaAta | null }) {
       >
         <span aria-hidden>{deferida ? '✓' : '✗'}</span> {deferida ? 'Pedido deferido' : 'Pedido indeferido'}
       </p>
-      <p className="font-serif leading-snug">{linha.texto}</p>
+      <p className={classes('font-serif leading-snug', encurtar && 'line-clamp-3')}>{linha.texto}</p>
     </div>
   );
 }
@@ -192,7 +204,7 @@ function BalaoDoMeio({
             balao.destacar && 'outline-4 outline-destaque',
           )}
         >
-          <p className="line-clamp-6 leading-snug">“{balao.texto}”</p>
+          <p className="line-clamp-8 leading-snug [@media(max-height:719px)]:line-clamp-6">“{balao.texto}”</p>
           {rodape}
         </div>
       ) : (
@@ -212,15 +224,23 @@ function BalaoDoMeio({
   );
 }
 
-export function Jurados() {
+/** Não recebe voto nenhum, de propósito: o voto é secreto, e nada aqui pode apontar um jurado. */
+export function Jurados({ casoId }: { casoId: string | null }) {
   return (
-    <div className="rounded-xl bg-[#221d18] px-4 py-2 lg:baixa:flex lg:baixa:items-center lg:baixa:gap-6 lg:baixa:py-1.5">
-      <p className="shrink-0 text-xs text-suave">Conselho de sentença · 7 jurados</p>
-      <div className="mt-1.5 flex justify-between px-2 lg:baixa:mt-0 lg:baixa:flex-1">
-        {JURADOS.map((j) => (
-          <Silhueta key={j.roupa} {...j} className="h-[clamp(1.75rem,6vh,3rem)] min-w-0" />
+    <div>
+      <div className="flex justify-evenly px-2">
+        {JURADOS.map((jurado) => (
+          <Ilustracao
+            key={jurado}
+            casoId={casoId}
+            papel={{ jurado }}
+            className={classes('aspect-[190/277] h-(--altura-jurado)', luz(false))}
+          />
         ))}
       </div>
+      <p className={classes(BANCADA, 'rounded-b-xl border-[#4a3a27] py-0.5 text-center text-xs text-suave')}>
+        Conselho de sentença · 7 jurados
+      </p>
     </div>
   );
 }

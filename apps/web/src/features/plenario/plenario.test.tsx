@@ -1,5 +1,6 @@
 import type { EventoPublico } from '@pela-ordem/contracts';
 import { estadoInicial } from '@pela-ordem/engine';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { acoesPossiveis } from '../../sessao/acoes.ts';
@@ -22,9 +23,29 @@ const linha = {
   destacar: false,
   contestacoes: [],
 } satisfies ItemDaAta;
-const ver = (item: ItemDaAta, instrumentos: ('PELA_ORDEM' | 'PROTESTO_EM_ATA')[]) =>
+/** Os dois elencos: o cargo muda, e nenhum rótulo pode supor o gênero. */
+const ELENCOS = [
+  { promotor: 'Promotor', juiz: 'Juíza' },
+  { promotor: 'Promotora', juiz: 'Juiz' },
+] as const;
+type Elenco = (typeof ELENCOS)[number];
+const doElenco = ({ promotor, juiz }: Elenco) => ({
+  juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: juiz },
+  promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: promotor },
+});
+const ver = (
+  item: ItemDaAta,
+  instrumentos: ('PELA_ORDEM' | 'PROTESTO_EM_ATA')[],
+  elenco: Elenco = ELENCOS[0],
+) =>
   renderToStaticMarkup(
-    <Item item={item} instrumentos={instrumentos} travado={false} aoContestar={() => {}} />,
+    <Item
+      item={item}
+      pessoas={doElenco(elenco)}
+      instrumentos={instrumentos}
+      travado={false}
+      aoContestar={() => {}}
+    />,
   );
 
 describe('linha do promotor na ata', () => {
@@ -44,9 +65,21 @@ describe('linha do promotor na ata', () => {
     expect(ver(linha, [])).not.toContain('<button');
   });
 
+  it.each(ELENCOS)('o autor da linha é $promotor, e o da decisão é $juiz', (elenco) => {
+    expect(ver(linha, [], elenco)).toContain(`>${elenco.promotor}</strong>`);
+    const decisao = { ...linha, autor: 'JUIZ', etiqueta: 'deferida', decisao: 'DEFERIDA' } as const;
+    expect(ver(decisao, [], elenco)).toContain(`>${elenco.juiz}</strong>`);
+  });
+
+  it('o botão explica quando usar cada instrumento sem supor o gênero de quem acusa', () => {
+    const html = ver(linha, ['PELA_ORDEM', 'PROTESTO_EM_ATA'], ELENCOS[1]);
+    expect(html).toContain('title="Pela ordem: a acusação distorceu um fato"');
+    expect(html).toContain('title="Protesto: a acusação usou um argumento que a lei proíbe"');
+  });
+
   it('mostra o que já foi pedido e o que o juiz decidiu', () => {
     const pedida = { instrumento: 'PROTESTO_EM_ATA', decisao: null } as const;
-    expect(ver({ ...linha, contestacoes: [pedida] }, [])).toContain('aguardando o juiz');
+    expect(ver({ ...linha, contestacoes: [pedida] }, [])).toContain('aguardando a decisão');
     expect(ver({ ...linha, contestacoes: [{ ...pedida, decisao: 'INDEFERIDA' }] }, [])).toContain(
       'indeferida',
     );
@@ -69,8 +102,8 @@ describe('personagens na cena', () => {
   const caso = {
     id: '01-x',
     personagens: {
-      juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-      promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+      juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' as const },
+      promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' as const },
       reu: { nome: 'Fulano Réu' },
       testemunha: { id: 'tereza', nome: 'Tereza' },
     },
@@ -89,7 +122,7 @@ describe('personagens na cena', () => {
     balao: null,
     pergunta: 'Viu o rosto?',
   };
-  const naCena = (cena: DadosDaCena, doCaso: typeof caso | null = caso, pausada = false) =>
+  const naCena = (cena: DadosDaCena, doCaso: ComponentProps<typeof Cena>['caso'] = caso, pausada = false) =>
     renderToStaticMarkup(
       <Cena
         cena={cena}
@@ -116,6 +149,21 @@ describe('personagens na cena', () => {
     expect(html).not.toContain('Juiz presidente');
   });
 
+  it.each(ELENCOS)(
+    'a figura da acusação diz $promotor, e quem preside continua "Presidente do júri"',
+    (elenco) => {
+      const html = texto(
+        naCena(acusacao, { ...caso, personagens: { ...caso.personagens, ...doElenco(elenco) } }),
+      );
+      expect(html).toContain(`|Dr. Promotor|${elenco.promotor}|`);
+      expect(html).toContain('|Presidente do júri|');
+    },
+  );
+
+  it('antes da primeira linha, a cena avisa que a acusação vai começar', () => {
+    expect(texto(naCena({ ...acusacao, balao: null }))).toContain('A acusação vai começar');
+  });
+
   it('cada papel com a sua ilustração, e as 4 expressões de quem muda de rosto já na página', () => {
     const html = naCena(inquiricao);
     for (const endereco of [
@@ -137,9 +185,9 @@ describe('personagens na cena', () => {
   });
 
   it('a etiqueta diz a emoção da fala e, na pausa, a reação do promotor', () => {
-    expect(texto(naCena(acusacao))).toContain('|Promotor|irritado · falando|');
+    expect(texto(naCena(acusacao))).toContain('|Promotor|irritação · falando|');
     const pausada = { ...acusacao, falando: 'DEFESA', balao: linha } as const;
-    expect(texto(naCena(pausada, caso, true))).toContain('|Promotor|irritado|');
+    expect(texto(naCena(pausada, caso, true))).toContain('|Promotor|irritação|');
     expect(texto(naCena(pausada, caso, true))).toContain('|Defesa|com a palavra|');
   });
 
@@ -155,6 +203,7 @@ describe('personagens na cena', () => {
     expect(html).not.toContain('<img');
     expect(html.match(/<svg/g)).toHaveLength(11);
     expect(texto(html)).toContain('|Presidente do júri|');
+    expect(texto(html)).toContain('|Acusação|');
   });
 
   it('sem a imagem da emoção usa o neutro, e sem o neutro usa a silhueta', () => {
@@ -179,8 +228,8 @@ describe('consultar os autos pela cena', () => {
   const caso = {
     id: '01-x',
     personagens: {
-      juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-      promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+      juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' as const },
+      promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' as const },
       reu: { nome: 'Fulano Réu' },
       testemunha: { id: 'tereza', nome: 'Tereza' },
     },

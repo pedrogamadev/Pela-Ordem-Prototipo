@@ -10,7 +10,7 @@
       "Protestar quando a pronúncia vira argumento de autoridade (CPP, art. 478, I)",
       "Cruzar horários para desmontar uma testemunha"
     ],
-    "versao": 1,
+    "versao": 3,
     "status": "REVISAO_JURIDICA",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -382,10 +382,10 @@
       "tituloCurto": "Denúncia",
       "dataDocumento": "2026-05-15",
       "dataJuntada": "2026-05-15",
-      "assinadoPor": "Promotor de Justiça Henrique Sales",
+      "assinadoPor": "Promotora de Justiça Celina Rocha",
       "conteudo": "O Ministério Público denuncia Damião Ferreira Lopes como incurso no art. 121, caput, do Código Penal. Consta que, na madrugada de 18/04/2026, no pátio da Metalúrgica Serra Clara, o denunciado matou Tiago Ramos Vidal com um tiro. Dias antes, em 02/04, os dois discutiram no portão, e o denunciado disse à vítima que, se aparecesse ali de novo, ia se arrepender. A testemunha Nivaldo Teles Barreto declarou ter visto o disparo.",
       "etapa": "JUSTICA",
-      "pessoas": ["henrique", "damiao", "tiago", "nivaldo"],
+      "pessoas": ["celina", "damiao", "tiago", "nivaldo"],
       "horarios": [],
       "fatosCitados": [
         { "fatoId": "F1", "fiel": true, "trecho": "Tiago morreu no pátio da Metalúrgica Serra Clara." },
@@ -431,10 +431,10 @@
       "tituloCurto": "Nivaldo · em juízo",
       "dataDocumento": "2026-07-08",
       "dataJuntada": "2026-07-08",
-      "assinadoPor": "Juíza Helena Prado",
+      "assinadoPor": "Juiz Anselmo Queiroz",
       "conteudo": "A testemunha confirmou o depoimento da delegacia. Disse que estava na porta do galpão e viu o vigia atirar, com o rapaz parado e sem nada na mão. Confirmou a frase dita no portão em 02/04. Perguntada pela defesa, disse que ficou na porta do galpão o tempo todo e que não usou o telefone naquela noite.",
       "etapa": "JUSTICA",
-      "pessoas": ["nivaldo", "damiao", "helena"],
+      "pessoas": ["nivaldo", "damiao", "anselmo"],
       "horarios": [],
       "fatosCitados": [
         {
@@ -456,10 +456,10 @@
       "tituloCurto": "Damião · em juízo",
       "dataDocumento": "2026-07-08",
       "dataJuntada": "2026-07-08",
-      "assinadoPor": "Juíza Helena Prado",
+      "assinadoPor": "Juiz Anselmo Queiroz",
       "conteudo": "O acusado confirmou que atirou. Disse que mandou o homem parar, que ele avançou com um ferro e acertou seu braço, que recuou até a parede da guarita e atirou uma vez. Disse que só reconheceu Tiago depois. Sobre a frase do portão, disse que falou em chamar a polícia, não em machucar ninguém. Disse que não viu Nivaldo no pátio antes de ligar para o 190.",
       "etapa": "JUSTICA",
-      "pessoas": ["damiao", "tiago", "nivaldo", "helena"],
+      "pessoas": ["damiao", "tiago", "nivaldo", "anselmo"],
       "horarios": [],
       "fatosCitados": [
         {
@@ -514,10 +514,10 @@
       "tituloCurto": "Decisão de pronúncia",
       "dataDocumento": "2026-09-10",
       "dataJuntada": "2026-09-10",
-      "assinadoPor": "Juíza Helena Prado",
+      "assinadoPor": "Juiz Anselmo Queiroz",
       "conteudo": "Há prova da materialidade e indícios suficientes de autoria, que o acusado não nega. A legítima defesa não está demonstrada de forma tão clara que permita absolver desde já, e cabe aos jurados decidir sobre ela. Esta decisão não antecipa juízo de culpa. Pronuncio Damião Ferreira Lopes como incurso no art. 121, caput, do Código Penal, para julgamento pelo Tribunal do Júri.",
       "etapa": "JUSTICA",
-      "pessoas": ["helena", "damiao"],
+      "pessoas": ["anselmo", "damiao"],
       "horarios": [],
       "fatosCitados": [
         { "fatoId": "F2", "fiel": true, "trecho": "Há prova da materialidade e a autoria não é negada." },
@@ -578,21 +578,23 @@
   ],
   "personagens": {
     "juiz": {
-      "id": "helena-prado",
-      "nome": "Dra. Helena Prado",
+      "id": "anselmo-queiroz",
+      "nome": "Dr. Anselmo Queiroz",
+      "cargo": "Juiz",
       "estilo": {
-        "FACIL": "Tolerante e didática. Explica a decisão em linguagem clara.",
-        "MEDIO": "Objetiva e formal. Decide em poucas palavras.",
-        "DIFICIL": "Rígida com tempo e pertinência."
+        "FACIL": "Paciente e didático. Explica a decisão em linguagem clara, como quem dá aula.",
+        "MEDIO": "Seco e formal. Decide em uma frase e não repete.",
+        "DIFICIL": "Rígido com tempo e pertinência."
       }
     },
     "promotor": {
-      "id": "henrique-sales",
-      "nome": "Dr. Henrique Sales",
+      "id": "celina-rocha",
+      "nome": "Dra. Celina Rocha",
+      "cargo": "Promotora",
       "estilo": {
-        "FACIL": "Passivo. Frases curtas e simples, pouca retórica.",
-        "MEDIO": "Firme. Retórica de tribuna, frases de efeito, fala direto aos jurados.",
-        "DIFICIL": "Agressivo. Interrompe, ironiza e pressiona."
+        "FACIL": "Passiva. Frases curtas e simples, pouca retórica.",
+        "MEDIO": "Firme e fria. Fala baixo, faz pausas e encara os jurados. Prefere a frase seca ao discurso inflamado.",
+        "DIFICIL": "Agressiva. Interrompe, ironiza e pressiona."
       },
       "estrategia": [
         "Mostrar o motivo: a frase dita no portão em 02/04, dezesseis dias antes da morte",
@@ -655,8 +657,8 @@
     { "id": "damiao", "nome": "Damião Ferreira Lopes", "quem": "Réu, seu cliente", "figura": "REU" },
     { "id": "tiago", "nome": "Tiago Ramos Vidal", "quem": "Vítima, ex-empregado da fábrica" },
     { "id": "nivaldo", "nome": "Nivaldo Teles Barreto", "quem": "Testemunha", "figura": "TESTEMUNHA" },
-    { "id": "henrique", "nome": "Dr. Henrique Sales", "quem": "Promotor", "figura": "PROMOTOR" },
-    { "id": "helena", "nome": "Dra. Helena Prado", "quem": "Juíza", "figura": "JUIZ" },
+    { "id": "celina", "nome": "Dra. Celina Rocha", "quem": "Promotora", "figura": "PROMOTOR" },
+    { "id": "anselmo", "nome": "Dr. Anselmo Queiroz", "quem": "Juiz", "figura": "JUIZ" },
     { "id": "rosangela", "nome": "Rosângela Dutra", "quem": "Copeira da fábrica" },
     { "id": "otavio", "nome": "Otávio Brandão", "quem": "Gerente da fábrica" },
     { "id": "neide", "nome": "Neide Teles Barreto", "quem": "Quem recebeu a ligação" },
@@ -664,6 +666,42 @@
     { "id": "sonia", "nome": "Dra. Sônia Matos", "quem": "Médica-legista" },
     { "id": "lauro", "nome": "Lauro Teixeira", "quem": "Perito criminal" }
   ],
+  "prologo": {
+    "cenas": [
+      {
+        "quadro": "MURO",
+        "dia": "2026-04-18",
+        "documentoId": "D1",
+        "texto": "Madrugada. Alguém pula o muro de uma fábrica."
+      },
+      { "quadro": "DISPARO", "dia": "2026-04-18", "documentoId": "D1", "texto": "Um tiro." },
+      {
+        "quadro": "LIGACAO",
+        "dia": "2026-04-18",
+        "hora": "02h13",
+        "documentoId": "D1",
+        "texto": "O próprio vigia chama a polícia."
+      },
+      {
+        "quadro": "BOLETIM",
+        "dia": "2026-04-18",
+        "documentoId": "D1",
+        "texto": "O caso vai para o papel. Vítima: ██████ ██████"
+      },
+      {
+        "quadro": "DEPOIMENTO",
+        "dia": "2026-04-18",
+        "documentoId": "D3",
+        "texto": "Uma testemunha diz que viu o tiro."
+      },
+      {
+        "quadro": "REU",
+        "dia": "2026-09-10",
+        "documentoId": "D15",
+        "texto": "Legítima defesa ou vingança? O júri decide."
+      }
+    ]
+  },
   "conversaComCliente": {
     "cena": [
       {
@@ -755,7 +793,7 @@
       "fase": "ACUSACAO",
       "niveis": ["FACIL", "MEDIO"],
       "fatoIds": ["F13"],
-      "falaRoteirizada": "E lembrem: a juíza, que conhece a lei, já examinou essa história de legítima defesa e mandou o réu a júri. Se ela não se convenceu, por que os senhores se convenceriam?",
+      "falaRoteirizada": "E lembrem: o juiz, que conhece a lei, já examinou essa história de legítima defesa e mandou o réu a júri. Se ele não se convenceu, por que os senhores se convenceriam?",
       "emocao": "confiante",
       "instrumentoCorreto": "PROTESTO_EM_ATA",
       "reacaoEsperada": "Protesto para que conste em ata: a acusação usou a decisão de pronúncia como argumento de autoridade, o que o CPP, art. 478, I, proíbe. A pronúncia só manda o caso a júri, não diz que o réu é culpado.",

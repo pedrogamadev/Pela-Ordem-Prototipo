@@ -64,11 +64,11 @@ function DuranteAAcusacao({ caso }: { caso: CasoDoAluno | null }) {
     <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
       <p>
         <strong className="text-destaque">Pela ordem</strong>{' '}
-        <span className="text-suave">quando ele distorce um fato dos autos.</span>
+        <span className="text-suave">quando a acusação distorce um fato dos autos.</span>
       </p>
       <p>
         <strong className="text-destaque">Protesto</strong>{' '}
-        <span className="text-suave">quando ele usa um argumento que a lei proíbe.</span>
+        <span className="text-suave">quando a acusação usa um argumento que a lei proíbe.</span>
       </p>
       {caso && <Dicas dicas={caso.dicas} />}
       {recusa && <Recusa>{recusa}</Recusa>}
@@ -116,13 +116,13 @@ function Explicacao({ acoes, intervencaoSeq }: { acoes: Acoes; intervencaoSeq: n
       <CampoDeFala
         // Pedido novo, campo novo.
         key={intervencaoSeq}
-        rotulo={`${nome}, Excelência: explique ao juiz o que está errado`}
-        exemplo="Diga o que o promotor falou de errado e o que consta nos autos ou na lei."
+        rotulo={`${nome}, Excelência: explique o que está errado`}
+        exemplo="Diga o que a acusação falou de errado e o que consta nos autos ou na lei."
         linhas={2}
         enviarCom="ENTER"
         botao="Enviar explicação"
         focar
-        bloqueio={acoes.explicar === null ? 'O juiz está decidindo. Aguarde.' : null}
+        bloqueio={acoes.explicar === null ? 'Decisão em andamento. Aguarde.' : null}
       >
         {explicacao && (
           <p role="timer" className="text-center text-sm text-suave">

@@ -1,15 +1,18 @@
-import type { CasePack, EventoInterno, EventoPublico, Nivel } from '@pela-ordem/contracts';
+import type { Autor, CasePack, EventoInterno, EventoPublico, Nivel } from '@pela-ordem/contracts';
 import { type Estado, NIVEIS, projetarPublico } from '@pela-ordem/engine';
 import type { AvaliacaoDaPartida } from '../../apps/api/src/agentes/avaliador.ts';
 import { autosDoNivel } from '../../apps/api/src/agentes/contexto.ts';
 
-const AUTOR = {
-  JUIZ: 'Juiz',
-  PROMOTOR: 'Promotor',
-  DEFESA: 'Você',
-  TESTEMUNHA: 'Testemunha',
-  REU: 'Réu',
-} as const;
+/** O juiz e o promotor são chamados pelo cargo que está no caso. */
+type ComCargo = Record<'juiz' | 'promotor', { cargo: string }>;
+const nomeDoAutor = (autor: Autor, { juiz, promotor }: ComCargo): string =>
+  ({
+    JUIZ: juiz.cargo,
+    PROMOTOR: promotor.cargo,
+    DEFESA: 'Você',
+    TESTEMUNHA: 'Testemunha',
+    REU: 'Réu',
+  })[autor];
 const FASE: Record<string, string> = {
   ABERTURA: 'Abertura da sessão',
   INQUIRICAO: 'Inquirição da testemunha',
@@ -40,7 +43,7 @@ export function formatarConversa({ cena, perguntas }: CasePack['conversaComClien
 }
 
 /** O terminal faz o papel do navegador: só mostra a projeção pública de cada evento. */
-export function formatarEvento(ev: EventoInterno, estado: Estado): string | null {
+export function formatarEvento(ev: EventoInterno, estado: Estado, pessoas: ComCargo): string | null {
   const p: EventoPublico | null = projetarPublico(ev, estado);
   if (!p) return null;
   switch (p.tipo) {
@@ -51,7 +54,7 @@ export function formatarEvento(ev: EventoInterno, estado: Estado): string | null
     case 'PALAVRA_CONCEDIDA':
       return null;
     case 'SEGMENTO_FALADO':
-      return `[${p.seq}] ${AUTOR[p.autor]} (${p.emocao}): ${p.texto}${p.destacar ? '  ★' : ''}`;
+      return `[${p.seq}] ${nomeDoAutor(p.autor, pessoas)} (tom ${p.emocao}): ${p.texto}${p.destacar ? '  ★' : ''}`;
     case 'PERGUNTA_FEITA':
       return `[${p.seq}] Você (pergunta ${p.numero}): ${p.texto}`;
     case 'FALA_DO_ALUNO':
@@ -65,11 +68,11 @@ export function formatarEvento(ev: EventoInterno, estado: Estado): string | null
     case 'FALA_RETOMADA':
       return '   … a acusação retoma a palavra';
     case 'FALA_CONCLUIDA':
-      return `   … o promotor terminou: ${mmss(p.encerraEm - p.em)} para a última contestação`;
+      return `   … a acusação terminou: ${mmss(p.encerraEm - p.em)} para a última contestação`;
     case 'TEMPO_ESGOTADO':
       return `⏱  Tempo esgotado: ${FASE[p.fase] ?? p.fase}`;
     case 'INTERVENCAO_DECIDIDA':
-      return `[${p.seq}] Juiz (${p.decisao === 'DEFERIDA' ? 'deferida' : 'indeferida'}): ${p.fala}`;
+      return `[${p.seq}] ${pessoas.juiz.cargo} (${p.decisao === 'DEFERIDA' ? 'deferida' : 'indeferida'}): ${p.fala}`;
     case 'PONTOS_CONCEDIDOS':
       return null;
     case 'VOTO_ABERTO':

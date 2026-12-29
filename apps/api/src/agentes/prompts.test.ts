@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { carregarCaso } from '../casos/carregar.ts';
 import type { LlmPorta, PedidoLlm } from '../llm/porta.ts';
 import { PROMPT_AVALIADOR } from './avaliador.ts';
+import { visaoDoJuiz, visaoDoPromotor } from './contexto.ts';
 import { PROMPT_JUIZ } from './juiz.ts';
 import { PROMPT_JURADOS } from './jurados.ts';
 import { falarComoPromotor, PROMPT_PROMOTOR } from './promotor.ts';
@@ -36,10 +37,13 @@ describe('prompts em uso', () => {
   const versoes = [PROMPT_PROMOTOR, PROMPT_TESTEMUNHA, PROMPT_JUIZ, PROMPT_JURADOS, PROMPT_AVALIADOR];
 
   it('a versão de cada um dos cinco agentes existe em prompts/, e a versão anterior continua lá', () => {
-    expect(versoes).toEqual(['promotor.v2', 'testemunha.v1', 'juiz.v3', 'jurados.v2', 'avaliador.v1']);
+    expect(versoes).toEqual(['promotor.v3', 'testemunha.v2', 'juiz.v4', 'jurados.v3', 'avaliador.v2']);
     const arquivos = readdirSync(PASTA);
-    for (const v of [...versoes, 'promotor.v1', 'juiz.v1', 'juiz.v2', 'jurados.v1'])
-      expect(arquivos).toContain(`${v}.md`);
+    for (const v of versoes) {
+      const [agente, n] = v.split('.v');
+      for (let antiga = 1; antiga <= Number(n); antiga++)
+        expect(arquivos).toContain(`${agente}.v${antiga}.md`);
+    }
   });
 
   it('o carregador entrega o prompt em LF, sem depender do fim de linha do arquivo', () => {
@@ -53,6 +57,32 @@ describe('prompts em uso', () => {
           .trim(),
       ).toBe(texto);
     }
+  });
+
+  it('nenhum prompt em uso supõe o gênero de quem acusa ou de quem preside o júri', () => {
+    const SUPOE = /juíza|\b[ao] promotora?\b/i;
+    for (const v of versoes) expect(carregarPrompt(v), v).not.toMatch(SUPOE);
+    // Autoteste: as versões anteriores supunham.
+    for (const v of ['promotor.v2', 'juiz.v3', 'jurados.v2', 'avaliador.v1', 'testemunha.v1'])
+      expect(carregarPrompt(v), v).toMatch(SUPOE);
+  });
+
+  it.each([PROMPT_PROMOTOR, PROMPT_JUIZ])('%s: manda falar de si no gênero do cargo', (v) => {
+    expect(carregarPrompt(v)).toContain(
+      'Seu nome e seu cargo estão em "Seu estilo neste nível". Fale de si no gênero do cargo.',
+    );
+  });
+
+  it('o nome vem com o cargo de cada caso', () => {
+    const estilo = (texto: string) => texto.match(/## Seu estilo neste nível\n([^.]+\.[^.]+\.)/)?.[1];
+    const cargos = [caso, vigia].map((c) => [
+      estilo(visaoDoPromotor(c, 'MEDIO', [])),
+      estilo(visaoDoJuiz(c, 'MEDIO')),
+    ]);
+    expect(cargos).toEqual([
+      ['Dr. Henrique Sales, Promotor.', 'Dra. Helena Prado, Juíza.'],
+      ['Dra. Celina Rocha, Promotora.', 'Dr. Anselmo Queiroz, Juiz.'],
+    ]);
   });
 
   it('nenhum prompt traz um marcador de verdade como exemplo', () => {

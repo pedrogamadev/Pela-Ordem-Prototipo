@@ -207,7 +207,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
     case 'PEDIR_INTERVENCAO': {
       const impedimento = podeIntervir(estado, rito, cmd);
       if (impedimento) return { ok: false, erro: impedimento };
-      if (estado.pausa) return erro('INTERVENCAO_PENDENTE', 'Aguarde o juiz decidir a intervenção anterior.');
+      if (estado.pausa) return erro('INTERVENCAO_PENDENTE', 'Aguarde a decisão da intervenção anterior.');
       if (prazoVencido(estado, agora)) return erro('PRAZO_ESGOTADO', 'O tempo da acusação acabou.');
       const linha = estado.linhas[cmd.linhaContestadaSeq];
       if (linha?.autor !== 'PROMOTOR' || linha.fase !== estado.fase) {
@@ -241,7 +241,7 @@ function decidirSemNumerar(estado: Estado, cmd: Comando, agora: number): Resulta
       const intervencao = intervencaoPendente(estado, cmd.intervencaoSeq);
       if (!intervencao) return semPendencia();
       if (intervencao.fundamentada)
-        return erro('JA_FUNDAMENTADA', 'Esta intervenção já foi fundamentada. Aguarde o juiz.');
+        return erro('JA_FUNDAMENTADA', 'Esta intervenção já foi fundamentada. Aguarde a decisão.');
       return {
         ok: true,
         valor: [

@@ -160,7 +160,15 @@ export function TelaDoPlenario() {
             aoTrocar={trocarDeAba}
             novas={novas}
             documentos={caso?.autos.length ?? 0}
-            ata={<Ata itens={itens} acoes={acoes} travado={enviando} aoContestar={aoContestar} />}
+            ata={
+              <Ata
+                itens={itens}
+                pessoas={caso?.personagens}
+                acoes={acoes}
+                travado={enviando}
+                aoContestar={aoContestar}
+              />
+            }
             autos={
               caso && (
                 <AutosNaColuna
@@ -248,10 +256,13 @@ function Cronometro() {
   );
 }
 
-const QUEM_FALA: Partial<Record<string, string>> = { ACUSACAO: ' · promotor', DEFESA: ' · você' };
-
 function Trilha() {
   const fase = useLoja((s) => s.estado.fase);
+  const promotor = useLoja((s) => s.caso?.personagens.promotor);
+  const quemFala: Partial<Record<string, string>> = {
+    ...(promotor && { ACUSACAO: ` · ${promotor.cargo.toLowerCase()}` }),
+    DEFESA: ' · você',
+  };
   const fases = RITO_PROTOTIPO.fases.filter((f) => f.ligada);
   const atual = fase === 'ENCERRADA' ? fases.length - 1 : fases.findIndex((f) => f.id === fase);
   return (
@@ -269,7 +280,7 @@ function Trilha() {
             )}
           >
             {NOME_DA_FASE[f.id]}
-            {QUEM_FALA[f.id]}
+            {quemFala[f.id]}
           </li>
         ))}
       </ol>

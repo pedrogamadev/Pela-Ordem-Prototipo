@@ -41,7 +41,7 @@ export function CartaoDoCaso({
 }
 
 /**
- * O réu na frente, com o promotor e a juíza atrás. Fechado, os três cabem na faixa à vista; aberto, eles se
+ * O réu na frente, com o promotor e o juiz atrás. Fechado, os três cabem na faixa à vista; aberto, eles se
  * afastam. Sem mouse, os detalhes estão sempre à vista, e todos sobem para o texto não cobrir os rostos.
  */
 function Elenco({ caso, aberto }: { caso: CasoResumo; aberto: boolean }) {

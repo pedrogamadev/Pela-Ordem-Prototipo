@@ -24,7 +24,12 @@ import {
 import type { Problema } from '@pela-ordem/contracts/painel';
 import { type ErroDeRito, type Estado, projetarPublico } from '@pela-ordem/engine';
 import { type CasoCarregado, carregarCaso, PASTA_CASOS } from '../apps/api/src/casos/carregar.ts';
-import { casoDoAluno, pontosPossiveis, resumoDoCaso } from '../apps/api/src/casos/visao-do-aluno.ts';
+import {
+  casoDoAluno,
+  pontosPossiveis,
+  prologoDoAluno,
+  resumoDoCaso,
+} from '../apps/api/src/casos/visao-do-aluno.ts';
 import type { ModoIa } from '../apps/api/src/llm/fabrica.ts';
 import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import { RegistroLlm } from '../apps/api/src/llm/registro.ts';
@@ -366,6 +371,8 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
           anotarPreparo(c.caso.ficha.id, nivel);
           return responder(res, 200, casoDoAluno(c.caso, nivel));
         }
+        case 'GET casos/:id/prologo':
+          return responder(res, 200, prologoDoAluno(casoPedido(id ?? '').caso));
         case 'POST sessoes':
           return responder(res, 201, criarSessao(await lerJson(req)));
         case 'GET sessoes/:id/eventos':

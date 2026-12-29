@@ -40,6 +40,7 @@ export const enviarJson = <T>(caminho: string, corpo: unknown) =>
 export const servidorHttp: PortaDoServidor = {
   saude: () => pedir('/saude'),
   listarCasos: () => pedir('/casos'),
+  abrirPrologo: (casoId) => pedir(`/casos/${encodeURIComponent(casoId)}/prologo`),
   abrirCaso: (casoId, nivel) => pedir(`/casos/${encodeURIComponent(casoId)}?nivel=${nivel}`),
   criarSessao: (casoId, nivel) => enviarJson('/sessoes', { casoId, nivel }),
   enviar: (sessaoId, comando) => enviarJson(`/sessoes/${sessaoId}/comandos`, comando),

@@ -1,4 +1,5 @@
 import { Cabecalho } from '../../Cabecalho.tsx';
+import { som } from '../../lib/som.ts';
 import { Botao, Recusa } from '../../lib/ui.tsx';
 import { useLoja } from '../../sessao/usar-loja.ts';
 import { Catalogo } from './Catalogo.tsx';
@@ -35,7 +36,14 @@ export function TelaDeEscolha() {
             >
               Casos
             </h2>
-            <Catalogo casos={casos} aoEscolher={escolherCaso} />
+            <Catalogo
+              casos={casos}
+              aoEscolher={(casoId) => {
+                // Dentro do clique: é só nele que o navegador libera o som.
+                som.ligar();
+                void escolherCaso(casoId);
+              }}
+            />
           </section>
         )}
       </main>

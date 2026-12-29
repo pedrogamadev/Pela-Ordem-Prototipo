@@ -11,8 +11,8 @@ const caso: CasoResumo = {
   niveis: ['FACIL', 'MEDIO'],
   duracaoMin: 25,
   personagens: {
-    juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-    promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+    juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' },
+    promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' },
     reu: { nome: 'Fulano Réu' },
   },
 };
@@ -34,5 +34,13 @@ describe('cartaz do caso', () => {
     for (const texto of ['Fulano Réu', 'seu cliente', 'Dr. Promotor', 'Dra. Juíza', 'O caso', 'Homicídio'])
       expect(html).toContain(texto);
     expect(html).not.toMatch(/alt="[^"]/);
+  });
+
+  it.each(['Promotor', 'Promotora'] as const)('quem acusa aparece como "%s, contra você"', (cargo) => {
+    const { personagens } = caso;
+    const outro = { ...caso, personagens: { ...personagens, promotor: { ...personagens.promotor, cargo } } };
+    const html = renderToStaticMarkup(<Cartaz caso={outro} humorDoPromotor="neutro" />);
+    expect(html).toContain(`>${cargo}, contra você<`);
+    expect(html).toContain('>Presidente do júri<');
   });
 });

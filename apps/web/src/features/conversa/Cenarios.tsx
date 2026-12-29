@@ -107,7 +107,7 @@ function Parlatorio() {
 
 const GARRAFAS = ['#5b6f4a', '#8a5a2c', '#6d3a33', '#4b6470', '#8f7a3a', '#5a4a6b', '#7b4a2a', '#4f6b58'];
 
-function Bar() {
+export function Bar() {
   const sombra = '#0d0705';
   return (
     <>
@@ -164,20 +164,10 @@ function Bar() {
   );
 }
 
-export function Rua() {
+/** A rua do bar, escura e sem ninguém. */
+export function RuaVazia() {
   return (
     <>
-      <defs>
-        {[
-          { id: 'rua-azul', cor: '#4f7ae0', cx: 0.12 },
-          { id: 'rua-vermelho', cor: '#d0443d', cx: 0.88 },
-        ].map(({ id, cor, cx }) => (
-          <radialGradient key={id} id={id} cx={cx} cy="0.75" r="0.8">
-            <stop offset="0" stopColor={cor} stopOpacity="0.9" />
-            <stop offset="1" stopColor={cor} stopOpacity="0" />
-          </radialGradient>
-        ))}
-      </defs>
       <rect width="1600" height="900" fill="#0f1420" />
       <circle cx="560" cy="120" r="34" fill="#c5d0e6" opacity="0.75" />
       {/* Prédios do fundo. */}
@@ -205,6 +195,26 @@ export function Rua() {
       {/* Poste apagado. */}
       <path d="M584 640V170C584 144 604 134 640 134" fill="none" stroke="#070a10" strokeWidth="13" />
       <path d="M628 124H700L688 146H632Z" fill="#070a10" />
+    </>
+  );
+}
+
+/** A mesma rua, depois que a polícia chegou. */
+export function Rua() {
+  return (
+    <>
+      <defs>
+        {[
+          { id: 'rua-azul', cor: '#4f7ae0', cx: 0.12 },
+          { id: 'rua-vermelho', cor: '#d0443d', cx: 0.88 },
+        ].map(({ id, cor, cx }) => (
+          <radialGradient key={id} id={id} cx={cx} cy="0.75" r="0.8">
+            <stop offset="0" stopColor={cor} stopOpacity="0.9" />
+            <stop offset="1" stopColor={cor} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      <RuaVazia />
       {/* A luz da viatura, que está fora do quadro. */}
       <rect
         width="1600"
@@ -307,7 +317,7 @@ const COLUNAS = [500, 640, 780, 920, 1060];
 const ANDARES = [70, 210, 350, 490];
 const ACESA = { x: 780, y: 350 };
 
-function Janela() {
+export function Janela() {
   return (
     <>
       <defs>
@@ -415,7 +425,7 @@ function Escritorio() {
 }
 
 /** O pátio da fábrica, de madrugada. Vazio: o que aconteceu ali ainda vai ser provado. */
-function Patio() {
+export function Patio() {
   const sombra = '#070a11';
   return (
     <>

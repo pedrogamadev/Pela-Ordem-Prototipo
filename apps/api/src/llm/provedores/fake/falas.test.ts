@@ -76,7 +76,7 @@ describe('falas gravadas por caso', () => {
   });
 
   it('CP, art. 25: na legítima defesa, quem absolve vota SIM na autoria; no caso 01, NAO', () => {
-    const ata = '[1] Defesa: Foi legítima defesa. Na dúvida, absolvam.\n[2] Juiz (deferida): Conste.';
+    const ata = '[1] Defesa: Foi legítima defesa. Na dúvida, absolvam.\n[2] Presidência (deferida): Conste.';
     const quemAbsolve = (sistema: string) =>
       Object.values(JSON.parse(jurados(pedido(sistema, ata))) as Record<string, Record<string, unknown>>)
         .filter((v) => v.absolve === 'SIM')

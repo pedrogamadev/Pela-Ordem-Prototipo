@@ -1,9 +1,8 @@
 import type { Autor, CasoDoAluno, Emocao } from '@pela-ordem/contracts';
 import type { ReactNode } from 'react';
-import { NOME_DA_EMOCAO } from '../../lib/formato.ts';
-import { classes, Etiqueta, type Tom } from '../../lib/ui.tsx';
+import { classes, Etiqueta } from '../../lib/ui.tsx';
 import type { Acoes, Instrumento } from '../../sessao/acoes.ts';
-import type { LinhaDaAta } from '../../sessao/ata.ts';
+import { cargoDoPromotor, type LinhaDaAta } from '../../sessao/ata.ts';
 import type { Cena as DadosDaCena } from '../../sessao/cena.ts';
 import type { Figura as Personagem } from '../../sessao/consulta.ts';
 import { type Expressao, expressoes } from '../../sessao/expressoes.ts';
@@ -20,19 +19,20 @@ import {
   NomeEPapel,
 } from './Figura.tsx';
 
-const TOM_DA_EMOCAO: Record<Emocao, Tom> = {
-  neutro: 'neutro',
-  nervoso: 'amarelo',
-  irritado: 'vermelho',
-  confiante: 'quente',
+/** Substantivos: "irritação" serve para o promotor e para a promotora, e cabe na largura da figura. */
+const ETIQUETA_DA_EMOCAO: Record<Emocao, EtiquetaDaFigura> = {
+  neutro: { texto: 'calma', tom: 'neutro' },
+  nervoso: { texto: 'tensão', tom: 'amarelo' },
+  irritado: { texto: 'irritação', tom: 'vermelho' },
+  confiante: { texto: 'confiança', tom: 'quente' },
 };
 
 const JURADOS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'];
 
 function etiquetaDe({ emocao, aVista }: Expressao, falando: boolean): EtiquetaDaFigura | undefined {
   if (!aVista) return falando ? { texto: 'com a palavra', tom: 'azul' } : undefined;
-  const nome = NOME_DA_EMOCAO[emocao];
-  return { texto: falando ? `${nome} · falando` : nome, tom: TOM_DA_EMOCAO[emocao] };
+  const { texto, tom } = ETIQUETA_DA_EMOCAO[emocao];
+  return { texto: falando ? `${texto} · falando` : texto, tom };
 }
 
 export function Cena({
@@ -106,7 +106,7 @@ export function Cena({
           {...doPapel('PROMOTOR')}
           papel={{ promotor: pessoas?.promotor.id ?? '' }}
           nome={pessoas?.promotor.nome}
-          descricao="Promotor"
+          descricao={cargoDoPromotor(pessoas)}
           consulta={consultas.PROMOTOR}
         />
         <div className="flex min-w-0 flex-1 flex-col justify-center self-stretch max-sm:order-last max-sm:basis-full">
@@ -203,7 +203,7 @@ function BalaoDoMeio({
     falando === 'TESTEMUNHA'
       ? 'A testemunha está pensando na resposta'
       : falando === 'PROMOTOR'
-        ? 'O promotor vai começar a acusação'
+        ? 'A acusação vai começar'
         : null;
   return (
     <>

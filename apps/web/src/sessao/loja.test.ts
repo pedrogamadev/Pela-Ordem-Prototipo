@@ -1,4 +1,4 @@
-import type { EventoPublico, ResultadoDaPartida, Saude } from '@pela-ordem/contracts';
+import type { EventoPublico, PrologoDoAluno, ResultadoDaPartida, Saude } from '@pela-ordem/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDoServidor, type Ouvinte, type PortaDoServidor } from '../lib/servidor.ts';
 import { criarLoja, type Memoria } from './loja.ts';
@@ -12,8 +12,8 @@ const caso = {
   resumo: '',
   nivel: 'MEDIO' as const,
   personagens: {
-    juiz: { id: 'juiza', nome: 'Juíza' },
-    promotor: { id: 'promotor', nome: 'Promotor' },
+    juiz: { id: 'juiza', nome: 'Juíza', cargo: 'Juíza' as const },
+    promotor: { id: 'promotor', nome: 'Promotor', cargo: 'Promotor' as const },
     reu: { nome: 'Réu' },
     testemunha: { id: 'tereza', nome: 'Tereza' },
   },
@@ -24,6 +24,11 @@ const caso = {
     perguntas: [],
   },
   dicas: { modo: 'QUANDO_PEDIR' as const, itens: [] },
+};
+const prologo: PrologoDoAluno = {
+  cenas: [{ quadro: 'BAR', dia: '2026-03-14', texto: 'Dois homens discutem.' }],
+  testemunhaId: 'tereza',
+  temFotoDaVitima: false,
 };
 const resultado: ResultadoDaPartida = {
   casoId: '01-teste',
@@ -96,6 +101,7 @@ function montar(
         },
       },
     ]),
+    abrirPrologo: vi.fn(async () => prologo),
     abrirCaso: vi.fn(async () => caso),
     criarSessao: vi.fn(async () => ({ id: 's1' })),
     enviar: vi.fn(async (_id: string, _cmd: unknown) => {}),
@@ -141,10 +147,37 @@ describe('antes do plenário', () => {
     await loja.getState().conversarComCliente();
     expect(loja.getState()).toMatchObject({ tela: 'CONVERSA', caso });
     loja.getState().lerAutos();
+    expect(loja.getState().tela).toBe('AVISO');
+    loja.getState().aceitarAviso();
     expect(loja.getState().tela).toBe('AUTOS');
     loja.getState().reverConversa();
     expect(loja.getState().tela).toBe('CONVERSA');
     expect(porta.abrirCaso).toHaveBeenCalledTimes(1);
+  });
+
+  it('o aviso de ficção aparece uma vez por partida: rever a conversa volta direto aos autos', async () => {
+    const { loja } = montar();
+    await loja.getState().iniciar();
+    await loja.getState().conversarComCliente();
+    loja.getState().lerAutos();
+    loja.getState().aceitarAviso();
+    loja.getState().reverConversa();
+    loja.getState().lerAutos();
+    expect(loja.getState().tela).toBe('AUTOS');
+
+    // Outra partida: o aviso volta.
+    loja.getState().voltarAoCaso();
+    await loja.getState().conversarComCliente();
+    loja.getState().lerAutos();
+    expect(loja.getState().tela).toBe('AVISO');
+  });
+
+  it('se a história não carregar, o caso abre direto na dificuldade, sem falha', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    porta.abrirPrologo.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
+    await loja.getState().escolherCaso('01-teste');
+    expect(loja.getState()).toMatchObject({ tela: 'CASO', casoId: '01-teste', prologo: null, falha: null });
   });
 
   it('caso que não abre: continua na escolha, com o motivo', async () => {
@@ -167,10 +200,12 @@ describe('antes do plenário', () => {
     expect(loja.getState()).toMatchObject({ ia: 'mista', falha: null });
   });
 
-  it('escolher um caso abre a página dele, e dá para voltar ao catálogo', async () => {
+  it('escolher um caso passa a história, depois abre a página dele, e dá para voltar ao catálogo', async () => {
     const { loja, porta } = montar();
     await loja.getState().iniciar();
-    loja.getState().escolherCaso('01-teste');
+    await loja.getState().escolherCaso('01-teste');
+    expect(loja.getState()).toMatchObject({ tela: 'PROLOGO', casoId: '01-teste', prologo });
+    loja.getState().verDificuldade();
     expect(loja.getState()).toMatchObject({ tela: 'CASO', casoId: '01-teste' });
     loja.getState().voltarParaEscolha();
     expect(loja.getState().tela).toBe('ESCOLHA');
@@ -180,7 +215,8 @@ describe('antes do plenário', () => {
   it('caso que não abre: continua na página dele com o motivo, que não segue para o catálogo', async () => {
     const { loja, porta } = montar();
     await loja.getState().iniciar();
-    loja.getState().escolherCaso('01-teste');
+    await loja.getState().escolherCaso('01-teste');
+    loja.getState().verDificuldade();
     porta.abrirCaso.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
     await loja.getState().conversarComCliente();
     expect(loja.getState()).toMatchObject({ tela: 'CASO', falha: 'Sem conexão.' });
@@ -199,7 +235,7 @@ describe('antes do plenário', () => {
   it('voltar dos autos: página do mesmo caso, com o mesmo nível e sem os lidos', async () => {
     const { loja, lidos } = montar();
     await loja.getState().iniciar();
-    loja.getState().escolherCaso('01-teste');
+    await loja.getState().escolherCaso('01-teste');
     loja.getState().escolherNivel('MEDIO');
     await loja.getState().conversarComCliente();
     loja.getState().lerAutos();

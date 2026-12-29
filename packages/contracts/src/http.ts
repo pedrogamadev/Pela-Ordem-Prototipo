@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { AvaliacaoSaidaSchema } from './avaliacao.ts';
-import { ConversaComClienteSchema, DocumentoSchema, PessoaDosAutosSchema } from './caso.ts';
+import {
+  CargoDoJuizSchema,
+  CargoDoPromotorSchema,
+  ConversaComClienteSchema,
+  DocumentoSchema,
+  PessoaDosAutosSchema,
+  PrologoSchema,
+} from './caso.ts';
 import { NivelSchema, VereditoSchema } from './comum.ts';
 import { EventoPublicoSchema, OpiniaoJuradoSchema, ResumoQuesitoSchema } from './eventos.ts';
 
@@ -18,11 +25,11 @@ export type Saude = z.infer<typeof SaudeSchema>;
 
 const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();
 
-/** Quem aparece no plenário: o nome, e o id que acha a ilustração. O réu é um só por caso, sem id. */
+/** Quem aparece no plenário: o nome, o cargo e o id que acha a ilustração. O réu é um só por caso, sem id. */
 export const PersonagensDoAlunoSchema = z
   .object({
-    juiz: PessoaSchema,
-    promotor: PessoaSchema,
+    juiz: PessoaSchema.extend({ cargo: CargoDoJuizSchema }),
+    promotor: PessoaSchema.extend({ cargo: CargoDoPromotorSchema }),
     reu: PessoaSchema.omit({ id: true }),
     testemunha: PessoaSchema,
   })
@@ -46,6 +53,21 @@ export const CasoResumoSchema = z
   })
   .strict();
 export type CasoResumo = z.infer<typeof CasoResumoSchema>;
+
+/**
+ * GET /casos/:id/prologo : as cenas que passam depois do clique no caso. Não vem em GET /casos porque leva o id
+ * da testemunha, que acha a ilustração dela, e a testemunha só aparece depois da escolha.
+ */
+export const PrologoDoAlunoSchema = z
+  .object({
+    cenas: z.array(PrologoSchema.shape.cenas.element.omit({ documentoId: true })),
+    testemunhaId: z.string(),
+    /** Sem ilustração da vítima, o boletim mostra uma silhueta no lugar da foto. */
+    temFotoDaVitima: z.boolean(),
+  })
+  .strict();
+export type PrologoDoAluno = z.infer<typeof PrologoDoAlunoSchema>;
+export type CenaDoPrologo = PrologoDoAluno['cenas'][number];
 
 export const DocumentoDoAlunoSchema = z
   .object({

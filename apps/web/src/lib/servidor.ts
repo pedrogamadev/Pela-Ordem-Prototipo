@@ -5,6 +5,7 @@ import type {
   EventoPublico,
   Hora,
   Nivel,
+  PrologoDoAluno,
   ResultadoDaPartida,
   Saude,
   SessaoCriada,
@@ -28,6 +29,8 @@ export type Ouvinte = {
 export interface PortaDoServidor {
   saude(): Promise<Saude>;
   listarCasos(): Promise<CasoResumo[]>;
+  /** As cenas de antes da dificuldade. */
+  abrirPrologo(casoId: string): Promise<PrologoDoAluno>;
   abrirCaso(casoId: string, nivel: Nivel): Promise<CasoDoAluno>;
   criarSessao(casoId: string, nivel: Nivel): Promise<SessaoCriada>;
   enviar(sessaoId: string, comando: ComandoDoAluno): Promise<void>;

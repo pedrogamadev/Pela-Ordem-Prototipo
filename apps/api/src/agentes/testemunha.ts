@@ -19,7 +19,7 @@ export type PedidoTestemunha = {
   sessaoId?: string;
 };
 
-export const PROMPT_TESTEMUNHA = 'testemunha.v1';
+export const PROMPT_TESTEMUNHA = 'testemunha.v2';
 
 export function responderComoTestemunha(
   llm: LlmPorta,

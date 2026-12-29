@@ -1,4 +1,12 @@
-import type { Autor, Decisao, Emocao, EventoPublico, FaseId, TipoIntervencao } from '@pela-ordem/contracts';
+import type {
+  Autor,
+  Decisao,
+  Emocao,
+  EventoPublico,
+  FaseId,
+  PersonagensDoAluno,
+  TipoIntervencao,
+} from '@pela-ordem/contracts';
 import { NOME_DO_INSTRUMENTO } from '../lib/formato.ts';
 
 export type LinhaDaAta = {
@@ -21,14 +29,27 @@ export type ItemDaAta =
   | { tipo: 'FASE'; seq: number; fase: FaseId }
   | { tipo: 'AVISO'; seq: number; texto: string };
 
-const AUTOR_DA_ATA: Record<Autor, string> = {
-  JUIZ: 'Juiz',
-  PROMOTOR: 'Promotor',
-  DEFESA: 'Você',
-  TESTEMUNHA: 'Testemunha',
-  REU: 'Réu',
-};
-export const nomeDoAutor = (autor: Autor) => AUTOR_DA_ATA[autor];
+/** Quem tem cargo no caso. Serve tanto o elenco do plenário quanto o do cartaz. */
+export type ComCargo = Pick<PersonagensDoAluno, 'juiz' | 'promotor'>;
+
+/** Sem o caso, como logo depois de um F5, vale o nome do lado, que não supõe o gênero de ninguém. */
+export const cargoDoPromotor = (pessoas: ComCargo | undefined) => pessoas?.promotor.cargo ?? 'Acusação';
+
+/** Como a tela chama quem falou. O juiz e o promotor, pelo cargo que está no caso. */
+export function nomeDoAutor(autor: Autor, pessoas: ComCargo | undefined): string {
+  switch (autor) {
+    case 'JUIZ':
+      return pessoas?.juiz.cargo ?? 'Presidência';
+    case 'PROMOTOR':
+      return cargoDoPromotor(pessoas);
+    case 'DEFESA':
+      return 'Você';
+    case 'TESTEMUNHA':
+      return 'Testemunha';
+    case 'REU':
+      return 'Réu';
+  }
+}
 
 /** Os eventos que viram linha na ata da tela, na ordem. Votos e veredito têm tela própria. */
 export function itensDaAta(eventos: readonly EventoPublico[]): ItemDaAta[] {

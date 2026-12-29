@@ -14,6 +14,7 @@ describe('endereço da ilustração', () => {
     [{ juiz: 'helena-prado' }, '/personagens/comum/juizes/helena-prado/neutro.webp'],
     ['defesa', '/personagens/comum/defesa/neutro.webp'],
     ['reu', '/personagens/01-x/reu/neutro.webp'],
+    ['vitima', '/personagens/01-x/vitima/neutro.webp'],
     [{ jurado: 'J3' }, '/personagens/01-x/jurados/J3.webp'],
   ])('%j tem uma imagem só, com qualquer emoção', (papel, endereco) => {
     expect(enderecoDaImagem('01-x', papel)).toBe(endereco);
@@ -29,7 +30,7 @@ describe('endereço da ilustração', () => {
     const quatro = ['neutro', 'nervoso', 'irritado', 'confiante'];
     expect(expressoesDe({ promotor: 'henrique-sales' })).toEqual(quatro);
     expect(expressoesDe({ testemunha: 'marlene' })).toEqual(quatro);
-    for (const papel of [{ juiz: 'helena-prado' }, 'reu', 'defesa', { jurado: 'J1' }] as const)
+    for (const papel of [{ juiz: 'helena-prado' }, 'reu', 'vitima', 'defesa', { jurado: 'J1' }] as const)
       expect(expressoesDe(papel)).toEqual(['neutro']);
   });
 });

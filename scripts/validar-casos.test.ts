@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type CasePack, diasUteisEntre, validarCaso } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import { lerCasoBruto } from './validar-casos.ts';
@@ -87,6 +89,49 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).ok).toBe(false);
   });
 
+  describe('prólogo', () => {
+    /** Os erros do caso 01 com a primeira cena trocada. */
+    const comACena = (troca: Partial<CasePack['prologo']['cenas'][number]>) => {
+      const caso = original();
+      Object.assign(caso.prologo.cenas[0] ?? {}, troca);
+      return validarCaso(caso).erros;
+    };
+
+    it('falha se a hora não está escrita no documento: a hora do gabarito não pode aparecer', () => {
+      expect(comACena({ hora: '00h40', documentoId: 'D1' })).toEqual([
+        'prologo cena 1: a hora "00h40" não está escrita no documento D1',
+      ]);
+    });
+
+    it('falha se o documento só existe em um dos níveis: a cena passa antes da escolha', () => {
+      expect(comACena({ hora: 'por volta das 21h', documentoId: 'D3' })).toEqual([
+        'prologo cena 1: D3 não aparece no nível FACIL',
+      ]);
+    });
+
+    it('falha se o documento não existe ou se a cena é posterior a ele', () => {
+      expect(comACena({ documentoId: 'D99' })).toEqual(['prologo cena 1: documento D99 não existe']);
+      expect(comACena({ dia: '2026-06-19' })).toEqual(['prologo cena 1: o dia é posterior ao documento D10']);
+    });
+
+    it('falha se o texto traz o nome de alguém sem censura, com ou sem acento', () => {
+      expect(comACena({ texto: 'Rafael discute no bar.' })).toEqual([
+        'prologo cena 1: o texto traz um nome do caso sem censura ("Rafael")',
+      ]);
+      expect(comACena({ texto: 'A Dra. SONIA chega.' }).join()).toContain('("SONIA")');
+      // "Lima" é sobrenome do réu, mas aqui é só um pedaço de outra palavra.
+      expect(comACena({ texto: 'O clima pesa no bar.' })).toEqual([]);
+    });
+
+    it('falha sem nenhuma cena, com quadro sem desenho ou com texto que não cabe na tela', () => {
+      const semCenas = original();
+      semCenas.prologo.cenas = [];
+      expect(validarCaso(semCenas).erros.join()).toMatch(/schema: prologo\.cenas/);
+      expect(comACena({ quadro: 'PRAIA' as 'BAR' }).join()).toMatch(/schema: prologo\.cenas\.0\.quadro/);
+      expect(comACena({ texto: 'a'.repeat(111) }).join()).toMatch(/schema: prologo\.cenas\.0\.texto/);
+    });
+  });
+
   it('falha se a testemunha "sabe" um fato que não está no depoimento nem nos segredos', () => {
     const caso = original();
     caso.personagens.testemunhas[0]?.sabe.push({ fatoId: 'F13', versao: 'sabe quem matou' });
@@ -98,6 +143,44 @@ describe('validar-casos: caso 01', () => {
       const caso = original();
       Object.assign(caso.personagens[papel], { id });
       expect(validarCaso(caso).ok, `id: ${id}`).toBe(false);
+    }
+  });
+
+  it.each([
+    ['juiz', 'Juíza', 'Juiz'],
+    ['promotor', 'Promotor', 'Promotora'],
+  ] as const)('falha se o cargo de %s não for o que está nos autos', (papel, certo, trocado) => {
+    const caso = original();
+    expect(caso.personagens[papel].cargo).toBe(certo);
+    Object.assign(caso.personagens[papel], { cargo: trocado });
+    const quem = papel === 'juiz' ? 'helena' : 'henrique';
+    expect(validarCaso(caso).erros).toEqual([
+      `personagens.${papel}: o cargo "${trocado}" não bate com "${certo}", de ${quem}, nos autos`,
+    ]);
+  });
+
+  it('falha se quem preside o júri ou quem acusa não está entre as pessoas dos autos', () => {
+    const caso = original();
+    for (const p of caso.pessoasDosAutos) if (p.figura === 'JUIZ' || p.figura === 'PROMOTOR') delete p.figura;
+    expect(validarCaso(caso).erros).toEqual([
+      'pessoasDosAutos: falta a pessoa com a figura JUIZ',
+      'pessoasDosAutos: falta a pessoa com a figura PROMOTOR',
+    ]);
+  });
+
+  it.each(['juiz', 'promotor'] as const)('falha se o cargo de %s faltar ou não for um dos dois', (papel) => {
+    for (const cargo of [
+      undefined,
+      '',
+      'juiza',
+      'Presidente do júri',
+      papel === 'juiz' ? 'Promotora' : 'Juiz',
+    ]) {
+      const caso = original();
+      Object.assign(caso.personagens[papel], { cargo });
+      expect(validarCaso(caso).erros.join('\n'), `cargo: ${cargo}`).toMatch(
+        new RegExp(`schema: personagens\\.${papel}\\.cargo`),
+      );
     }
   });
 
@@ -138,5 +221,23 @@ describe('validar-casos: caso 01', () => {
     // 2026-11-24 é terça: entre a quarta anterior (18) e a terça ficam qui, sex, seg.
     expect(diasUteisEntre('2026-11-18', '2026-11-24')).toBe(3);
     expect(diasUteisEntre('2026-11-20', '2026-11-24')).toBe(1);
+  });
+});
+
+describe('caso 02: promotora e juiz próprios', () => {
+  const DO_CASO_01 = /henrique|helena|juíza/i;
+  const partidas = join(import.meta.dirname, 'partidas');
+
+  it('nenhum texto do caso traz o promotor ou a juíza do caso 01', () => {
+    expect(JSON.stringify(lerCasoBruto('02-vigia-da-fabrica'))).not.toMatch(DO_CASO_01);
+    // Autoteste: a mesma busca acha os dois no caso 01.
+    expect(JSON.stringify(lerCasoBruto('01-bar-da-esquina'))).toMatch(DO_CASO_01);
+  });
+
+  it('nem as partidas roteirizadas dele', () => {
+    const doVigia = readdirSync(partidas).filter((nome) => nome.startsWith('vigia-'));
+    expect(doVigia).toHaveLength(3);
+    for (const nome of doVigia)
+      expect(readFileSync(join(partidas, nome), 'utf8'), nome).not.toMatch(DO_CASO_01);
   });
 });

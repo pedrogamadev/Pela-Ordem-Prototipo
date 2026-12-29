@@ -4,6 +4,7 @@ import type {
   ComandoDoAluno,
   EventoPublico,
   Nivel,
+  PrologoDoAluno,
   ResultadoDaPartida,
   Saude,
   Situacao,
@@ -23,7 +24,7 @@ import {
   semOEnviado,
 } from './rascunho.ts';
 
-export type Tela = 'ESCOLHA' | 'CASO' | 'CONVERSA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
+export type Tela = 'ESCOLHA' | 'PROLOGO' | 'CASO' | 'CONVERSA' | 'AVISO' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
 /** Lembra a partida em curso, os documentos já abertos e os grifos, para o F5 voltar a eles. */
 export type Memoria = {
@@ -73,8 +74,12 @@ export type Loja = Partida & {
   ia: Saude['ia'] | null;
   casos: CasoResumo[] | null;
   casoId: string | null;
+  /** As cenas do caso escolhido. */
+  prologo: PrologoDoAluno | null;
   nivel: Nivel;
   caso: CasoDoAluno | null;
+  /** O aviso de ficção aparece uma vez por partida, entre a conversa e os autos. */
+  avisoVisto: boolean;
   /** Ids dos documentos que o aluno já abriu. É deles que sai a linha do tempo. */
   lidos: string[];
   /** Ids das frases grifadas nos autos: "D11:1". */
@@ -86,14 +91,18 @@ export type Loja = Partida & {
   iniciar(): Promise<void>;
   /** A IA pode ter sido trocada no painel técnico, em outra janela. */
   conferirIa(): Promise<void>;
+  /** Passa as cenas do caso. Se elas não carregarem, abre direto a página dele. */
+  escolherCaso(casoId: string): Promise<void>;
   /** Abre a página do caso, onde se escolhe a dificuldade. */
-  escolherCaso(casoId: string): void;
+  verDificuldade(): void;
   escolherNivel(nivel: Nivel): void;
   /** Busca o caso e abre a conversa com o cliente. */
   conversarComCliente(): Promise<void>;
   /** Volta à conversa com o caso já aberto. */
   reverConversa(): void;
+  /** Sai da conversa. Na primeira vez da partida, passa antes pelo aviso de ficção. */
   lerAutos(): void;
+  aceitarAviso(): void;
   marcarLido(documentoId: string): void;
   /** Grifa a frase, ou tira o grifo dela. */
   alternarGrifo(trechoId: string): void;
@@ -331,8 +340,10 @@ export function criarLoja(
       ia: null,
       casos: null,
       casoId: null,
+      prologo: null,
       nivel: 'FACIL',
       caso: null,
+      avisoVisto: false,
       lidos: [],
       grifos: [],
       carregando: false,
@@ -354,7 +365,13 @@ export function criarLoja(
         if (saude) set({ ia: saude.ia });
       },
 
-      escolherCaso: (casoId) => set({ casoId, tela: 'CASO', falha: null }),
+      escolherCaso: (casoId) =>
+        carregar(async () => {
+          // As cenas são só clima: sem elas, o jogo segue.
+          const prologo = await porta.abrirPrologo(casoId).catch(() => null);
+          set({ casoId, prologo, tela: prologo ? 'PROLOGO' : 'CASO' });
+        }),
+      verDificuldade: () => set({ tela: 'CASO' }),
       escolherNivel: (nivel) => set({ nivel }),
 
       conversarComCliente: () =>
@@ -364,11 +381,12 @@ export function criarLoja(
           const caso = await porta.abrirCaso(casoId, nivel);
           memoria.gravarLidos([]);
           memoria.gravarGrifos([]);
-          set({ caso, lidos: [], grifos: [], tela: 'CONVERSA' });
+          set({ caso, lidos: [], grifos: [], avisoVisto: false, tela: 'CONVERSA' });
         }),
 
       reverConversa: () => set({ tela: 'CONVERSA' }),
-      lerAutos: () => set({ tela: 'AUTOS' }),
+      lerAutos: () => set((s) => ({ tela: s.avisoVisto ? 'AUTOS' : 'AVISO' })),
+      aceitarAviso: () => set({ avisoVisto: true, tela: 'AUTOS' }),
 
       marcarLido: (documentoId) => {
         const { lidos } = get();

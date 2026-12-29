@@ -1,9 +1,10 @@
 import type { Autor, EventoInterno, FaseId } from '@pela-ordem/contracts';
 import { type Estado, estadoInicial, evolve, projetarPublico } from '@pela-ordem/engine';
 
+/** O lado, e não o cargo: a mesma ata serve a todos os casos, e nenhum agente supõe o gênero de ninguém. */
 const AUTOR: Record<Autor, string> = {
-  JUIZ: 'Juiz',
-  PROMOTOR: 'Promotor',
+  JUIZ: 'Presidência',
+  PROMOTOR: 'Acusação',
   DEFESA: 'Defesa',
   TESTEMUNHA: 'Testemunha',
   REU: 'Réu',
@@ -70,7 +71,9 @@ export function ataPublicaComoTexto(
         break;
       }
       case 'INTERVENCAO_DECIDIDA':
-        linhas.push(`[${p.seq}] Juiz (${p.decisao === 'DEFERIDA' ? 'deferida' : 'indeferida'}): ${p.fala}`);
+        linhas.push(
+          `[${p.seq}] ${AUTOR.JUIZ} (${p.decisao === 'DEFERIDA' ? 'deferida' : 'indeferida'}): ${p.fala}`,
+        );
         break;
       case 'TEMPO_ESGOTADO':
         linhas.push(`[${p.seq}] (tempo esgotado: ${FASE[p.fase] ?? p.fase})`);

@@ -17,7 +17,7 @@ export type PedidoAvaliador = {
   sessaoId?: string;
 };
 
-export const PROMPT_AVALIADOR = 'avaliador.v1';
+export const PROMPT_AVALIADOR = 'avaliador.v2';
 
 export type AvaliacaoDaPartida = RespostaLlm<AvaliacaoSaida> & {
   comentariosDescartados: number;

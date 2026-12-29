@@ -8,6 +8,8 @@ import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
 import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
 import { ErroLlm } from '../apps/api/src/llm/erros.ts';
 import { criarLlm, ErroDeConfiguracao, lerModoIa, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
+import { contasDoDia } from '../apps/api/src/llm/historico.ts';
+import { orcamentoDoAmbiente } from '../apps/api/src/llm/orcamento.ts';
 import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
@@ -300,7 +302,8 @@ async function principal(): Promise<number> {
   carregarAmbiente();
   const modo = lerModoIa(values.ia, process.env);
   // Valida todos os perfis em todos os níveis antes da 1ª chamada.
-  const { llm, registro } = criarLlm({ modo });
+  const { registro: contas, orcamento } = contasDoDia({ origem: 'jogo', limiteUsd: orcamentoDoAmbiente() });
+  const { llm, registro } = criarLlm({ modo, registro: contas, orcamento });
   ctxAtual = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade), modo };
   const ctx = ctxAtual;
   const nivel = nivelDoTexto(values.nivel);

@@ -41,6 +41,8 @@ export type OpcoesBateria = {
   comparar: boolean;
   /** Grava o .md em resultados/ e o bruto em resultados/bruto/. */
   gravar: boolean;
+  /** Para guardar o custo no histórico do dia. O teto desta execução continua sendo `limiteUsd`. */
+  registro?: RegistroLlm;
   aoProgresso?: (m: string) => void;
 };
 
@@ -89,7 +91,7 @@ export function validarConfiguracao(modo: ModoIa, sobrescritas: Sobrescritas): v
 export async function rodarBateria(o: OpcoesBateria): Promise<ResultadoBateria> {
   const progresso = o.aoProgresso ?? (() => {});
   const { caso, hash } = carregarCaso('01-bar-da-esquina');
-  const registro = new RegistroLlm();
+  const registro = o.registro ?? new RegistroLlm();
   const orcamento = new Orcamento(o.limiteUsd);
   const ctx = criarContexto({ caso, hash, modo: o.modo, registro, orcamento, sobrescritas: o.sobrescritas });
   const estimativa = estimarCusto(ctx, o.papeis);

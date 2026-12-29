@@ -8,7 +8,7 @@ import type { LlmPorta, PedidoLlm, PerfilId, RespostaLlm, UsoTokens } from './po
 import { custoUsd, entradaTotal, LIMITE_DA_FAIXA_DE_PRECO, precoDe } from './precos.ts';
 import { ErroProvedor } from './provedores/erros.ts';
 import type { ProvedorLlm, RequisicaoNormalizada } from './provedores/tipos.ts';
-import { foiCortada, type LlmCall, type RegistroLlm } from './registro.ts';
+import { type AndamentoLlm, foiCortada, type LlmCall, type RegistroLlm } from './registro.ts';
 import type { ModeloResolvido } from './resolucao.ts';
 
 export type OpcoesServico<P extends string> = {
@@ -77,14 +77,17 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   private readonly agora: () => number;
   private readonly esperar: (ms: number) => Promise<void>;
   readonly orcamento: Orcamento;
+  readonly maxChamadasPorSessao: number;
   private readonly fila: FilaPorModelo;
   private sequencia = 0;
+  private esperas = 0;
 
   constructor(private readonly opcoes: OpcoesServico<P>) {
     this.provedores = new Map(opcoes.provedores.map((p) => [p.id, p]));
     this.agora = opcoes.agora ?? (() => performance.now());
     this.esperar = opcoes.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.orcamento = opcoes.orcamento ?? new Orcamento(5);
+    this.maxChamadasPorSessao = opcoes.maxChamadasPorSessao ?? 60;
     this.fila = opcoes.fila ?? new FilaPorModelo();
   }
 
@@ -110,9 +113,43 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   }
 
   /** Espera a vez do modelo na fila. Cada tentativa ocupa uma vaga, porque o provedor conta todas. */
-  private async esperarVez(completo: string): Promise<void> {
+  private async esperarVez(p: PedidoLlm<z.ZodType, P>, completo: string): Promise<void> {
     const espera = this.fila.reservar(completo, this.agora());
-    if (espera > 0) await this.esperar(espera);
+    if (espera > 0) await this.aguardar(p, completo, 'NA_FILA', espera);
+  }
+
+  /** Espera à vista de quem acompanha: a fila do Gemini gratuito pode passar de um minuto. */
+  private async aguardar(
+    p: PedidoLlm<z.ZodType, P>,
+    completo: string,
+    situacao: AndamentoLlm['situacao'],
+    ms: number,
+  ): Promise<void> {
+    const terminar = this.opcoes.registro.comecar({
+      ...this.andamento(p, completo, `espera-${++this.esperas}`, situacao),
+      ate: Date.now() + ms,
+    });
+    try {
+      await this.esperar(ms);
+    } finally {
+      terminar();
+    }
+  }
+
+  private andamento(
+    p: PedidoLlm<z.ZodType, P>,
+    modelo: string,
+    id: string,
+    situacao: AndamentoLlm['situacao'],
+  ): AndamentoLlm {
+    return {
+      id,
+      situacao,
+      ...(p.sessaoId ? { sessaoId: p.sessaoId } : {}),
+      perfil: p.perfil,
+      modelo,
+      desde: Date.now(),
+    };
   }
 
   /** Teto de chamadas por partida e orçamento do processo, conferidos antes de cada chamada. */
@@ -124,7 +161,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
   ): void {
     if (p.sessaoId) {
       if (this.encerradas.has(p.sessaoId)) throw new ErroLlm('SESSAO_ENCERRADA', 'A partida foi encerrada.');
-      const max = this.opcoes.maxChamadasPorSessao ?? 60;
+      const max = this.maxChamadasPorSessao;
       const feitas = this.chamadasPorSessao.get(p.sessaoId) ?? 0;
       if (feitas >= max) {
         throw new ErroLlm('LIMITE_DE_CHAMADAS', `A partida atingiu o teto de ${max} chamadas de IA.`);
@@ -184,14 +221,16 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
     return req;
   }
 
+  /** Abre o LlmCall. Quem chama sempre o entrega ao registro, com ou sem sucesso. */
   private novaChamada(
     p: PedidoLlm<z.ZodType, P>,
     completo: string,
     tentativa: number,
     reserva: boolean,
+    req: RequisicaoNormalizada,
   ): LlmCall {
     const { provedor, modelo } = separarModelo(completo);
-    return {
+    const call: LlmCall = {
       id: `llm-${++this.sequencia}`,
       ...(p.sessaoId ? { sessaoId: p.sessaoId } : {}),
       perfil: p.perfil,
@@ -211,6 +250,9 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       ...(p.correlacao ? { correlacao: p.correlacao } : {}),
       criadoEm: Date.now(),
     };
+    this.opcoes.registro.guardarPedido(call.id, req);
+    this.opcoes.registro.comecar(this.andamento(p, completo, call.id, 'RODANDO'));
+    return call;
   }
 
   /** Grava tokens e custo na chamada e soma no orçamento. Entrada acima da faixa de preço vira erro registrado. */
@@ -257,14 +299,15 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       for (;;) {
         tentativa++;
         const req = this.requisicao(p, modelo, provedor, 'objeto');
-        await this.esperarVez(completo);
+        await this.esperarVez(p, completo);
         this.autorizar(p, completo, req, provedor);
-        const call = this.novaChamada(p, completo, tentativa, reserva);
+        const call = this.novaChamada(p, completo, tentativa, reserva, req);
         const inicio = this.agora();
         try {
           const bruta = await provedor.gerar(req);
           call.latenciaMs = Math.round(this.agora() - inicio);
           call.motivoParada = bruta.parada;
+          this.opcoes.registro.guardarResposta(call.id, bruta.texto);
           this.contabilizar(call, completo, bruta.uso);
           if (call.erro) {
             this.opcoes.registro.registrar(call);
@@ -302,7 +345,8 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
           ultimoErro = mensagemDe(e);
           if (!(e instanceof ErroProvedor)) throw new ErroLlm('PROVEDOR', `${p.perfil}: ${call.erro}`);
           if (e.repetivel && falhasDeRede < retentativas) {
-            await this.esperar(e.detalhes.esperaMs ?? base * 2 ** falhasDeRede);
+            const espera = e.detalhes.esperaMs ?? base * 2 ** falhasDeRede;
+            await this.aguardar(p, completo, 'NOVA_TENTATIVA', espera);
             falhasDeRede++;
             continue;
           }
@@ -331,9 +375,9 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
       let tentativas = 2;
       for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
         const req = this.requisicao(p, modelo, provedor, 'segmentos');
-        await this.esperarVez(completo);
+        await this.esperarVez(p, completo);
         this.autorizar(p, completo, req, provedor);
-        const call = this.novaChamada(p, completo, tentativa, reserva);
+        const call = this.novaChamada(p, completo, tentativa, reserva, req);
         call.segmentosValidos = 0;
         call.linhasInvalidas = 0;
         const inicio = this.agora();
@@ -341,6 +385,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         let usoFinal = false;
         /** Caracteres recebidos depois do último uso informado: a saída que o provedor ainda não contou. */
         let semConta = 0;
+        let recebido = '';
         let buffer = '';
         let falha: unknown = null;
         let liberados = 0;
@@ -375,6 +420,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
             }
             call.latenciaPrimeiroTokenMs ??= Math.round(this.agora() - inicio);
             semConta += pedaco.texto.length;
+            recebido += pedaco.texto;
             buffer += pedaco.texto;
             let quebra = buffer.indexOf('\n');
             while (quebra >= 0) {
@@ -404,6 +450,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
             uso = { ...uso, saida: uso.saida + Math.ceil(semConta / CARACTERES_POR_TOKEN) };
           }
           this.contabilizar(call, completo, uso);
+          this.opcoes.registro.guardarResposta(call.id, recebido);
           this.opcoes.registro.registrar(call);
         }
         if (!falha) return;
@@ -422,7 +469,7 @@ export class LlmServico<P extends string = PerfilId> implements LlmPorta<P> {
         if (doProvedor?.tipo === 'cota') break;
         const pedida = doProvedor?.detalhes.esperaMs;
         if (pedida !== undefined) tentativas = 3;
-        if (tentativa < tentativas) await this.esperar(pedida ?? base);
+        if (tentativa < tentativas) await this.aguardar(p, completo, 'NOVA_TENTATIVA', pedida ?? base);
       }
     }
     throw new ErroLlm(

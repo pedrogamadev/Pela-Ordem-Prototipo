@@ -13,6 +13,25 @@ export class Orcamento {
   }
 }
 
+/**
+ * O orçamento do dia inteiro, e não só deste processo: o gasto sai do histórico, então reabrir o jogo não o zera
+ * e a virada do dia zera. O que não custa nada sempre cabe: com o dia estourado, a IA gravada continua jogando.
+ */
+export class OrcamentoDiario extends Orcamento {
+  constructor(
+    limiteUsd: number,
+    private readonly gastoDeHoje: () => number,
+  ) {
+    super(limiteUsd);
+    this.gastoUsd = gastoDeHoje();
+  }
+  override cabe(estimadoUsd: number): boolean {
+    if (estimadoUsd === 0) return true;
+    this.gastoUsd = this.gastoDeHoje();
+    return super.cabe(estimadoUsd);
+  }
+}
+
 export function orcamentoDoAmbiente(): number {
   const bruto = process.env.ORCAMENTO_DIARIO_USD?.trim();
   if (!bruto) return 5;

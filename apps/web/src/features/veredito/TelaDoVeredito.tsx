@@ -137,11 +137,13 @@ export function Resultado({ r, gravada }: { r: ResultadoDaPartida; gravada: bool
 
 function porQue(r: ResultadoDaPartida): string {
   const resultado = (id: string) => r.quesitos.find((q) => q.quesito === id)?.resultado;
-  if (resultado('materialidade') === 'NAO') return 'Para a maioria, o crime não ficou provado.';
-  if (resultado('autoria') === 'NAO') return 'Para a maioria, não ficou provado que o réu foi o autor.';
+  if (resultado('materialidade') === 'NAO')
+    return 'Para a maioria, não ficou provado que a vítima morreu por causa do ferimento descrito.';
+  if (resultado('autoria') === 'NAO')
+    return 'Para a maioria, não ficou provado que foi o réu quem causou o ferimento.';
   if (r.veredito === 'ABSOLVIDO')
-    return 'A maioria reconheceu o crime e a autoria, mas decidiu absolver o acusado.';
-  return 'A maioria reconheceu o crime e a autoria, e não absolveu o acusado.';
+    return 'A maioria reconheceu que o réu causou a morte da vítima, mas decidiu absolver o acusado.';
+  return 'A maioria reconheceu que o réu causou a morte da vítima, e não absolveu o acusado.';
 }
 
 function Veredito({ r }: { r: ResultadoDaPartida }) {

@@ -22,7 +22,7 @@ export type PedidoJuiz = {
   correlacao?: string;
 };
 
-export const PROMPT_JUIZ = 'juiz.v2';
+export const PROMPT_JUIZ = 'juiz.v3';
 
 /** O que o juiz diz quando a fala que o modelo escreveu contradiz a decisão que vai para a ata. */
 export const FALA_COERENTE: Record<Decisao, string> = {

@@ -151,7 +151,9 @@ pela-ordem-prototype/
 │   ├── contracts/                 Zod: CasePack, Comando, EventoInterno, EventoPublico, FalaAgente, VotosDoJuri, formatos HTTP. O painel sai por contracts/painel
 │   └── engine/                    RITO_JURI, decide, evolve, quesitos, pontos, projeção pública
 ├── cases/
-│   └── 01-bar-da-esquina/
+│   ├── 01-bar-da-esquina/
+│   │   └── caso.json
+│   └── 02-vigia-da-fabrica/
 │       └── caso.json
 ├── arte/
 │   └── personagens/               originais das ilustrações e como criar novas (README.md)
@@ -349,6 +351,16 @@ Se a IA devolve o discurso inteiro em 3 segundos, não existe "durante a fala do
 5. A frase da armadilha é um segmento próprio, então a linha já nasce ligada aos fatos que ela distorce. Não tem adivinhação na hora de pontuar.
 
 **Por que o marcador:** se o promotor recebesse a frase pronta para "encaixar", a IA poderia parafrasear, suavizar ou até corrigir a mentira. Aí a nota deixa de ser determinística.
+
+**O que muda de caso para caso** na fala fica no `caso.json`, em `personagens.promotor.roteiroDaFala`. O prompt só traz as regras comuns:
+
+| Campo | O que é | Como o prompt usa |
+|---|---|---|
+| `motivo` | Por que o réu teria feito aquilo | Desenvolve na parte do motivo |
+| `pedido` | O que a acusação pede | Fecha a fala com ele, e nada além |
+| `temasReservados` | Os assuntos das frases plantadas | Não entra neles fora do marcador, para não contradizer nem entregar a distorção |
+
+Silêncio do réu, pronúncia, algemas, antecedentes e documento fora dos autos são proibidos em todo caso, então ficam no prompt.
 
 **O ritmo** fica na configuração do nível, porque também é dificuldade: falar mais devagar dá mais tempo para perceber.
 
@@ -619,6 +631,8 @@ export const PERFIS = {
 
 **Interruptor.** No `pnpm tela`, `criarLlmAlternavel` monta a IA real e a gravada no mesmo serviço, com o mesmo registro e o mesmo orçamento, e `InterruptorDeIa` diz qual delas cada papel usa. A troca, feita no painel, vale na próxima chamada: a que está em curso termina onde começou. Sem a chave da IA real, o jogo abre com a gravada e o painel diz o que falta. `--ia` e `LLM_PROVEDOR` só decidem como o jogo começa.
 
+**IA gravada por caso.** A regra de cada papel é uma só e fica em `provedores/fake/respostas.ts`. As falas ficam em `provedores/fake/falas/<id do caso>.ts`. O provedor acha o caso pelo nome do réu ou da testemunha no texto da requisição e, sem nenhum dos dois, usa o caso 01. Um teste falha se um caso de `cases/` não tiver falas gravadas.
+
 **Preços** ficam numa tabela à parte, usada para gravar o custo de cada chamada:
 
 ```ts
@@ -651,7 +665,8 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 | Usar um modelo diferente por nível | `porNivel` do perfil |
 | Comparar dois modelos antes de trocar | `pnpm eval --perfil promotor=provedor:modelo` na bateria das 10 situações |
 | Colocar um provedor novo | Uma pasta em `provedores/`, os modelos e a chave em `PROVEDORES_CONHECIDOS` (`resolucao.ts`), uma linha em `CRIADORES` (`fabrica.ts`), os preços, e rodar a suíte de contrato |
-| Mudar um prompt | Arquivo novo `prompts/promotor.v2.md` e `promptVersao` no agente. O antigo fica para comparar |
+| Colocar um caso novo | `cases/<id>/caso.json`, as falas em `provedores/fake/falas/`, as ilustrações e a capa em `Capas.tsx` |
+| Mudar um prompt | Arquivo novo, como `prompts/promotor.v3.md`, e `promptVersao` no agente. O antigo fica para comparar |
 | Ter plano B se o provedor cair | Campo `reserva` no perfil |
 
 ### 8.5 O que fica registrado
@@ -687,7 +702,7 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 
 | Agente | Perfil padrão | Quando é chamado | Recebe | Devolve |
 |---|---|---|---|---|
-| Promotor | Sonnet 5.5 (Haiku no Fácil) | Início da acusação | Autos, ata resumida, estratégia, marcadores do roteiro | Segmentos `{ texto, emocao }` em stream |
+| Promotor | Sonnet 5.5 (Haiku no Fácil) | Início da acusação | Autos, ata resumida, estratégia, motivo, pedido, temas reservados, marcadores do roteiro | Segmentos `{ texto, emocao }` em stream |
 | Testemunha | Haiku 5.5 | Cada pergunta da inquirição | Depoimentos dela, o que viu e esconde, quando cede, ata | `{ fala, emocao }` |
 | Juiz | Haiku 5.5 | Cada intervenção do aluno | Rito, fatos ligados à linha contestada, transcrição | `{ motivo, correcaoCerta, decisao, fala }` |
 | Jurados | Haiku 5.5, 1 chamada | Fim da defesa | Ata pública e os 7 perfis | Um voto e uma opinião para cada jurado (seção 10) |
@@ -708,8 +723,8 @@ Uma chamada Haiku devolve um JSON com os 7 jurados. Cada jurado vota nos três q
 const SimNao = z.enum(['SIM', 'NAO']);
 
 export const VotoJuradoSchema = z.object({
-  materialidade: SimNao,             // 1º quesito: o crime aconteceu?
-  autoria: SimNao,                   // 2º quesito: o réu foi o autor?
+  materialidade: SimNao,             // 1º quesito: a vítima morreu por causa do ferimento descrito?
+  autoria: SimNao,                   // 2º quesito: foi o réu quem causou esse ferimento?
   absolve: SimNao,                   // 3º quesito: o jurado absolve o acusado?
   opiniao: z.string(),               // só nos Bastidores, depois do veredito
   pesouMais: z.array(z.string()),    // ids das linhas da ata que pesaram
@@ -720,6 +735,8 @@ export const VotosDoJuriSchema = z.object({
   J5: VotoJuradoSchema, J6: VotoJuradoSchema, J7: VotoJuradoSchema,
 });
 ```
+
+"O crime aconteceu?" não serve como 1º quesito: na legítima defesa o fato aconteceu, e foi o réu, mas não há crime. O prompt dos jurados diz que quem aceita essa tese vota SIM nos três.
 
 As chaves fixas `J1` a `J7` garantem os 7 jurados sem depender de limite de tamanho de lista, que nem todo provedor aceita em saída estruturada.
 

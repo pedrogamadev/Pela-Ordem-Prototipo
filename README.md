@@ -368,8 +368,8 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TB
-    Q1{"1. O crime aconteceu?<br/>(materialidade)"} -->|4 votos não| ABS["Absolvido<br/>votação encerrada"]
-    Q1 -->|4 votos sim| Q2{"2. O réu foi o autor?<br/>(autoria)"}
+    Q1{"1. A vítima morreu por causa<br/>do ferimento descrito?<br/>(materialidade)"} -->|4 votos não| ABS["Absolvido<br/>votação encerrada"]
+    Q1 -->|4 votos sim| Q2{"2. Foi o réu quem causou<br/>esse ferimento?<br/>(autoria)"}
     Q2 -->|4 votos não| ABS
     Q2 -->|4 votos sim| Q3{"3. O jurado absolve<br/>o acusado?"}
     Q3 -->|4 votos sim| ABS
@@ -380,6 +380,8 @@ flowchart TB
     class ABS fim
     class CON con
 ```
+
+Na legítima defesa, o fato aconteceu e foi o réu, mas não há crime. Quem aceita essa tese vota **sim** nos dois primeiros quesitos e **sim** no terceiro.
 
 > [!IMPORTANT]
 > No júri real, o jurado não explica o voto. No jogo, a explicação dos jurados simulados aparece num painel separado, **"Bastidores (não existe no júri real)"**, pra ensinar o que pesou sem passar a ideia errada de que jurado fundamenta a decisão.
@@ -554,7 +556,8 @@ pela-ordem-prototype/
 │   ├── contracts/        # schemas Zod compartilhados: caso, comandos, eventos
 │   └── engine/           # TS puro: máquina de estados do rito (100% testável)
 ├── cases/
-│   └── 01-bar-da-esquina/caso.json
+│   ├── 01-bar-da-esquina/caso.json
+│   └── 02-vigia-da-fabrica/caso.json
 ├── scripts/              # validar casos, gerar convites, jogar no terminal, evals
 ├── docs/                 # ARQUITETURA.md, EXECUCAO.md, prints
 └── README.md

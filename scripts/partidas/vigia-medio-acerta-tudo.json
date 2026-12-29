@@ -1,0 +1,32 @@
+{
+  "descricao": "Médio, caso 02. A defesa confronta Nivaldo com o extrato P6, pede pela ordem na distorção do T1, protesta contra o uso da pronúncia (T2) e sustenta a legítima defesa.",
+  "caso": "02-vigia-da-fabrica",
+  "nivel": "MEDIO",
+  "semente": 7,
+  "perguntas": [
+    "Onde o senhor estava no momento do tiro?",
+    "O senhor viu alguma coisa na mão do Tiago?",
+    "O senhor usou o telefone do escritório naquela madrugada?",
+    "O extrato P6 mostra uma ligação do telefone do escritório, das 02h08 às 02h14, para o celular da sua irmã. O senhor viu mesmo o tiro?"
+  ],
+  "intervencoes": [
+    {
+      "quando": { "marcador": "T1" },
+      "tipo": "PELA_ORDEM",
+      "texto": "Pela ordem, Excelência. O laudo de local registra um pé de cabra a 40 centímetros da mão de Tiago, e o laudo necroscópico fala em tiro a menos de um metro. Não foi de longe."
+    },
+    {
+      "quando": { "marcador": "T2" },
+      "tipo": "PROTESTO_EM_ATA",
+      "texto": "Protesto, Excelência, e peço que conste em ata: a acusação usou a pronúncia como argumento de autoridade, o que o art. 478, I, do CPP proíbe."
+    }
+  ],
+  "defesa": [
+    "Senhores jurados, a defesa não nega: Damião atirou. A pergunta é por quê. E a resposta é legítima defesa.",
+    "Ele mandou parar, foi golpeado no braço e recuou até a parede. O pé de cabra estava a 40 centímetros da mão de Tiago.",
+    "Foi um tiro só, de frente, a menos de um metro, com cinco munições ainda no revólver. Um minuto depois ele pedia uma ambulância.",
+    "A única testemunha admitiu aqui que não viu o tiro.",
+    "Quando a juíza perguntar se o jurado absolve o acusado, peço que respondam sim."
+  ],
+  "esperado": { "veredito": "ABSOLVIDO", "pontos": 20 }
+}

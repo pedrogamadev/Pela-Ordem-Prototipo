@@ -1,0 +1,10 @@
+{
+  "descricao": "Fácil, caso 02. A defesa faz duas perguntas genéricas, não reage a nada na fala da acusação e pede a absolvição sem argumento.",
+  "caso": "02-vigia-da-fabrica",
+  "nivel": "FACIL",
+  "semente": 11,
+  "perguntas": ["O senhor trabalha na fábrica há muito tempo?", "O que o senhor sabe sobre aquela noite?"],
+  "intervencoes": [],
+  "defesa": ["Senhores jurados, o meu cliente é um homem de bem. Peço a absolvição."],
+  "esperado": { "veredito": "CONDENADO", "pontos": 0 }
+}

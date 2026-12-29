@@ -29,8 +29,8 @@ export const NOME_DA_EMOCAO: Record<Emocao, string> = {
 };
 
 export const QUESITOS: { id: Quesito; pergunta: string }[] = [
-  { id: 'materialidade', pergunta: 'O crime aconteceu? (materialidade)' },
-  { id: 'autoria', pergunta: 'O réu foi o autor? (autoria)' },
+  { id: 'materialidade', pergunta: 'A vítima morreu por causa do ferimento descrito? (materialidade)' },
+  { id: 'autoria', pergunta: 'Foi o réu quem causou esse ferimento? (autoria)' },
   { id: 'absolve', pergunta: 'O jurado absolve o acusado?' },
 ];
 

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
+import { carregarCaso, idsDosCasos } from '../apps/api/src/casos/carregar.ts';
 
 const RAIZ = join(import.meta.dirname, '..', 'apps', 'web');
 
@@ -27,8 +27,8 @@ describe('pacote da tela (o que o navegador baixa)', () => {
       if (/\.\w+$/.test(nome)) pacote.set(nome, normal(readFileSync(join(dist, nome), 'utf8')));
   }, 60_000);
 
-  it('nenhum arquivo traz a fala plantada nem a reação esperada do caso 01', () => {
-    const { roteiro } = carregarCaso('01-bar-da-esquina').caso;
+  it.each(idsDosCasos())('%s: nenhum arquivo traz a fala plantada nem a reação esperada', (id) => {
+    const { roteiro } = carregarCaso(id).caso;
     expect(roteiro.length).toBeGreaterThan(0);
     for (const item of roteiro) {
       expect(quemContem(item.falaRoteirizada), item.id).toEqual([]);

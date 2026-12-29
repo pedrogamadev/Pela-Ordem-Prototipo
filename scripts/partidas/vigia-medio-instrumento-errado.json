@@ -1,0 +1,26 @@
+{
+  "descricao": "Médio, caso 02. A defesa reage, mas erra: contesta uma linha verdadeira, protesta em ata na distorção e pede pela ordem no uso da pronúncia.",
+  "caso": "02-vigia-da-fabrica",
+  "nivel": "MEDIO",
+  "semente": 3,
+  "perguntas": ["O senhor conhecia o Tiago?"],
+  "intervencoes": [
+    {
+      "quando": { "linhaDoPromotor": 2 },
+      "tipo": "PELA_ORDEM",
+      "texto": "Pela ordem, Excelência: isso não é verdade."
+    },
+    {
+      "quando": { "marcador": "T1" },
+      "tipo": "PROTESTO_EM_ATA",
+      "texto": "Protesto: o laudo não diz isso."
+    },
+    {
+      "quando": { "marcador": "T2" },
+      "tipo": "PELA_ORDEM",
+      "texto": "Pela ordem: a pronúncia não diz que o réu é culpado."
+    }
+  ],
+  "defesa": ["Senhores jurados, peço a absolvição do meu cliente."],
+  "esperado": { "veredito": "CONDENADO", "pontos": 0 }
+}

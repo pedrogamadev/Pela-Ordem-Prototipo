@@ -9,7 +9,7 @@
       "Protestar para que conste em ata o uso do silêncio do réu (CPP, art. 478, II)",
       "Confrontar a testemunha com os autos"
     ],
-    "versao": 3,
+    "versao": 4,
     "status": "PUBLICADO",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -482,7 +482,14 @@
         "Apoiar-se no depoimento da testemunha Marlene",
         "Explorar a falta de quem confirme o álibi do réu",
         "Pedir a condenação por homicídio simples"
-      ]
+      ],
+      "roteiroDaFala": {
+        "motivo": "a discussão por dinheiro poucas horas antes",
+        "pedido": "a condenação por homicídio simples",
+        "temasReservados": [
+          "o que a testemunha viu ou disse: horário, roupa, distância, iluminação, grau de certeza, se viu o rosto"
+        ]
+      }
     },
     "reu": {
       "nome": "Rafael Duarte Lima",

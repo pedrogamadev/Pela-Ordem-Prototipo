@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  type CasePack,
   CasoDoAlunoSchema,
   CasoResumoSchema,
   type ComandoDoAluno,
@@ -13,7 +14,7 @@ import {
   type Situacao,
 } from '@pela-ordem/contracts';
 import { describe, expect, it, type TestContext } from 'vitest';
-import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
+import { carregarCaso, idsDosCasos } from '../apps/api/src/casos/carregar.ts';
 import { criarLlm } from '../apps/api/src/llm/fabrica.ts';
 import { type OpcoesFake, ProvedorFake } from '../apps/api/src/llm/provedores/fake/fake.ts';
 import { RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
@@ -135,8 +136,8 @@ async function subir(
     return c;
   }
 
-  async function criar(nivel: Nivel): Promise<string> {
-    const r = await enviar('/sessoes', { casoId: CASO, nivel });
+  async function criar(nivel: Nivel, casoId = CASO): Promise<string> {
+    const r = await enviar('/sessoes', { casoId, nivel });
     expect(r.status).toBe(201);
     return r.corpo.id;
   }
@@ -157,10 +158,11 @@ const minhaVez = (c: Conexao) => () => {
 
 /** Joga um roteiro de scripts/partidas/ só com o que o navegador tem: HTTP, SSE e o texto das linhas. */
 async function jogarPorHttp(s: Servidor, roteiro: RoteiroDePartida) {
+  const { caso } = carregarCaso(roteiro.caso);
   await s.pedir('/saude');
   await s.pedir('/casos');
-  await s.pedir(`/casos/${CASO}?nivel=${roteiro.nivel}`);
-  const id = await s.criar(roteiro.nivel);
+  await s.pedir(`/casos/${roteiro.caso}?nivel=${roteiro.nivel}`);
+  const id = await s.criar(roteiro.nivel, roteiro.caso);
   const c = await s.acompanhar(id);
   await c.ate(naFase(c, 'INQUIRICAO'), 'inquirição');
   for (const texto of roteiro.perguntas) {
@@ -235,7 +237,7 @@ const PROIBIDAS =
 const vazou = (corpo: unknown) => [...chaves(corpo)].filter((k) => PROIBIDAS.test(k));
 
 /** Frases que só o servidor conhece. A frase plantada fica de fora: ela é dita no plenário. */
-const TEXTOS_SECRETOS = [
+const textosSecretos = (caso: CasePack) => [
   ...caso.verdade.fatos.map((f) => f.descricao),
   ...caso.verdade.linhaDoTempo.map((l) => l.descricao),
   ...caso.roteiro.map((r) => r.reacaoEsperada),
@@ -266,7 +268,8 @@ describe.concurrent('partidas roteirizadas por HTTP e SSE', () => {
     for (const r of s.respostas) expect(vazou(r ? JSON.parse(r) : null), r.slice(0, 200)).toEqual([]);
     for (const m of c.mensagens) expect(vazou(m.dados), JSON.stringify(m)).toEqual([]);
     const tudo = [...s.respostas, c.bruto()].join('\n');
-    for (const t of TEXTOS_SECRETOS) expect(tudo).not.toContain(JSON.stringify(t).slice(1, -1));
+    for (const t of textosSecretos(carregarCaso(roteiro.caso).caso))
+      expect(tudo).not.toContain(JSON.stringify(t).slice(1, -1));
 
     // Opinião dos jurados, pontos e avaliação da correção: nada antes do veredito.
     const veredito = c.eventos.findIndex((e) => e.tipo === 'VEREDITO_PROFERIDO');
@@ -490,8 +493,7 @@ describe.concurrent('o que o aluno lê antes do plenário', () => {
   it('lista de casos e autos por nível: importante só no Fácil, dicas com o modo do nível', async (t) => {
     const s = await subir(t);
     const lista = (await s.pedir('/casos')).corpo;
-    expect(lista).toHaveLength(1);
-    CasoResumoSchema.parse(lista[0]);
+    expect(lista.map((c: unknown) => CasoResumoSchema.parse(c).id)).toEqual(idsDosCasos());
     const facil = CasoDoAlunoSchema.parse((await s.pedir(`/casos/${CASO}?nivel=FACIL`)).corpo);
     const medio = CasoDoAlunoSchema.parse((await s.pedir(`/casos/${CASO}?nivel=MEDIO`)).corpo);
     expect(facil.autos.filter((d) => d.importante).length).toBeGreaterThan(0);

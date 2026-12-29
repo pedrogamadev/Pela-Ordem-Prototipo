@@ -87,7 +87,17 @@ export const PessoaDosAutosSchema = z
 export type PessoaDosAutos = z.infer<typeof PessoaDosAutosSchema>;
 
 /** O fundo da conversa com o cliente. Cada um tem um desenho em `apps/web`. */
-export const CenarioSchema = z.enum(['PARLATORIO', 'BAR', 'RUA', 'CASA', 'DELEGACIA', 'JANELA']);
+export const CenarioSchema = z.enum([
+  'PARLATORIO',
+  'BAR',
+  'RUA',
+  'CASA',
+  'DELEGACIA',
+  'JANELA',
+  'ESCRITORIO',
+  'PATIO',
+  'PORTAO',
+]);
 export type Cenario = z.infer<typeof CenarioSchema>;
 
 /** O que o réu conta em reserva, antes de o advogado abrir os autos. Só o aluno recebe. */
@@ -187,6 +197,17 @@ const IdDePersonagemSchema = z
   .string()
   .regex(/^[a-z0-9-]+$/, 'só letras minúsculas sem acento, números e hífen');
 
+/** O que muda de caso para caso na fala da acusação. O prompt do promotor só traz as regras comuns. */
+export const RoteiroDaFalaSchema = z
+  .object({
+    motivo: z.string().min(1),
+    pedido: z.string().min(1),
+    /** Assuntos das frases plantadas. Fora do marcador, o promotor não entra no detalhe deles. */
+    temasReservados: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
+export type RoteiroDaFala = z.infer<typeof RoteiroDaFalaSchema>;
+
 export const CasePackSchema = z.object({
   ficha: z.object({
     id: z.string().min(1),
@@ -217,6 +238,7 @@ export const CasePackSchema = z.object({
       nome: z.string(),
       estilo: PorNivelSchema,
       estrategia: z.array(z.string()).min(1),
+      roteiroDaFala: RoteiroDaFalaSchema,
     }),
     reu: z.object({ nome: z.string(), perfil: z.string() }),
     testemunhas: z.array(TestemunhaSchema).min(1),

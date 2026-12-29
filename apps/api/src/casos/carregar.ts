@@ -1,9 +1,16 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type CasePack, validarCaso } from '@pela-ordem/contracts';
 
 export const PASTA_CASOS = join(import.meta.dirname, '..', '..', '..', '..', 'cases');
+
+/** As pastas de cases/, em ordem. */
+export const idsDosCasos = (): string[] =>
+  readdirSync(PASTA_CASOS, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
 
 export type CasoCarregado = { caso: CasePack; hash: string };
 

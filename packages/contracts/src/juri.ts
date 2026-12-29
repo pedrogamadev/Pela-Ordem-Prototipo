@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { SimNaoSchema } from './comum.ts';
 
 export const VotoJuradoSchema = z.object({
-  /** 1º quesito: o crime aconteceu? */
+  /** 1º quesito: a vítima morreu por causa do ferimento descrito? */
   materialidade: SimNaoSchema,
-  /** 2º quesito: o réu foi o autor? */
+  /** 2º quesito: foi o réu quem causou esse ferimento? */
   autoria: SimNaoSchema,
   /** 3º quesito: o jurado absolve o acusado? */
   absolve: SimNaoSchema,

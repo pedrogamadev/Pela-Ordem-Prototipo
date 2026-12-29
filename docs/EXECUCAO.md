@@ -317,7 +317,7 @@ Abrir um caso passa a contar o que se sabe daquela noite, em cenas curtas e cens
 - [x] Som criado no navegador, com Web Audio: nenhum arquivo de áudio. A escolha de ligado ou desligado fica guardada
 - [x] Aviso de ficção e de erros da IA, igual em todos os casos, uma vez por partida, antes dos autos
 - [x] Ilustração da vítima do caso 01, em "Quem é quem" e nos documentos que a citam
-- [ ] Ilustração da vítima do caso 02. Até lá, ficam as iniciais nos autos e uma silhueta no boletim da história
+- [x] Ilustração da vítima do caso 02, nos mesmos lugares e na foto do boletim da história
 - [ ] Aprovar o som ouvindo o jogo: os testes medem o volume, mas não dizem se ficou bom
 
 **Limite:** a história não ajuda a resolver o caso. No caso 01, a testemunha aparece sem óculos na imagem, e nenhum texto comenta isso.

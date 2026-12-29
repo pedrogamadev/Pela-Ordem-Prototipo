@@ -27,7 +27,7 @@ personagens/
 │   └── defesa/neutro.webp      o aluno, igual em todos os casos
 └── 01-bar-da-esquina/          id do caso (ficha.id)
     ├── reu/neutro.webp
-    ├── vitima/neutro.webp      só no caso em que ela já foi desenhada
+    ├── vitima/neutro.webp      pede `"figura": "VITIMA"` na pessoa dela, em pessoasDosAutos
     ├── testemunhas/
     │   └── marlene/            personagens.testemunhas[].id, com as mesmas 4 emoções
     └── jurados/J1.webp         jurados[].id, de J1 a J7
@@ -68,7 +68,7 @@ Cada caso tem quem acusa e quem preside o júri. O promotor e a juíza do caso 0
 | Dra. Celina, promotora | 4 emoções | Sim |
 | Dr. Anselmo, juiz | neutro | Sim |
 | Damião, réu | neutro | Sim |
-| Tiago, vítima | neutro | Não. Ao desenhar, ponha `"figura": "VITIMA"` na pessoa dele, em `pessoasDosAutos` |
+| Tiago, vítima | neutro | Sim |
 | Jurados J1 a J7 | 1 cada | Sim |
 
 ## Cuidados do caso 01
@@ -83,6 +83,7 @@ Cada caso tem quem acusa e quem preside o júri. O promotor e a juíza do caso 0
 
 - Damião aparece sem uniforme, sem quepe e sem arma: é o réu no plenário, e não o vigia em serviço.
 - Nivaldo usa camisa polo de encarregado, sem logotipo.
+- Tiago também tem bigode e camisa polo. O que o separa do Nivaldo são o cabelo comprido e despenteado, a cicatriz no nariz e a cor da camisa: bege no Tiago, azul-marinho no Nivaldo.
 - Celina tem cabelo ruivo na altura do queixo, olhos verdes e a beca com faixas vermelhas da acusação. Ao tirar o fundo verde, os olhos dela não podem ser afetados.
 - Anselmo tem cabelo grisalho penteado para trás, sem barba, e a toga preta com faixas cinza.
 - Anselmo não pode ter o mesmo rosto do Damião nem do Nivaldo: os três aparecem na mesma sessão.

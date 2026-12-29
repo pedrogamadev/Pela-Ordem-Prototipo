@@ -107,10 +107,14 @@ describe('prólogo', () => {
   });
 
   it('só o caso com a vítima desenhada promete a foto dela', () => {
-    expect(idsDosCasos().map((id) => prologoDoAluno(carregarCaso(id).caso).temFotoDaVitima)).toEqual([
-      true,
-      false,
-    ]);
+    for (const id of idsDosCasos()) {
+      const { caso } = carregarCaso(id);
+      expect(prologoDoAluno(caso).temFotoDaVitima).toBe(true);
+      const semDesenho = caso.pessoasDosAutos.map((p) =>
+        p.figura === 'VITIMA' ? { ...p, figura: undefined } : p,
+      );
+      expect(prologoDoAluno({ ...caso, pessoasDosAutos: semDesenho }).temFotoDaVitima).toBe(false);
+    }
   });
 });
 

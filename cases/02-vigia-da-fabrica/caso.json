@@ -655,7 +655,12 @@
   },
   "pessoasDosAutos": [
     { "id": "damiao", "nome": "Damião Ferreira Lopes", "quem": "Réu, seu cliente", "figura": "REU" },
-    { "id": "tiago", "nome": "Tiago Ramos Vidal", "quem": "Vítima, ex-empregado da fábrica" },
+    {
+      "id": "tiago",
+      "nome": "Tiago Ramos Vidal",
+      "quem": "Vítima, ex-empregado da fábrica",
+      "figura": "VITIMA"
+    },
     { "id": "nivaldo", "nome": "Nivaldo Teles Barreto", "quem": "Testemunha", "figura": "TESTEMUNHA" },
     { "id": "celina", "nome": "Dra. Celina Rocha", "quem": "Promotora", "figura": "PROMOTOR" },
     { "id": "anselmo", "nome": "Dr. Anselmo Queiroz", "quem": "Juiz", "figura": "JUIZ" },

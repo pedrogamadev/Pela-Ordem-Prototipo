@@ -12,6 +12,7 @@ import { type Estado, estadoInicial, evolve } from '@pela-ordem/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { type Conexao, mensagemDoErro, type PortaDoServidor } from '../lib/servidor.ts';
 import type { Instrumento } from './acoes.ts';
+import { juntarAoRascunho } from './citacao.ts';
 import { acertarHora, type HoraRecebida } from './cronometro.ts';
 import {
   type ComandoDaTela,
@@ -24,13 +25,15 @@ import {
 
 export type Tela = 'ESCOLHA' | 'CASO' | 'CONVERSA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
-/** Lembra a partida em curso e os documentos já abertos, para o F5 voltar a eles. */
+/** Lembra a partida em curso, os documentos já abertos e os grifos, para o F5 voltar a eles. */
 export type Memoria = {
   ler(): string | null;
   gravar(sessaoId: string): void;
   lerLidos(): string[];
   gravarLidos(ids: string[]): void;
-  /** Esquece os dois. */
+  lerGrifos(): string[];
+  gravarGrifos(ids: string[]): void;
+  /** Esquece tudo. */
   apagar(): void;
 };
 
@@ -59,6 +62,8 @@ type Partida = {
   noLimite: boolean;
   /** Textos que não chegaram a tempo, para o aluno ver em vez de perder. */
   naoEnviados: NaoEnviado[];
+  /** Quantas vezes algo de fora do campo pediu o foco para ele. O campo atende quando o número muda. */
+  focosPedidos: number;
   resultado: ResultadoDaPartida | null;
   falhaDoResultado: string | null;
 };
@@ -72,6 +77,8 @@ export type Loja = Partida & {
   caso: CasoDoAluno | null;
   /** Ids dos documentos que o aluno já abriu. É deles que sai a linha do tempo. */
   lidos: string[];
+  /** Ids das frases grifadas nos autos: "D11:1". */
+  grifos: string[];
   carregando: boolean;
   /** Falha fora da partida: carregar casos, abrir autos, criar a sessão. */
   falha: string | null;
@@ -88,6 +95,8 @@ export type Loja = Partida & {
   reverConversa(): void;
   lerAutos(): void;
   marcarLido(documentoId: string): void;
+  /** Grifa a frase, ou tira o grifo dela. */
+  alternarGrifo(trechoId: string): void;
   /** Volta ao catálogo. */
   voltarParaEscolha(): void;
   /** Volta à página do caso que estava aberto, para trocar a dificuldade ou jogar de novo. */
@@ -98,6 +107,9 @@ export type Loja = Partida & {
   /** 1º passo da intervenção, com um clique. */
   contestar(linhaContestadaSeq: number, intervencao: Instrumento): Promise<boolean>;
   escrever(texto: string): void;
+  /** Põe a citação no fim do que já está escrito e leva o foco ao campo. */
+  citar(citacao: string): void;
+  focarCampo(): void;
   /** Envia o que está no campo, com o comando do campo aberto. Só apaga depois do aceite. */
   enviarRascunho(): Promise<boolean>;
   dispensarNaoEnviado(chave: string): void;
@@ -122,6 +134,7 @@ const partidaVazia = (): Partida => ({
   aCaminho: null,
   noLimite: false,
   naoEnviados: [],
+  focosPedidos: 0,
   resultado: null,
   falhaDoResultado: null,
 });
@@ -293,6 +306,7 @@ export function criarLoja(
         tela,
         caso: null,
         lidos: [],
+        grifos: [],
         falha: s.casos ? null : s.falha,
       }));
     };
@@ -320,6 +334,7 @@ export function criarLoja(
       nivel: 'FACIL',
       caso: null,
       lidos: [],
+      grifos: [],
       carregando: false,
       falha: null,
 
@@ -327,7 +342,7 @@ export function criarLoja(
         carregar(async () => {
           const sessaoId = memoria.ler();
           if (sessaoId) {
-            set({ lidos: memoria.lerLidos() });
+            set({ lidos: memoria.lerLidos(), grifos: memoria.lerGrifos() });
             acompanhar(sessaoId);
           }
           const [saude, casos] = await Promise.all([porta.saude(), porta.listarCasos()]);
@@ -348,7 +363,8 @@ export function criarLoja(
           if (!casoId) return;
           const caso = await porta.abrirCaso(casoId, nivel);
           memoria.gravarLidos([]);
-          set({ caso, lidos: [], tela: 'CONVERSA' });
+          memoria.gravarGrifos([]);
+          set({ caso, lidos: [], grifos: [], tela: 'CONVERSA' });
         }),
 
       reverConversa: () => set({ tela: 'CONVERSA' }),
@@ -360,6 +376,15 @@ export function criarLoja(
         const agora = [...lidos, documentoId];
         memoria.gravarLidos(agora);
         set({ lidos: agora });
+      },
+
+      alternarGrifo: (trechoId) => {
+        const { grifos } = get();
+        const agora = grifos.includes(trechoId)
+          ? grifos.filter((id) => id !== trechoId)
+          : [...grifos, trechoId];
+        memoria.gravarGrifos(agora);
+        set({ grifos: agora });
       },
 
       voltarParaEscolha: () => esquecerPartida('ESCOLHA'),
@@ -376,6 +401,16 @@ export function criarLoja(
       escrever: (rascunho) => {
         if (!get().noLimite) set({ rascunho });
       },
+
+      citar: (citacao) => {
+        const { estado, rascunho, escrever, focarCampo } = get();
+        // O campo fechou entre o desenho do botão e o clique: o texto cairia no próximo campo.
+        if (!campoAberto(estado)) return;
+        escrever(juntarAoRascunho(rascunho, citacao));
+        focarCampo();
+      },
+
+      focarCampo: () => set((s) => ({ focosPedidos: s.focosPedidos + 1 })),
 
       enviarRascunho: async () => {
         const { estado, rascunho, enviando } = get();

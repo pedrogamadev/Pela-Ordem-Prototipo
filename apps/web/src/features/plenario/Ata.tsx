@@ -41,14 +41,7 @@ export function Ata({
   }, [irAoFim]);
 
   return (
-    <section
-      aria-label="Ata da sessão"
-      className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-borda bg-painel"
-    >
-      <header className="flex items-baseline justify-between px-4 pt-3 pb-2">
-        <h2 className="text-lg">Ata</h2>
-        <p className="text-xs text-suave">tudo o que foi dito</p>
-      </header>
+    <section aria-label="Ata da sessão" className="relative flex h-full min-h-0 flex-col">
       <div
         ref={lista}
         role="log"
@@ -61,7 +54,7 @@ export function Ata({
           presaAoFim.current = el.scrollHeight - el.scrollTop - el.clientHeight < FOLGA_DO_FIM_PX;
           setLongeDoFim(!presaAoFim.current);
         }}
-        className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-4 max-lg:max-h-[28rem]"
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pt-1 pb-4"
       >
         {itens.map((item) => (
           <Item

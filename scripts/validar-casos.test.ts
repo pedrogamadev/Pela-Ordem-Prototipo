@@ -69,6 +69,16 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).erros).toContain('autos D1: cita pessoa inexistente valdir');
   });
 
+  it('falha se dois documentos têm o mesmo nome curto, ou se ele não cabe na coluna do plenário', () => {
+    const caso = original();
+    const [d1, d2] = caso.autos;
+    if (!d1 || !d2) throw new Error('caso com menos de dois documentos');
+    d2.tituloCurto = d1.tituloCurto;
+    expect(validarCaso(caso).erros).toEqual([`autos D2: nome curto repetido "${d1.tituloCurto}"`]);
+    d2.tituloCurto = 'x'.repeat(33);
+    expect(validarCaso(caso).ok).toBe(false);
+  });
+
   it('a conversa com o cliente pode não ter perguntas, mas nunca fica sem falas', () => {
     const caso = original();
     caso.conversaComCliente.perguntas = [];

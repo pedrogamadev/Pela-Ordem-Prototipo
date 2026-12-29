@@ -63,6 +63,13 @@ export function validarCaso(bruto: unknown): ResultadoValidacao {
     'pessoasDosAutos',
   );
 
+  // Dois documentos com o mesmo nome curto seriam iguais na lista da tela.
+  const nomesCurtos = new Set<string>();
+  for (const { id, tituloCurto } of caso.autos) {
+    if (nomesCurtos.has(tituloCurto)) erros.push(`autos ${id}: nome curto repetido "${tituloCurto}"`);
+    nomesCurtos.add(tituloCurto);
+  }
+
   // Referências
   const pessoas = new Set(caso.pessoasDosAutos.map((p) => p.id));
   for (const d of caso.autos) {

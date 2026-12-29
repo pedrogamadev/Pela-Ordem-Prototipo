@@ -53,9 +53,11 @@ function montar(
   guardada: string | null = null,
   agoraLocal: () => number = () => 0,
   lidosGuardados: string[] = [],
+  grifosGuardados: string[] = [],
 ) {
   let salvo = guardada;
   let lidos = lidosGuardados;
+  let grifos = grifosGuardados;
   const memoria: Memoria = {
     ler: () => salvo,
     gravar: (id) => {
@@ -65,9 +67,14 @@ function montar(
     gravarLidos: (ids) => {
       lidos = ids;
     },
+    lerGrifos: () => grifos,
+    gravarGrifos: (ids) => {
+      grifos = ids;
+    },
     apagar: () => {
       salvo = null;
       lidos = [];
+      grifos = [];
     },
   };
   const parar = vi.fn();
@@ -111,6 +118,7 @@ function montar(
     ouvinte: () => ouvintes.at(-1) as Ouvinte,
     salvo: () => salvo,
     lidos: () => lidos,
+    grifos: () => grifos,
   };
 }
 
@@ -236,6 +244,30 @@ describe('antes do plenário', () => {
     depois.loja.getState().voltarParaEscolha();
     expect(depois.loja.getState().lidos).toEqual([]);
     expect(depois.lidos()).toEqual([]);
+  });
+
+  it('o grifo liga e desliga, sobrevive ao F5 e some na partida seguinte', async () => {
+    const m = await jogando();
+    for (const id of ['D5:0', 'D2:3', 'D5:0']) m.loja.getState().alternarGrifo(id);
+    expect(m.loja.getState().grifos).toEqual(['D2:3']);
+
+    const depois = montar('s1', () => 0, [], m.grifos());
+    await depois.loja.getState().iniciar();
+    expect(depois.loja.getState()).toMatchObject({ tela: 'PLENARIO', grifos: ['D2:3'] });
+
+    depois.loja.getState().voltarParaEscolha();
+    expect(depois.loja.getState().grifos).toEqual([]);
+    expect(depois.grifos()).toEqual([]);
+  });
+
+  it('abrir o caso de novo começa sem os grifos da vez anterior', async () => {
+    const { loja, grifos } = montar();
+    await loja.getState().iniciar();
+    await loja.getState().conversarComCliente();
+    loja.getState().alternarGrifo('D2:3');
+    await loja.getState().conversarComCliente();
+    expect(loja.getState().grifos).toEqual([]);
+    expect(grifos()).toEqual([]);
   });
 });
 
@@ -400,6 +432,30 @@ describe('envio automático perto do prazo', () => {
         transcricao: 'Ela não viu o rosto.',
       }),
     ]);
+  });
+
+  it('citar soma ao que já está escrito e pede o foco para o campo', async () => {
+    const { estado } = await comPrazo(explicando);
+    estado().escrever('Ela não viu o rosto.');
+    const antes = estado().focosPedidos;
+    estado().citar('Nos autos: “C.”');
+    expect(estado().rascunho).toBe('Ela não viu o rosto. Nos autos: “C.” ');
+    expect(estado().focosPedidos).toBe(antes + 1);
+  });
+
+  it('citar no limite do prazo não muda o texto que já está a caminho', async () => {
+    const { porta, estado } = await comPrazo(defesa);
+    porta.enviar.mockImplementationOnce(() => new Promise<void>(() => {}));
+    estado().escrever('Absolvam.');
+    await vi.advanceTimersByTimeAsync(5 * MIN - ANTECEDENCIA_DO_ENVIO_MS);
+    estado().citar('Nos autos: “C.”');
+    expect(estado().rascunho).toBe('Absolvam.');
+  });
+
+  it('citar sem campo aberto não deixa texto para o campo seguinte', async () => {
+    const { estado } = await comPrazo(explicando.slice(0, 3));
+    estado().citar('Nos autos: “C.”');
+    expect(estado().rascunho).toBe('');
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import type { EventoPublico, ResultadoDaPartida } from '@pela-ordem/contracts';
+import type { EventoPublico, ResultadoDaPartida, Saude } from '@pela-ordem/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErroDoServidor, type Ouvinte, type PortaDoServidor } from '../lib/servidor.ts';
 import { criarLoja, type Memoria } from './loja.ts';
@@ -73,7 +73,7 @@ function montar(
   const parar = vi.fn();
   const ouvintes: Ouvinte[] = [];
   const porta = {
-    saude: vi.fn(async () => ({ ok: true as const, ia: 'fake' as const })),
+    saude: vi.fn(async (): Promise<Saude> => ({ ok: true, ia: 'fake' })),
     listarCasos: vi.fn(async () => [
       {
         id: '01-teste',
@@ -145,6 +145,18 @@ describe('antes do plenário', () => {
     porta.abrirCaso.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
     await loja.getState().conversarComCliente();
     expect(loja.getState()).toMatchObject({ tela: 'ESCOLHA', falha: 'Sem conexão.', carregando: false });
+  });
+
+  it('a IA trocada no painel aparece ao conferir, e sem servidor fica a última que se sabia', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    expect(loja.getState().ia).toBe('fake');
+    porta.saude.mockResolvedValueOnce({ ok: true, ia: 'mista' });
+    await loja.getState().conferirIa();
+    expect(loja.getState().ia).toBe('mista');
+    porta.saude.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
+    await loja.getState().conferirIa();
+    expect(loja.getState()).toMatchObject({ ia: 'mista', falha: null });
   });
 
   it('escolher um caso abre a página dele, e dá para voltar ao catálogo', async () => {

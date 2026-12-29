@@ -106,6 +106,17 @@ describe('arquitetura: quem pode importar quem (ARQUITETURA.md, seção 3)', () 
     ).toEqual([]);
   });
 
+  it('em apps/web, só o painel técnico conhece os formatos do painel: a tela do aluno não os leva', () => {
+    const doPainel = (rel: string) =>
+      rel.startsWith('apps/web/src/painel/') || rel === 'apps/web/src/lib/painel-http.ts';
+    expect(
+      violacoes(
+        (a) => a.rel.startsWith('apps/web/') && !doPainel(a.rel),
+        (_a, t) => t === '@pela-ordem/contracts/painel' || doPainel(t),
+      ),
+    ).toEqual([]);
+  });
+
   it('em apps/web, só lib/ fala com o servidor: nenhum componente usa fetch ou EventSource direto', () => {
     const rede = /\bfetch\s*\(|\bEventSource\b|\bXMLHttpRequest\b/;
     const diretos = arquivos

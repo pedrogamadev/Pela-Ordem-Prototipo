@@ -36,6 +36,18 @@ describe('pacote da tela (o que o navegador baixa)', () => {
     }
   });
 
+  it('o painel técnico fica de fora: nem a página, nem as rotas, nem os formatos dele', () => {
+    expect([...pacote.keys()].filter((nome) => nome.endsWith('.html'))).toEqual(['index.html']);
+    for (const texto of [
+      'painel técnico',
+      '/painel/eventos',
+      '/painel/falhas',
+      'Falhar 1 vez',
+      'essa falha não vale nesse papel',
+    ])
+      expect(quemContem(texto), texto).toEqual([]);
+  });
+
   it('a busca encontra um texto que está no pacote (autoteste)', () => {
     expect(quemContem('Os pontos medem a sua técnica. O veredito é dos jurados.')).not.toEqual([]);
   });

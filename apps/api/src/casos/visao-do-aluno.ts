@@ -18,7 +18,7 @@ export function resumoDoCaso(caso: CasePack): CasoResumo {
     titulo: ficha.titulo,
     crime: ficha.crime,
     resumo: ficha.resumo,
-    niveis: ficha.niveis,
+    niveis: ficha.niveis.map((nivel) => ({ nivel, documentos: autosDoNivel(caso, nivel).length })),
     duracaoMin: ficha.duracaoMin,
     personagens: { juiz, promotor, reu },
   };

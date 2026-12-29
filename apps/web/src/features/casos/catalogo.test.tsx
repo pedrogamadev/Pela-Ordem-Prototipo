@@ -9,7 +9,7 @@ const pronto: CasoResumo = {
   titulo: 'O caso pronto',
   crime: 'Homicídio simples (CP, art. 121, caput)',
   resumo: 'Alguém morreu.',
-  niveis: ['FACIL'],
+  niveis: [{ nivel: 'FACIL', documentos: 8 }],
   duracaoMin: 25,
   personagens: {
     juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' },

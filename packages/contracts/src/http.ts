@@ -47,7 +47,8 @@ export const CasoResumoSchema = z
     titulo: z.string(),
     crime: z.string(),
     resumo: z.string(),
-    niveis: z.array(NivelSchema),
+    /** Em cada nível que o caso tem, quantos documentos há para ler. */
+    niveis: z.array(z.object({ nivel: NivelSchema, documentos: z.number().int() }).strict()),
     duracaoMin: z.number().int(),
     personagens: PersonagensDoCartazSchema,
   })

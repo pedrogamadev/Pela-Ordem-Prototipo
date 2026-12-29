@@ -83,6 +83,14 @@ describe('cartaz do caso', () => {
     });
     expect(JSON.stringify(resumo)).not.toMatch(/marlene/i);
   });
+
+  it.each(idsDosCasos())('%s: cada nível diz quantos documentos o aluno vai receber', (id) => {
+    const { caso } = carregarCaso(id);
+    const { niveis } = CasoResumoSchema.parse(resumoDoCaso(caso));
+    expect(niveis).toEqual(
+      caso.ficha.niveis.map((nivel) => ({ nivel, documentos: casoDoAluno(caso, nivel).autos.length })),
+    );
+  });
 });
 
 describe('prólogo', () => {

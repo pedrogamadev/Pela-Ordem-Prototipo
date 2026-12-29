@@ -8,7 +8,10 @@ const caso: CasoResumo = {
   titulo: 'O caso',
   crime: 'Homicídio simples',
   resumo: 'Alguém morreu.',
-  niveis: ['FACIL', 'MEDIO'],
+  niveis: [
+    { nivel: 'FACIL', documentos: 8 },
+    { nivel: 'MEDIO', documentos: 12 },
+  ],
   duracaoMin: 25,
   personagens: {
     juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' },

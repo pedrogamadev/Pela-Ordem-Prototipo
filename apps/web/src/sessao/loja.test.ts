@@ -92,7 +92,7 @@ function montar(
         titulo: 'Teste',
         crime: '',
         resumo: '',
-        niveis: ['MEDIO' as const],
+        niveis: [{ nivel: 'MEDIO' as const, documentos: 1 }],
         duracaoMin: 25,
         personagens: {
           juiz: caso.personagens.juiz,

@@ -1,101 +1,80 @@
 import type { CasoResumo, Emocao, Nivel } from '@pela-ordem/contracts';
 import { NIVEIS, RITO_PROTOTIPO } from '@pela-ordem/engine';
-import type { ReactNode } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
 import { NOME_DO_NIVEL } from '../../lib/formato.ts';
-import { Botao, classes, Recusa } from '../../lib/ui.tsx';
+import { Botao, classes, Etiqueta, Recusa } from '../../lib/ui.tsx';
 import { MAXIMO_DE_PERGUNTAS } from '../../sessao/acoes.ts';
 import { useLoja } from '../../sessao/usar-loja.ts';
-import { Ilustracao } from '../plenario/Figura.tsx';
 import { Cartaz } from './Cartaz.tsx';
 
-/** O jeito dos personagens em cada nível. O resto do cartão sai de NIVEIS. */
-const PERSONAGENS: Record<Nivel, { acusacao: string; humor: Emocao; testemunha: string; cor: string }> = {
-  FACIL: { acusacao: 'passiva', humor: 'neutro', testemunha: 'colaborativa', cor: 'bg-positivo' },
-  MEDIO: { acusacao: 'firme', humor: 'confiante', testemunha: 'evasiva', cor: 'bg-destaque' },
-  DIFICIL: {
-    acusacao: 'agressiva',
-    humor: 'irritado',
-    testemunha: 'mente até ver a prova',
-    cor: 'bg-alerta',
-  },
+/** O que o aluno sente em cada nível, em palavras. O resto do cartão sai de NIVEIS. */
+const JEITO: Record<Nivel, { acusacao: string; fala: string; humor: Emocao; testemunha: string }> = {
+  FACIL: { acusacao: 'passiva', fala: 'devagar', humor: 'neutro', testemunha: 'colaborativa' },
+  MEDIO: { acusacao: 'firme', fala: 'em ritmo normal', humor: 'confiante', testemunha: 'evasiva' },
+  DIFICIL: { acusacao: 'agressiva', fala: 'rápido', humor: 'irritado', testemunha: 'mente até ver a prova' },
 };
 const DICAS = { SEMPRE: 'sempre visíveis', QUANDO_PEDIR: 'quando você pedir', NENHUMA: 'nenhuma' };
 const AUTOS = {
-  POUCOS_MARCADOS: 'poucos documentos, com os importantes marcados',
-  TODOS: 'todos os documentos, sem marca',
-  COM_ENCHIMENTO: 'todos, com documentos irrelevantes no meio',
+  POUCOS_MARCADOS: 'importantes marcados',
+  TODOS: 'sem marca',
+  COM_ENCHIMENTO: 'alguns irrelevantes',
 };
 
-function descricaoDoNivel(nivel: Nivel): [string, string][] {
+function descricaoDoNivel(nivel: Nivel, documentos: number): [string, string][] {
   const n = NIVEIS[nivel];
   return [
-    ['Ritmo da acusação', `${n.palavrasPorMinuto} palavras por minuto`],
-    ['Linhas suspeitas na ata', n.destacarLinhasPlantadas ? 'em destaque' : 'sem destaque'],
+    ['A acusação fala', JEITO[nivel].fala],
     ['Dicas', DICAS[n.dicas]],
+    ['Linhas suspeitas na ata', n.destacarLinhasPlantadas ? 'em destaque' : 'sem destaque'],
     ['Tempo para explicar um pedido', `${n.segundosParaFundamentar} segundos`],
-    ['Autos', AUTOS[n.autos]],
+    ['Autos', `${documentos} documentos, ${AUTOS[n.autos]}`],
   ];
 }
 
 const minutos = (fase: string) => RITO_PROTOTIPO.fases.find((f) => f.id === fase)?.minutos;
 
-function Opcao({
-  grupo,
-  marcada,
+/** Todo nível tem as mesmas linhas, na mesma ordem: dá para comparar um cartão com o outro. */
+export function CartaoDoNivel({
+  nivel,
+  documentos,
+  marcado,
   aoEscolher,
-  className,
-  children,
-}: {
-  grupo: string;
-  marcada: boolean;
-  aoEscolher: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
+}: CasoResumo['niveis'][number] & { marcado: boolean; aoEscolher: () => void }) {
+  const { acusacao, testemunha } = JEITO[nivel];
   return (
     <label
       className={classes(
-        'block rounded-2xl border-2 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-destaque',
-        marcada ? 'border-destaque bg-plenario' : 'border-borda bg-painel hover:border-[#454d5b]',
-        className,
+        'block cursor-pointer rounded-2xl border-2 px-5 py-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-destaque max-sm:px-4 baixa:py-3',
+        marcado ? 'border-destaque bg-plenario' : 'border-borda bg-painel hover:border-[#454d5b]',
       )}
     >
-      <input type="radio" name={grupo} checked={marcada} onChange={aoEscolher} className="sr-only" />
-      {children}
-    </label>
-  );
-}
-
-/** O promotor muda de rosto com a dificuldade: dá para sentir o nível antes de ler. */
-function CartaoDoNivel({ caso, nivel }: { caso: CasoResumo; nivel: Nivel }) {
-  const { acusacao, humor, testemunha, cor } = PERSONAGENS[nivel];
-  return (
-    <span className="flex gap-4">
-      <Ilustracao
-        casoId={caso.id}
-        papel={{ promotor: caso.personagens.promotor.id }}
-        emocao={humor}
-        className="aspect-square h-28 self-end max-sm:-ml-3 lg:h-40 lg:baixa:h-30"
-      />
-      <span className="min-w-0 flex-1 py-3">
-        <span className="flex items-center gap-2.5 font-serif text-xl font-bold">
-          <span aria-hidden className={classes('size-3 rounded-full', cor)} />
-          {NOME_DO_NIVEL[nivel]}
-        </span>
-        <span className="mt-0.5 block text-[0.9375rem]">
-          Acusação <strong className="font-semibold">{acusacao}</strong>, testemunha{' '}
-          <strong className="font-semibold">{testemunha}</strong>
-        </span>
-        <span className="mt-2 grid gap-x-4 gap-y-0.5 text-[0.8125rem] leading-5 xl:grid-cols-2">
-          {descricaoDoNivel(nivel).map(([nome, valor]) => (
-            <span key={nome} className="last:xl:col-span-2">
-              <span className="text-suave">{nome}:</span> {valor}
-            </span>
-          ))}
-        </span>
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <input
+          type="radio"
+          name="nivel"
+          checked={marcado}
+          onChange={aoEscolher}
+          className="size-4.5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave outline-none checked:border-[5px] checked:border-destaque"
+        />
+        <span className="font-serif text-xl font-bold">{NOME_DO_NIVEL[nivel]}</span>
+        {nivel === 'FACIL' && (
+          <Etiqueta tom="verde" className="ml-auto">
+            Bom para a primeira partida
+          </Etiqueta>
+        )}
       </span>
-    </span>
+      <span className="mt-1 block text-[0.9375rem]">
+        Acusação <strong className="font-semibold">{acusacao}</strong>, testemunha{' '}
+        <strong className="font-semibold">{testemunha}</strong>
+      </span>
+      <span className="mt-3 block border-t border-borda pt-2 text-sm leading-6 baixa:mt-2 baixa:pt-1.5">
+        {descricaoDoNivel(nivel, documentos).map(([nome, valor]) => (
+          <span key={nome} className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-4">
+            <span className="text-suave">{nome}</span> <span>{valor}</span>
+          </span>
+        ))}
+      </span>
+    </label>
   );
 }
 
@@ -113,7 +92,7 @@ export function TelaDoCaso({ caso }: { caso: CasoResumo }) {
           <span aria-hidden>←</span> Casos
         </Botao>
         <div className="mt-3">
-          <Cartaz caso={caso} humorDoPromotor={PERSONAGENS[nivel].humor} />
+          <Cartaz caso={caso} humorDoPromotor={JEITO[nivel].humor} />
         </div>
         <fieldset className="mt-5 baixa:mt-3">
           <legend className="text-xs font-semibold tracking-wider text-suave uppercase">
@@ -121,15 +100,12 @@ export function TelaDoCaso({ caso }: { caso: CasoResumo }) {
           </legend>
           <div className="mt-2 grid gap-4 md:grid-cols-2">
             {caso.niveis.map((n) => (
-              <Opcao
-                key={n}
-                grupo="nivel"
-                marcada={n === nivel}
-                aoEscolher={() => escolherNivel(n)}
-                className="overflow-hidden px-4"
-              >
-                <CartaoDoNivel caso={caso} nivel={n} />
-              </Opcao>
+              <CartaoDoNivel
+                key={n.nivel}
+                {...n}
+                marcado={n.nivel === nivel}
+                aoEscolher={() => escolherNivel(n.nivel)}
+              />
             ))}
           </div>
         </fieldset>

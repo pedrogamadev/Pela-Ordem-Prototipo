@@ -448,7 +448,7 @@ O painel técnico (seção 3) é a única exceção: mostra tudo isso, só na m�
 
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
 
-**Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha.
+**Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha. `CasoResumo.niveis` diz quantos documentos cada nível tem, para o cartão da dificuldade mostrar o número.
 
 **Prólogo.** As cenas vêm de `GET /casos/:id/prologo`, e não da lista de casos, porque levam o id que acha a ilustração da testemunha. Elas passam antes de o aluno escolher o nível, então só mostram o que consta em documentos de todos os níveis: o cadastro confere a hora, o dia e o nível do documento de cada cena, e reprova o texto que traz o nome de alguém. Se a rota falhar, a tela abre direto a dificuldade.
 

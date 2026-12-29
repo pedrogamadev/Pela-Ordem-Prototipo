@@ -8,11 +8,11 @@ const { caso } = carregarCaso('01-bar-da-esquina');
 
 describe('personagens que vão para a tela', () => {
   it.each(['FACIL', 'MEDIO'] as const)(
-    '%s: só o nome, e o id de quem tem a ilustração achada por ele',
+    '%s: só o nome, o cargo do juiz e do promotor, e o id de quem tem a ilustração achada por ele',
     (nivel) => {
       expect(CasoDoAlunoSchema.parse(casoDoAluno(caso, nivel)).personagens).toEqual({
-        juiz: { id: 'helena-prado', nome: 'Dra. Helena Prado' },
-        promotor: { id: 'henrique-sales', nome: 'Dr. Henrique Sales' },
+        juiz: { id: 'helena-prado', nome: 'Dra. Helena Prado', cargo: 'Juíza' },
+        promotor: { id: 'henrique-sales', nome: 'Dr. Henrique Sales', cargo: 'Promotor' },
         reu: { nome: 'Rafael Duarte Lima' },
         testemunha: { id: 'marlene', nome: 'Marlene Aparecida Souza' },
       });
@@ -49,6 +49,17 @@ describe('personagens que vão para a tela', () => {
     }
   });
 
+  it('cada caso manda o cargo de quem está em cena', () => {
+    const cargos = idsDosCasos().map((id) => {
+      const { juiz, promotor } = resumoDoCaso(carregarCaso(id).caso).personagens;
+      return [id, promotor.cargo, juiz.cargo];
+    });
+    expect(cargos).toEqual([
+      ['01-bar-da-esquina', 'Promotor', 'Juíza'],
+      ['02-vigia-da-fabrica', 'Promotora', 'Juiz'],
+    ]);
+  });
+
   it('o contrato recusa qualquer campo a mais num personagem', () => {
     const visao = casoDoAluno(caso, 'FACIL');
     const comPerfil = {
@@ -66,8 +77,8 @@ describe('cartaz do caso', () => {
   it('só réu, promotor e juiz: a testemunha não aparece antes da escolha', () => {
     const resumo = CasoResumoSchema.parse(resumoDoCaso(caso));
     expect(resumo.personagens).toEqual({
-      juiz: { id: 'helena-prado', nome: 'Dra. Helena Prado' },
-      promotor: { id: 'henrique-sales', nome: 'Dr. Henrique Sales' },
+      juiz: { id: 'helena-prado', nome: 'Dra. Helena Prado', cargo: 'Juíza' },
+      promotor: { id: 'henrique-sales', nome: 'Dr. Henrique Sales', cargo: 'Promotor' },
       reu: { nome: 'Rafael Duarte Lima' },
     });
     expect(JSON.stringify(resumo)).not.toMatch(/marlene/i);

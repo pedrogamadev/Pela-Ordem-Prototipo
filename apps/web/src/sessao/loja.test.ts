@@ -12,8 +12,8 @@ const caso = {
   resumo: '',
   nivel: 'MEDIO' as const,
   personagens: {
-    juiz: { id: 'juiza', nome: 'Juíza' },
-    promotor: { id: 'promotor', nome: 'Promotor' },
+    juiz: { id: 'juiza', nome: 'Juíza', cargo: 'Juíza' as const },
+    promotor: { id: 'promotor', nome: 'Promotor', cargo: 'Promotor' as const },
     reu: { nome: 'Réu' },
     testemunha: { id: 'tereza', nome: 'Tereza' },
   },

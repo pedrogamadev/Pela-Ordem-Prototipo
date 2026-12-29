@@ -95,6 +95,22 @@ export function validarCaso(bruto: unknown): ResultadoValidacao {
     if (!docs.has(p.documentoId)) erros.push(`prova ${p.id}: documento ${p.documentoId} não existe`);
   }
 
+  // O cargo aparece na cena e nos autos: a mesma pessoa não pode ser "Juiz" num lugar e "Juíza" no outro.
+  for (const [papel, figura] of [
+    ['juiz', 'JUIZ'],
+    ['promotor', 'PROMOTOR'],
+  ] as const) {
+    const { cargo } = caso.personagens[papel];
+    const nosAutos = caso.pessoasDosAutos.filter((p) => p.figura === figura);
+    if (nosAutos.length === 0) erros.push(`pessoasDosAutos: falta a pessoa com a figura ${figura}`);
+    for (const p of nosAutos) {
+      if (p.quem !== cargo)
+        erros.push(
+          `personagens.${papel}: o cargo "${cargo}" não bate com "${p.quem}", de ${p.id}, nos autos`,
+        );
+    }
+  }
+
   // Datas coerentes: boletim antes da denúncia, denúncia antes da pronúncia, tudo antes da sessão.
   const primeiraData = (tipo: Documento['tipo']) =>
     caso.autos

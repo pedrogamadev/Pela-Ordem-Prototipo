@@ -23,8 +23,8 @@ function personagensDoAluno({ personagens }: CasePack): PersonagensDoAluno {
   const testemunha = testemunhas[0];
   if (!testemunha) throw new Error('caso sem testemunha');
   return {
-    juiz: { id: juiz.id, nome: juiz.nome },
-    promotor: { id: promotor.id, nome: promotor.nome },
+    juiz: { id: juiz.id, nome: juiz.nome, cargo: juiz.cargo },
+    promotor: { id: promotor.id, nome: promotor.nome, cargo: promotor.cargo },
     reu: { nome: reu.nome },
     testemunha: { id: testemunha.id, nome: testemunha.nome },
   };

@@ -27,8 +27,8 @@ const caso: CasoDoAluno = {
   resumo: 'Alguém morreu.',
   nivel: 'MEDIO',
   personagens: {
-    juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-    promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+    juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' },
+    promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' },
     reu: { nome: 'Fulano Réu' },
     testemunha: { id: 'tereza', nome: 'Tereza' },
   },

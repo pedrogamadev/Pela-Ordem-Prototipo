@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { AvaliacaoSaidaSchema } from './avaliacao.ts';
-import { ConversaComClienteSchema, DocumentoSchema, PessoaDosAutosSchema } from './caso.ts';
+import {
+  CargoDoJuizSchema,
+  CargoDoPromotorSchema,
+  ConversaComClienteSchema,
+  DocumentoSchema,
+  PessoaDosAutosSchema,
+} from './caso.ts';
 import { NivelSchema, VereditoSchema } from './comum.ts';
 import { EventoPublicoSchema, OpiniaoJuradoSchema, ResumoQuesitoSchema } from './eventos.ts';
 
@@ -18,11 +24,11 @@ export type Saude = z.infer<typeof SaudeSchema>;
 
 const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();
 
-/** Quem aparece no plenário: o nome, e o id que acha a ilustração. O réu é um só por caso, sem id. */
+/** Quem aparece no plenário: o nome, o cargo e o id que acha a ilustração. O réu é um só por caso, sem id. */
 export const PersonagensDoAlunoSchema = z
   .object({
-    juiz: PessoaSchema,
-    promotor: PessoaSchema,
+    juiz: PessoaSchema.extend({ cargo: CargoDoJuizSchema }),
+    promotor: PessoaSchema.extend({ cargo: CargoDoPromotorSchema }),
     reu: PessoaSchema.omit({ id: true }),
     testemunha: PessoaSchema,
   })

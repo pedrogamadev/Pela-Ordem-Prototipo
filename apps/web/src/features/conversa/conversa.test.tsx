@@ -5,8 +5,8 @@ import { FundoDaConversa } from './Cenarios.tsx';
 import { Conversa } from './TelaDaConversa.tsx';
 
 const personagens = {
-  juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-  promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+  juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' as const },
+  promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' as const },
   reu: { nome: 'Fulano Réu' },
   testemunha: { id: 'tereza', nome: 'Tereza' },
 };

@@ -69,8 +69,8 @@ describe('personagens na cena', () => {
   const caso = {
     id: '01-x',
     personagens: {
-      juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-      promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+      juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' as const },
+      promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' as const },
       reu: { nome: 'Fulano Réu' },
       testemunha: { id: 'tereza', nome: 'Tereza' },
     },
@@ -179,8 +179,8 @@ describe('consultar os autos pela cena', () => {
   const caso = {
     id: '01-x',
     personagens: {
-      juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-      promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+      juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' as const },
+      promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' as const },
       reu: { nome: 'Fulano Réu' },
       testemunha: { id: 'tereza', nome: 'Tereza' },
     },

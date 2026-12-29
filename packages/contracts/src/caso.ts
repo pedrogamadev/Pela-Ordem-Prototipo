@@ -197,6 +197,10 @@ const IdDePersonagemSchema = z
   .string()
   .regex(/^[a-z0-9-]+$/, 'só letras minúsculas sem acento, números e hífen');
 
+/** Como a pessoa é chamada. Os rótulos da tela e os prompts usam o cargo, para não supor o gênero de ninguém. */
+export const CargoDoJuizSchema = z.enum(['Juiz', 'Juíza']);
+export const CargoDoPromotorSchema = z.enum(['Promotor', 'Promotora']);
+
 /** O que muda de caso para caso na fala da acusação. O prompt do promotor só traz as regras comuns. */
 export const RoteiroDaFalaSchema = z
   .object({
@@ -232,10 +236,16 @@ export const CasePackSchema = z.object({
   autos: z.array(DocumentoSchema).min(1),
   provas: z.array(ProvaSchema),
   personagens: z.object({
-    juiz: z.object({ id: IdDePersonagemSchema, nome: z.string(), estilo: PorNivelSchema }),
+    juiz: z.object({
+      id: IdDePersonagemSchema,
+      nome: z.string(),
+      cargo: CargoDoJuizSchema,
+      estilo: PorNivelSchema,
+    }),
     promotor: z.object({
       id: IdDePersonagemSchema,
       nome: z.string(),
+      cargo: CargoDoPromotorSchema,
       estilo: PorNivelSchema,
       estrategia: z.array(z.string()).min(1),
       roteiroDaFala: RoteiroDaFalaSchema,

@@ -12,8 +12,8 @@ const pronto: CasoResumo = {
   niveis: ['FACIL'],
   duracaoMin: 25,
   personagens: {
-    juiz: { id: 'juiza-x', nome: 'Dra. Juíza' },
-    promotor: { id: 'promotor-x', nome: 'Dr. Promotor' },
+    juiz: { id: 'juiza-x', nome: 'Dra. Juíza', cargo: 'Juíza' },
+    promotor: { id: 'promotor-x', nome: 'Dr. Promotor', cargo: 'Promotor' },
     reu: { nome: 'Fulano Réu' },
   },
 };

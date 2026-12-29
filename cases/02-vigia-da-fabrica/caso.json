@@ -580,6 +580,7 @@
     "juiz": {
       "id": "anselmo-queiroz",
       "nome": "Dr. Anselmo Queiroz",
+      "cargo": "Juiz",
       "estilo": {
         "FACIL": "Paciente e didático. Explica a decisão em linguagem clara, como quem dá aula.",
         "MEDIO": "Seco e formal. Decide em uma frase e não repete.",
@@ -589,6 +590,7 @@
     "promotor": {
       "id": "celina-rocha",
       "nome": "Dra. Celina Rocha",
+      "cargo": "Promotora",
       "estilo": {
         "FACIL": "Passiva. Frases curtas e simples, pouca retórica.",
         "MEDIO": "Firme e fria. Fala baixo, faz pausas e encara os jurados. Prefere a frase seca ao discurso inflamado.",

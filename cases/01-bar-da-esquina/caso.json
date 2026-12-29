@@ -9,7 +9,7 @@
       "Protestar para que conste em ata o uso do silêncio do réu (CPP, art. 478, II)",
       "Confrontar a testemunha com os autos"
     ],
-    "versao": 4,
+    "versao": 5,
     "status": "PUBLICADO",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -463,6 +463,7 @@
     "juiz": {
       "id": "helena-prado",
       "nome": "Dra. Helena Prado",
+      "cargo": "Juíza",
       "estilo": {
         "FACIL": "Tolerante e didática. Explica a decisão em linguagem clara.",
         "MEDIO": "Objetiva e formal. Decide em poucas palavras.",
@@ -472,6 +473,7 @@
     "promotor": {
       "id": "henrique-sales",
       "nome": "Dr. Henrique Sales",
+      "cargo": "Promotor",
       "estilo": {
         "FACIL": "Passivo. Frases curtas e simples, pouca retórica.",
         "MEDIO": "Firme. Retórica de tribuna, frases de efeito, fala direto aos jurados.",

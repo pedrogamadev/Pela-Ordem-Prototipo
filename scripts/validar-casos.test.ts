@@ -103,6 +103,44 @@ describe('validar-casos: caso 01', () => {
     }
   });
 
+  it.each([
+    ['juiz', 'Juíza', 'Juiz'],
+    ['promotor', 'Promotor', 'Promotora'],
+  ] as const)('falha se o cargo de %s não for o que está nos autos', (papel, certo, trocado) => {
+    const caso = original();
+    expect(caso.personagens[papel].cargo).toBe(certo);
+    Object.assign(caso.personagens[papel], { cargo: trocado });
+    const quem = papel === 'juiz' ? 'helena' : 'henrique';
+    expect(validarCaso(caso).erros).toEqual([
+      `personagens.${papel}: o cargo "${trocado}" não bate com "${certo}", de ${quem}, nos autos`,
+    ]);
+  });
+
+  it('falha se quem preside o júri ou quem acusa não está entre as pessoas dos autos', () => {
+    const caso = original();
+    for (const p of caso.pessoasDosAutos) if (p.figura === 'JUIZ' || p.figura === 'PROMOTOR') delete p.figura;
+    expect(validarCaso(caso).erros).toEqual([
+      'pessoasDosAutos: falta a pessoa com a figura JUIZ',
+      'pessoasDosAutos: falta a pessoa com a figura PROMOTOR',
+    ]);
+  });
+
+  it.each(['juiz', 'promotor'] as const)('falha se o cargo de %s faltar ou não for um dos dois', (papel) => {
+    for (const cargo of [
+      undefined,
+      '',
+      'juiza',
+      'Presidente do júri',
+      papel === 'juiz' ? 'Promotora' : 'Juiz',
+    ]) {
+      const caso = original();
+      Object.assign(caso.personagens[papel], { cargo });
+      expect(validarCaso(caso).erros.join('\n'), `cargo: ${cargo}`).toMatch(
+        new RegExp(`schema: personagens\\.${papel}\\.cargo`),
+      );
+    }
+  });
+
   it('falha se a fala da acusação vier sem motivo, sem pedido ou sem tema reservado', () => {
     for (const falta of [{ motivo: '' }, { pedido: undefined }, { temasReservados: [] }]) {
       const caso = original();

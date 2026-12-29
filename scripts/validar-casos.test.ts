@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type CasePack, diasUteisEntre, validarCaso } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import { lerCasoBruto } from './validar-casos.ts';
@@ -138,5 +140,23 @@ describe('validar-casos: caso 01', () => {
     // 2026-11-24 é terça: entre a quarta anterior (18) e a terça ficam qui, sex, seg.
     expect(diasUteisEntre('2026-11-18', '2026-11-24')).toBe(3);
     expect(diasUteisEntre('2026-11-20', '2026-11-24')).toBe(1);
+  });
+});
+
+describe('caso 02: promotora e juiz próprios', () => {
+  const DO_CASO_01 = /henrique|helena|juíza/i;
+  const partidas = join(import.meta.dirname, 'partidas');
+
+  it('nenhum texto do caso traz o promotor ou a juíza do caso 01', () => {
+    expect(JSON.stringify(lerCasoBruto('02-vigia-da-fabrica'))).not.toMatch(DO_CASO_01);
+    // Autoteste: a mesma busca acha os dois no caso 01.
+    expect(JSON.stringify(lerCasoBruto('01-bar-da-esquina'))).toMatch(DO_CASO_01);
+  });
+
+  it('nem as partidas roteirizadas dele', () => {
+    const doVigia = readdirSync(partidas).filter((nome) => nome.startsWith('vigia-'));
+    expect(doVigia).toHaveLength(3);
+    for (const nome of doVigia)
+      expect(readFileSync(join(partidas, nome), 'utf8'), nome).not.toMatch(DO_CASO_01);
   });
 });

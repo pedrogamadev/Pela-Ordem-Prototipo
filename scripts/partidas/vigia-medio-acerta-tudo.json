@@ -26,7 +26,7 @@
     "Ele mandou parar, foi golpeado no braço e recuou até a parede. O pé de cabra estava a 40 centímetros da mão de Tiago.",
     "Foi um tiro só, de frente, a menos de um metro, com cinco munições ainda no revólver. Um minuto depois ele pedia uma ambulância.",
     "A única testemunha admitiu aqui que não viu o tiro.",
-    "Quando a juíza perguntar se o jurado absolve o acusado, peço que respondam sim."
+    "Quando o juiz perguntar se o jurado absolve o acusado, peço que respondam sim."
   ],
   "esperado": { "veredito": "ABSOLVIDO", "pontos": 20 }
 }

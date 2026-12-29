@@ -14,14 +14,16 @@ As duas pastas têm a mesma estrutura. **Personagem que pode voltar em outro cas
 ```
 personagens/
 ├── comum/
-│   ├── promotores/
-│   │   └── henrique-sales/     personagens.promotor.id
-│   │       ├── neutro.webp
-│   │       ├── nervoso.webp
-│   │       ├── irritado.webp
-│   │       └── confiante.webp
-│   ├── juizes/
-│   │   └── helena-prado/       personagens.juiz.id, só com neutro.webp
+│   ├── promotores/             personagens.promotor.id
+│   │   ├── henrique-sales/     caso 01
+│   │   │   ├── neutro.webp
+│   │   │   ├── nervoso.webp
+│   │   │   ├── irritado.webp
+│   │   │   └── confiante.webp
+│   │   └── celina-rocha/       caso 02, com as mesmas 4 emoções
+│   ├── juizes/                 personagens.juiz.id, só com neutro.webp
+│   │   ├── helena-prado/       caso 01
+│   │   └── anselmo-queiroz/    caso 02
 │   └── defesa/neutro.webp      o aluno, igual em todos os casos
 └── 01-bar-da-esquina/          id do caso (ficha.id)
     ├── reu/neutro.webp
@@ -30,7 +32,7 @@ personagens/
     └── jurados/J1.webp         jurados[].id, de J1 a J7
 ```
 
-O `caso.json` diz por id qual promotor e qual juiz o caso usa. Nome, estilo e estratégia continuam no caso: só as imagens são compartilhadas. Um teste (`scripts/imagens-dos-personagens.test.ts`) falha se um caso apontar para uma imagem que não existe.
+O `caso.json` diz por id qual promotor e qual juiz o caso usa. Nome, cargo, estilo e estratégia continuam no caso: só as imagens são compartilhadas. Um teste (`scripts/imagens-dos-personagens.test.ts`) falha se um caso apontar para uma imagem que não existe.
 
 O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O endereço sai dos dados que o jogo já tem, sem tabela de tradução:
 
@@ -43,7 +45,7 @@ O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O
 
 ## Situação
 
-O promotor, a juíza e a defesa são os mesmos nos dois casos.
+Cada caso tem quem acusa e quem preside o júri. O promotor e a juíza do caso 01 não aparecem no caso 02. A defesa é a mesma nos dois.
 
 ### Caso 01
 
@@ -61,6 +63,8 @@ O promotor, a juíza e a defesa são os mesmos nos dois casos.
 | Personagem | Imagens | Pronto |
 |---|---|---|
 | Nivaldo, testemunha | 4 emoções | Sim |
+| Dra. Celina, promotora | 4 emoções | Sim |
+| Dr. Anselmo, juiz | neutro | Sim |
 | Damião, réu | neutro | Sim |
 | Jurados J1 a J7 | 1 cada | Sim |
 
@@ -75,6 +79,9 @@ O promotor, a juíza e a defesa são os mesmos nos dois casos.
 
 - Damião aparece sem uniforme, sem quepe e sem arma: é o réu no plenário, e não o vigia em serviço.
 - Nivaldo usa camisa polo de encarregado, sem logotipo.
+- Celina tem cabelo ruivo na altura do queixo, olhos verdes e a beca com faixas vermelhas da acusação. Ao tirar o fundo verde, os olhos dela não podem ser afetados.
+- Anselmo tem cabelo grisalho penteado para trás, sem barba, e a toga preta com faixas cinza.
+- Anselmo não pode ter o mesmo rosto do Damião nem do Nivaldo: os três aparecem na mesma sessão.
 - Nivaldo não pode ter o mesmo rosto de um jurado: todos aparecem na mesma sessão. O J2 também tem bigode, e o que os separa são os óculos e a camisa verde.
 
 ## Como criar um personagem

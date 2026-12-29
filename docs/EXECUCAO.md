@@ -110,7 +110,8 @@ flowchart LR
     M46 --> M47["M4.7<br/>Painel<br/>técnico"]
     M47 --> M48["M4.8<br/>Autos<br/>à mão"]
     M48 --> M49["M4.9<br/>Caso 02"]
-    M49 --> M6["M6<br/>Web"]
+    M49 --> M410["M4.10<br/>Elenco do<br/>caso 02"]
+    M410 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -119,7 +120,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M46,M47,M48,M49,M6,M7 entrega
+    class M42,M44,M45,M46,M47,M48,M49,M410,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -290,6 +291,20 @@ O segundo caso muda a pergunta do júri. No caso 01, a defesa diz "não foi ele"
 **Fica de fora:** mais de uma testemunha por caso, quesito de excesso culposo e qualificadora.
 
 **Pronto quando:** dá para jogar os casos 01 e 02 em `pnpm tela`, nos dois níveis, com a IA gravada e com a real, e nenhum texto de um caso aparece no outro.
+
+### M4.10 · Elenco do caso 02
+
+O caso 02 ganha uma promotora, a Dra. Celina Rocha, e um juiz, o Dr. Anselmo Queiroz. O caso 01 continua com Henrique e Helena. A tela e os prompts deixam de supor "o promotor" e "a juíza".
+
+- [x] Celina e Anselmo no `caso.json` do caso 02: personagens, pessoas dos autos, assinaturas e a fala plantada sobre a pronúncia
+- [x] Campo `cargo` no juiz e no promotor. O cadastro reprova o caso em que ele não bate com a pessoa dos autos
+- [x] Rótulo de pessoa pelo cargo: figura, cartaz, trilha, ata, veredito e terminal
+- [x] Frases de instrução sem gênero: falam da acusação e da decisão
+- [x] Prompts `promotor.v3`, `juiz.v4`, `jurados.v3`, `avaliador.v2` e `testemunha.v2`
+- [x] Ilustrações da Celina, com as 4 emoções, e do Anselmo
+- [ ] Rodar a bateria de evals com os cinco prompts novos (gasta crédito)
+
+**Pronto quando:** no caso 02, a tela, a ata e as falas da IA tratam Celina no feminino e Anselmo no masculino. No caso 01, Henrique no masculino e Helena no feminino.
 
 ### M5 · API
 

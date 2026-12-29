@@ -192,7 +192,14 @@ Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`, e só `src/painel` con
 | Testemunha | `<casoId>/testemunhas/<testemunhaId>/<emocao>.webp` | As 4 |
 | Jurado | `<casoId>/jurados/J1.webp` a `J7.webp` | Uma por jurado |
 
-Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
+Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, cargo, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
+
+**Cargo.** `personagens.juiz.cargo` é "Juiz" ou "Juíza", e `personagens.promotor.cargo` é "Promotor" ou "Promotora". O cadastro reprova o caso em que o cargo é diferente do `quem` da pessoa dos autos com a mesma `figura`. Duas regras evitam supor o gênero de alguém:
+
+- Rótulo de pessoa usa o cargo: a figura, o cartaz, a ata, o veredito e o terminal. Quem preside aparece na cena e no cartaz como "Presidente do júri".
+- Frase de instrução não tem gênero: "A acusação está com a palavra". Não existe função que escolhe artigo. A etiqueta de emoção é um substantivo: "irritação", e não "irritado".
+
+`PROMOTOR`, `JUIZ`, `promotores/`, `juizes/` e o perfil `promotor` são nomes técnicos e não mudam com o caso. O painel técnico também usa os nomes de papel.
 
 **Servidor local (provisório).** `scripts/servidor-local.ts` só escuta em `127.0.0.1`, guarda as partidas na memória e usa o mesmo orquestrador e a mesma porta de IA do terminal. As rotas e os formatos são um subconjunto do contrato do M5, em `packages/contracts/src/http.ts`. A tela conhece só a interface `PortaDoServidor`, então trocar de servidor no M6 é trocar uma implementação.
 
@@ -426,7 +433,7 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Se a correção do aluno estava certa | ✅ | Só depois do veredito |
 | Votos dos jurados | ✅ | Só os abertos, até o 4º de cada quesito |
 | Opinião de cada jurado | ✅ | Só nos Bastidores, depois do veredito |
-| Nome dos personagens, e o id que acha a ilustração do juiz, do promotor e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
+| Nome dos personagens, o cargo do juiz e do promotor, e o id que acha a ilustração dos dois e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
 | Conversa com o cliente | No JSON do caso | ✅ antes do plenário. Nenhum agente recebe |
 | Quem é citado nos autos e os horários que cada documento diz | No JSON do caso | ✅ só dos documentos do nível |
 | Perfil, estilo e estratégia dos personagens, perfil e viés dos jurados | No JSON do caso | ❌ nunca |
@@ -666,7 +673,7 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 | Comparar dois modelos antes de trocar | `pnpm eval --perfil promotor=provedor:modelo` na bateria das 10 situações |
 | Colocar um provedor novo | Uma pasta em `provedores/`, os modelos e a chave em `PROVEDORES_CONHECIDOS` (`resolucao.ts`), uma linha em `CRIADORES` (`fabrica.ts`), os preços, e rodar a suíte de contrato |
 | Colocar um caso novo | `cases/<id>/caso.json`, as falas em `provedores/fake/falas/`, as ilustrações e a capa em `Capas.tsx` |
-| Mudar um prompt | Arquivo novo, como `prompts/promotor.v3.md`, e `promptVersao` no agente. O antigo fica para comparar |
+| Mudar um prompt | Arquivo novo, como `prompts/promotor.v4.md`, e `promptVersao` no agente. O antigo fica para comparar |
 | Ter plano B se o provedor cair | Campo `reserva` no perfil |
 
 ### 8.5 O que fica registrado
@@ -709,6 +716,16 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 | Avaliador | Sonnet 5.5 | Depois do veredito | Ata completa, pontos do roteiro, rubrica | Rubrica preenchida e comentários por linha da ata |
 
 Cada prompt fica em `apps/api/src/agentes/prompts/<agente>.v<n>.md`. O bloco estável (regras do papel + visão do caso) vem primeiro para aproveitar o cache. A ata vem depois.
+
+| Agente | Versão em uso |
+|---|---|
+| Promotor | `promotor.v3` |
+| Testemunha | `testemunha.v2` |
+| Juiz | `juiz.v4` |
+| Jurados | `jurados.v3` |
+| Avaliador | `avaliador.v2` |
+
+**Nenhum prompt supõe o gênero de quem acusa ou preside.** O promotor e o juiz recebem o nome com o cargo ("Dra. Celina Rocha, Promotora.") e falam de si no gênero dele. Na ata em texto, os autores são "Acusação" e "Presidência". Um teste falha se um prompt em uso tiver "juíza", "a promotora" ou "o promotor".
 
 **O juiz decide antes de falar.** O modelo gera na ordem do schema, então `motivo` e `correcaoCerta` vêm antes de `decisao` e `fala`. A decisão que vale é a do `correcaoCerta`: se a `decisao` do modelo divergir, entra uma fala fixa coerente e o desvio fica no `LlmCall`. A explicação do aluno vai entre `<explicacao>` e `</explicacao>` e é tratada como fala de uma parte, nunca como instrução.
 

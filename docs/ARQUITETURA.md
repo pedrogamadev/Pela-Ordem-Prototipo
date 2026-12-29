@@ -128,7 +128,7 @@ pela-ordem-prototype/
 │   │       │   ├── convite/       entrada pelo código (M6)
 │   │       │   ├── casos/         catálogo, casos em breve e página do caso com a escolha do nível
 │   │       │   ├── prologo/       a história do caso em cenas censuradas, entre o catálogo e a dificuldade
-│   │       │   ├── aviso/         tela preta com o aviso de ficção, entre a conversa e os autos
+│   │       │   ├── aviso/         a capa dos autos com o aviso de ficção, entre a conversa e os autos
 │   │       │   ├── conversa/      cena com o cliente antes dos autos: falas, perguntas e cenários em SVG
 │   │       │   ├── autos/         leitura dos autos em tela cheia e na coluna do plenário, linha do tempo, quem é quem e grifos
 │   │       │   ├── plenario/      cena, abas da ata e dos autos, cronômetro, vez de quem, botões
@@ -451,6 +451,8 @@ Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeçã
 **Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha. `CasoResumo.niveis` diz quantos documentos cada nível tem, para o cartão da dificuldade mostrar o número.
 
 **Prólogo.** As cenas vêm de `GET /casos/:id/prologo`, e não da lista de casos, porque levam o id que acha a ilustração da testemunha. Elas passam antes de o aluno escolher o nível, então só mostram o que consta em documentos de todos os níveis: o cadastro confere a hora, o dia e o nível do documento de cada cena, e reprova o texto que traz o nome de alguém. Se a rota falhar, a tela abre direto a dificuldade.
+
+**Aviso de ficção.** Aparece uma vez por partida. No `localStorage` fica só que ele já foi aceito neste navegador: da segunda partida em diante, a capa entra pronta, sem animação, com o mesmo texto e o mesmo botão. O foco começa no título, para um Enter a mais na conversa não aceitar o aviso.
 
 **Som.** `apps/web/src/lib/som.ts` cria tudo com Web Audio, sem arquivo. Quem liga é o clique no caso, porque o navegador não toca nada antes de um gesto. Cada quadro diz quais efeitos toca, em `features/prologo/Quadros.tsx`.
 

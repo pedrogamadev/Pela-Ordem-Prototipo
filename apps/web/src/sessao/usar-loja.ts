@@ -7,11 +7,15 @@ import { criarLoja, type Loja } from './loja.ts';
 const CHAVE = 'pela-ordem:sessao';
 const CHAVE_DOS_LIDOS = 'pela-ordem:lidos';
 const CHAVE_DOS_GRIFOS = 'pela-ordem:grifos';
+const CHAVE_DO_AVISO = 'pela-ordem:aviso';
 
 const lerLista = (chave: string) => sessionStorage.getItem(chave)?.split(' ').filter(Boolean) ?? [];
 const gravarLista = (chave: string, ids: string[]) => sessionStorage.setItem(chave, ids.join(' '));
 
-/** sessionStorage: sobrevive ao F5 e cada aba tem a sua partida. */
+/**
+ * sessionStorage: sobrevive ao F5 e cada aba tem a sua partida. Só o aviso fica no localStorage: ele vale para
+ * as próximas partidas.
+ */
 export const loja = criarLoja(servidorHttp, {
   ler: () => sessionStorage.getItem(CHAVE),
   gravar: (id) => sessionStorage.setItem(CHAVE, id),
@@ -22,6 +26,8 @@ export const loja = criarLoja(servidorHttp, {
   apagar: () => {
     for (const chave of [CHAVE, CHAVE_DOS_LIDOS, CHAVE_DOS_GRIFOS]) sessionStorage.removeItem(chave);
   },
+  avisoConhecido: () => localStorage.getItem(CHAVE_DO_AVISO) === '1',
+  gravarAvisoConhecido: () => localStorage.setItem(CHAVE_DO_AVISO, '1'),
 });
 
 export const useLoja = <T>(escolher: (s: Loja) => T): T => useStore(loja, escolher);

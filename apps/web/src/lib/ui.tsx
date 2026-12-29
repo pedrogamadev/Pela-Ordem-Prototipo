@@ -6,6 +6,8 @@ const ESTILO = {
   primario: 'bg-destaque text-tinta hover:bg-[#ebb571]',
   contorno: 'border border-destaque text-destaque hover:bg-destaque/10',
   neutro: 'border border-borda bg-linha text-texto hover:bg-[#2a303b]',
+  /** Em cima de papel, onde o laranja some. */
+  tinta: 'bg-tinta text-balao hover:bg-[#3a3126] focus-visible:outline-tinta',
 } as const;
 
 const TAMANHO = {

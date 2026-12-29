@@ -316,6 +316,7 @@ Abrir um caso passa a contar o que se sabe daquela noite, em cenas curtas e cens
 - [x] As cenas passam sozinhas, com Pausar, Som e "Pular história". Quem pede menos movimento avança pelo botão
 - [x] Som criado no navegador, com Web Audio: nenhum arquivo de áudio. A escolha de ligado ou desligado fica guardada
 - [x] Aviso de ficção e de erros da IA, igual em todos os casos, uma vez por partida, antes dos autos
+- [x] O aviso é a capa da pasta dos autos, com o carimbo "Ficção". Aceitar abre a capa. Quem já o aceitou noutra partida não espera a animação
 - [x] Ilustração da vítima do caso 01, em "Quem é quem" e nos documentos que a citam
 - [x] Ilustração da vítima do caso 02, nos mesmos lugares e na foto do boletim da história
 - [ ] Aprovar o som ouvindo o jogo: os testes medem o volume, mas não dizem se ficou bom

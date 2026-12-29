@@ -63,6 +63,7 @@ function montar(
   let salvo = guardada;
   let lidos = lidosGuardados;
   let grifos = grifosGuardados;
+  let avisoConhecido = false;
   const memoria: Memoria = {
     ler: () => salvo,
     gravar: (id) => {
@@ -80,6 +81,10 @@ function montar(
       salvo = null;
       lidos = [];
       grifos = [];
+    },
+    avisoConhecido: () => avisoConhecido,
+    gravarAvisoConhecido: () => {
+      avisoConhecido = true;
     },
   };
   const parar = vi.fn();
@@ -170,6 +175,17 @@ describe('antes do plenário', () => {
     await loja.getState().conversarComCliente();
     loja.getState().lerAutos();
     expect(loja.getState().tela).toBe('AVISO');
+  });
+
+  it('da segunda partida em diante o aviso já é conhecido, mesmo depois de sair da partida', async () => {
+    const { loja } = await jogando();
+    expect(loja.getState()).toMatchObject({ avisoVisto: false, avisoConhecido: false });
+    loja.getState().aceitarAviso();
+    await loja.getState().sairDaPartida();
+
+    await loja.getState().conversarComCliente();
+    loja.getState().lerAutos();
+    expect(loja.getState()).toMatchObject({ tela: 'AVISO', avisoConhecido: true });
   });
 
   it('se a história não carregar, o caso abre direto na dificuldade, sem falha', async () => {

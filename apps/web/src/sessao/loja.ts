@@ -34,8 +34,11 @@ export type Memoria = {
   gravarLidos(ids: string[]): void;
   lerGrifos(): string[];
   gravarGrifos(ids: string[]): void;
-  /** Esquece tudo. */
+  /** Esquece tudo o que é da partida. */
   apagar(): void;
+  /** O aviso de ficção já foi aceito alguma vez neste navegador. Não é da partida: `apagar` não mexe nele. */
+  avisoConhecido(): boolean;
+  gravarAvisoConhecido(): void;
 };
 
 type Partida = {
@@ -80,6 +83,8 @@ export type Loja = Partida & {
   caso: CasoDoAluno | null;
   /** O aviso de ficção aparece uma vez por partida, entre a conversa e os autos. */
   avisoVisto: boolean;
+  /** Quem já aceitou o aviso noutra partida o vê de novo, mas sem a animação de entrada. */
+  avisoConhecido: boolean;
   /** Ids dos documentos que o aluno já abriu. É deles que sai a linha do tempo. */
   lidos: string[];
   /** Ids das frases grifadas nos autos: "D11:1". */
@@ -344,6 +349,7 @@ export function criarLoja(
       nivel: 'FACIL',
       caso: null,
       avisoVisto: false,
+      avisoConhecido: false,
       lidos: [],
       grifos: [],
       carregando: false,
@@ -385,8 +391,14 @@ export function criarLoja(
         }),
 
       reverConversa: () => set({ tela: 'CONVERSA' }),
-      lerAutos: () => set((s) => ({ tela: s.avisoVisto ? 'AUTOS' : 'AVISO' })),
-      aceitarAviso: () => set({ avisoVisto: true, tela: 'AUTOS' }),
+      lerAutos: () =>
+        set((s) =>
+          s.avisoVisto ? { tela: 'AUTOS' } : { tela: 'AVISO', avisoConhecido: memoria.avisoConhecido() },
+        ),
+      aceitarAviso: () => {
+        memoria.gravarAvisoConhecido();
+        set({ avisoVisto: true, tela: 'AUTOS' });
+      },
 
       marcarLido: (documentoId) => {
         const { lidos } = get();

@@ -214,7 +214,7 @@ flowchart TB
 
 **A história do caso** passa logo que o aluno escolhe o caso, antes da dificuldade: cenas curtas, com data, hora e som, e tudo censurado. O autor é uma silhueta, a testemunha tem o rosto borrado e os nomes têm tarja. Ela dá o clima e só mostra o que já está nos autos.
 
-**O aviso de ficção** vem depois da conversa e antes dos autos, igual em todos os casos: os personagens são fictícios, a IA pode errar e o simulador não substitui orientação jurídica.
+**O aviso de ficção** é a capa da pasta dos autos. Vem depois da conversa e antes deles, igual em todos os casos: os personagens são fictícios, a IA pode errar e o simulador não substitui orientação jurídica.
 
 A conversa é uma cena curta, antes dos autos: o réu resume o caso em poucas falas e, quando o caso tem, o aluno escolhe o que mais perguntar. Dá para pular, e o texto inteiro fica guardado junto dos autos.
 

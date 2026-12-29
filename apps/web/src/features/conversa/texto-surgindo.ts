@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
+import { menosMovimento } from '../../lib/movimento.ts';
 
 const LETRAS_POR_SEGUNDO = 42;
-
-const menosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Quantas letras já apareceram. Quem pede menos movimento recebe o texto inteiro de uma vez. */
 export function useTextoSurgindo(texto: string): { letras: number; pronto: boolean; completar: () => void } {

@@ -202,9 +202,28 @@ describe('gabarito e topo', () => {
         conexao="AO_VIVO"
         erro="A testemunha ainda está respondendo."
         executar={executar}
+        endereco="127.0.0.1:5173"
       />,
     );
     expect(html).toMatch(/disabled=""[^>]*>Pular fase/);
     expect(html).toContain('A testemunha ainda está respondendo.');
+  });
+
+  it('sem servidor: diz de qual endereço é, e nenhum botão parece mandar no jogo', () => {
+    const topo = (conexao: 'AO_VIVO' | 'CAIU') =>
+      ver(
+        <Topo
+          retrato={{ ...retrato, recebidoEm: 0 }}
+          estado={estado}
+          conexao={conexao}
+          erro={null}
+          executar={executar}
+          endereco="127.0.0.1:5199"
+        />,
+      );
+    expect(topo('CAIU')).toContain('perdeu o servidor de 127.0.0.1:5199');
+    expect(topo('CAIU')).toContain('<fieldset disabled=""');
+    expect(topo('AO_VIVO')).not.toContain('perdeu o servidor');
+    expect(topo('AO_VIVO')).not.toContain('<fieldset disabled=""');
   });
 });

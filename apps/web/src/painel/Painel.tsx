@@ -20,12 +20,21 @@ export function Painel() {
   const estado = useMemo(() => reconstruir(ata ?? [], estadoInicial()), [ata]);
   return (
     <div className="flex min-h-dvh flex-col xl:h-dvh">
-      <Topo retrato={retrato} estado={estado} conexao={conexao} erro={erro} executar={executar} />
+      <Topo
+        retrato={retrato}
+        estado={estado}
+        conexao={conexao}
+        erro={erro}
+        executar={executar}
+        endereco={location.host}
+      />
       {retrato && (
         <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 xl:grid-cols-[21rem_minmax(0,1fr)_25rem] 2xl:grid-cols-[24rem_minmax(0,1fr)_33rem]">
           <div className={classes('flex min-h-0 flex-col gap-3', ROLAGEM)}>
             <Custo retrato={retrato} />
-            <Papeis retrato={retrato} executar={executar} />
+            <fieldset disabled={conexao === 'CAIU'} className="min-w-0 shrink-0">
+              <Papeis retrato={retrato} executar={executar} />
+            </fieldset>
           </div>
           <div className="flex min-h-0 flex-col gap-3">
             <Chamadas partida={partida} retrato={retrato} aoAbrir={setAberta} />

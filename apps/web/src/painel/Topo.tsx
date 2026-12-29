@@ -35,12 +35,15 @@ export function Topo({
   conexao,
   erro,
   executar,
+  endereco,
 }: {
   retrato: RetratoRecebido | null;
   estado: Estado;
   conexao: ConexaoDoPainel;
   erro: string | null;
   executar: Executar;
+  /** De qual servidor é este painel: pode haver mais de um aberto. */
+  endereco: string;
 }) {
   const partida = retrato?.partida;
   const preparando = retrato?.preparando;
@@ -73,7 +76,7 @@ export function Topo({
           </Etiqueta>
         )}
         {retrato && (
-          <div className="ml-auto flex items-center gap-3">
+          <fieldset disabled={conexao === 'CAIU'} className="ml-auto flex items-center gap-3">
             <span className="text-sm text-suave">
               {retrato.ia.resumo === 'mista' ? 'IA: cada papel na sua' : 'IA de todos os papéis'}
             </span>
@@ -84,7 +87,7 @@ export function Topo({
               impedido={impedimentos.length > 0 ? impedimentos.join('\n') : null}
               aoTrocar={(modo) => void executar(() => painelHttp.trocarIa({ modo }))}
             />
-          </div>
+          </fieldset>
         )}
       </div>
       {retrato && partida && (
@@ -93,13 +96,19 @@ export function Topo({
           <Botao
             tamanho="pequeno"
             className="ml-auto"
-            disabled={!emJogo}
+            disabled={!emJogo || conexao === 'CAIU'}
             title="Encerra a fala de quem está com a palavra. As próximas chamadas usam a IA escolhida."
             onClick={() => void executar(() => painelHttp.pular({ sessaoId: partida.id }))}
           >
             Pular fase
           </Botao>
         </div>
+      )}
+      {conexao === 'CAIU' && (
+        <p role="alert" className="bg-[#45211d] px-5 py-2 text-sm font-medium text-[#f2a593]">
+          Este painel perdeu o servidor de {endereco}. O que aparece abaixo é de antes da queda, e os botões
+          não funcionam. Se o jogo está aberto em outro endereço, abra /painel nele.
+        </p>
       )}
       {(erro || impedimentos.length > 0) && (
         <div className="flex flex-col gap-1 border-t border-borda px-5 py-2">

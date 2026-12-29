@@ -9,6 +9,7 @@ import type { Cena as DadosDaCena } from '../../sessao/cena.ts';
 import { Item } from './Ata.tsx';
 import { Cena, Jurados } from './Cena.tsx';
 import { Consulta } from './Consulta.tsx';
+import { FaixaDaVez } from './FaixaDaVez.tsx';
 import { imagemAVista } from './Figura.tsx';
 import { Dicas } from './PainelDeAcao.tsx';
 import { Votacao } from './Votacao.tsx';
@@ -188,7 +189,8 @@ describe('personagens na cena', () => {
     expect(texto(naCena(acusacao))).toContain('|Promotor|irritação · falando|');
     const pausada = { ...acusacao, falando: 'DEFESA', balao: linha } as const;
     expect(texto(naCena(pausada, caso, true))).toContain('|Promotor|irritação|');
-    expect(texto(naCena(pausada, caso, true))).toContain('|Defesa|com a palavra|');
+    // O mesmo nome que a faixa dá ao momento.
+    expect(texto(naCena(pausada, caso, true))).toContain('|Defesa|sua vez|');
   });
 
   it('só quem fala tem o anel e o brilho total', () => {
@@ -214,6 +216,27 @@ describe('personagens na cena', () => {
     expect(imagemAVista('neutro', { neutro: 'FALHOU' })).toBeNull();
     // Um neutro perdido não esconde uma emoção que carregou.
     expect(imagemAVista('irritado', { irritado: 'PRONTA', neutro: 'FALHOU' })).toBe('irritado');
+  });
+});
+
+describe('faixa da vez', () => {
+  const faixa = (minhaVez: boolean, falando: ComponentProps<typeof FaixaDaVez>['falando']) =>
+    renderToStaticMarkup(
+      <FaixaDaVez aviso={{ minhaVez, titulo: 'De quem é', texto: 'O que fazer.' }} falando={falando} />,
+    );
+
+  it('cada lado tem a sua cor, e o leitor de tela ouve o título e o que fazer', () => {
+    expect(faixa(true, 'DEFESA')).toContain('bg-vez');
+    expect(faixa(false, 'PROMOTOR')).toContain('bg-promotor');
+    expect(faixa(false, 'TESTEMUNHA')).not.toMatch(/bg-(vez|promotor)/);
+    const lido = faixa(true, 'DEFESA')
+      .match(/<p role="status".*?<\/p>/)?.[0]
+      .replace(/<[^>]+>/g, '');
+    expect(lido).toBe('De quem é O que fazer.');
+  });
+
+  it('a última chance de contestar é vez do aluno, mesmo sem ninguém falando', () => {
+    expect(faixa(true, null)).toContain('bg-vez');
   });
 });
 

@@ -30,7 +30,7 @@ const ETIQUETA_DA_EMOCAO: Record<Emocao, EtiquetaDaFigura> = {
 const JURADOS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'];
 
 function etiquetaDe({ emocao, aVista }: Expressao, falando: boolean): EtiquetaDaFigura | undefined {
-  if (!aVista) return falando ? { texto: 'com a palavra', tom: 'azul' } : undefined;
+  if (!aVista) return falando ? { texto: 'com a palavra', tom: 'neutro' } : undefined;
   const { texto, tom } = ETIQUETA_DA_EMOCAO[emocao];
   return { texto: falando ? `${texto} · falando` : texto, tom };
 }
@@ -126,7 +126,10 @@ export function Cena({
           />
         </div>
         {cena.convidado === 'TESTEMUNHA' ? (
+          // A chave faz quem chega entrar em cena, em vez de trocar de rosto no lugar do outro.
           <Figura
+            key="TESTEMUNHA"
+            chegando
             {...doPapel('TESTEMUNHA')}
             papel={{ testemunha: pessoas?.testemunha.id ?? '' }}
             nome={pessoas?.testemunha.nome}
@@ -135,6 +138,8 @@ export function Cena({
           />
         ) : (
           <Figura
+            key="REU"
+            chegando
             {...doPapel('REU')}
             papel="reu"
             nome={pessoas?.reu.nome}
@@ -142,7 +147,14 @@ export function Cena({
             consulta={consultas.REU}
           />
         )}
-        <Figura {...doPapel('DEFESA')} papel="defesa" nome="Você" descricao="Defesa" />
+        <Figura
+          {...doPapel('DEFESA')}
+          papel="defesa"
+          nome="Você"
+          descricao="Defesa"
+          etiqueta={falando === 'DEFESA' ? { texto: 'sua vez', tom: 'azul' } : undefined}
+          anel="border-[#5b93e6]"
+        />
       </div>
 
       <Jurados casoId={casoId} />

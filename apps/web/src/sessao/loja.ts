@@ -12,6 +12,7 @@ import type {
 import { type Estado, estadoInicial, evolve } from '@pela-ordem/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { type Conexao, mensagemDoErro, type PortaDoServidor } from '../lib/servidor.ts';
+import { proximaFala } from './abertura.ts';
 import type { Instrumento } from './acoes.ts';
 import { juntarAoRascunho } from './citacao.ts';
 import { acertarHora, type HoraRecebida } from './cronometro.ts';
@@ -47,6 +48,8 @@ type Partida = {
   eventos: EventoPublico[];
   /** Os eventos reduzidos pelo mesmo `evolve` do servidor. */
   estado: Estado;
+  /** Quantas falas da abertura o juiz já disse na tela. `null` = a abertura passou, ou a página voltou de um F5. */
+  abertura: number | null;
   hora: HoraRecebida | null;
   /** Hora do jogo quando a página conectou. O que é mais antigo que isso é reenvio. */
   conectouEm: number | null;
@@ -115,7 +118,11 @@ export type Loja = Partida & {
   voltarParaEscolha(): void;
   /** Volta à página do caso que estava aberto, para trocar a dificuldade ou jogar de novo. */
   voltarAoCaso(): void;
+  /** Cria a partida e começa pela abertura da sessão. */
   entrarNoPlenario(): Promise<void>;
+  /** Passa à fala seguinte da abertura. Depois da última, o jogo começa. */
+  seguirAbertura(): void;
+  pularAbertura(): void;
   /** true = o servidor aceitou. false = `recusa` diz por quê, e quem digitou mantém o texto. */
   enviar(comando: ComandoDaTela): Promise<boolean>;
   /** 1º passo da intervenção, com um clique. */
@@ -137,6 +144,7 @@ const partidaVazia = (): Partida => ({
   sessaoId: null,
   eventos: [],
   estado: estadoInicial(),
+  abertura: null,
   hora: null,
   conectouEm: null,
   linhaNovaEm: Number.NEGATIVE_INFINITY,
@@ -287,10 +295,10 @@ export function criarLoja(
       jaDisparou = null;
     };
 
-    const acompanhar = (sessaoId: string) => {
+    const acompanhar = (sessaoId: string, abertura: number | null = null) => {
       largarPartida();
       memoria.gravar(sessaoId);
-      set({ ...partidaVazia(), sessaoId, tela: 'PLENARIO' });
+      set({ ...partidaVazia(), sessaoId, abertura, tela: 'PLENARIO' });
       pararDeAcompanhar = porta.acompanhar(sessaoId, {
         aoEvento: receber,
         aoHora: (hora) => {
@@ -423,8 +431,11 @@ export function criarLoja(
       entrarNoPlenario: () =>
         carregar(async () => {
           const { casoId, nivel } = get();
-          if (casoId) acompanhar((await porta.criarSessao(casoId, nivel)).id);
+          if (casoId) acompanhar((await porta.criarSessao(casoId, nivel)).id, 0);
         }),
+      seguirAbertura: () =>
+        set((s) => (s.abertura === null ? {} : { abertura: proximaFala(s.eventos, s.abertura) })),
+      pularAbertura: () => set({ abertura: null }),
 
       enviar: (comando) => despachar(comando),
 

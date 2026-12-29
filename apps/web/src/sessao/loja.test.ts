@@ -323,6 +323,61 @@ describe('antes do plenário', () => {
   });
 });
 
+describe('abertura da sessão', () => {
+  const fala = (seq: number, texto: string): EventoPublico => ({
+    seq,
+    em: T,
+    tipo: 'SEGMENTO_FALADO',
+    autor: 'JUIZ',
+    texto,
+    emocao: 'neutro',
+    destacar: false,
+  });
+  const ata: EventoPublico[] = [
+    { seq: 1, em: T, tipo: 'SESSAO_INICIADA', casoId: '01-teste', nivel: 'MEDIO' },
+    { seq: 2, em: T, tipo: 'FASE_INICIADA', fase: 'ABERTURA', prazoEm: null },
+    fala(3, 'Declaro aberta a sessão.'),
+    fala(4, 'Com a palavra, a defesa.'),
+    { seq: 5, em: T, tipo: 'FASE_INICIADA', fase: 'INQUIRICAO', prazoEm: null },
+    { seq: 6, em: T, tipo: 'PALAVRA_CONCEDIDA', participante: 'DEFESA' },
+  ];
+  async function entrando() {
+    const m = montar();
+    await m.loja.getState().iniciar();
+    await m.loja.getState().conversarComCliente();
+    await m.loja.getState().entrarNoPlenario();
+    return m;
+  }
+
+  it('entrar no plenário começa por ela, uma fala por vez, até o jogo começar', async () => {
+    const { loja, chegar } = await entrando();
+    expect(loja.getState()).toMatchObject({ tela: 'PLENARIO', abertura: 0 });
+    // Ainda sem a ata: não há o que dizer, e ela não termina antes da hora.
+    loja.getState().seguirAbertura();
+    expect(loja.getState().abertura).toBe(0);
+
+    chegar(...ata);
+    for (const esperado of [1, 2, null, null]) {
+      loja.getState().seguirAbertura();
+      expect(loja.getState().abertura).toBe(esperado);
+    }
+  });
+
+  it('dá para pular a qualquer momento', async () => {
+    const { loja, chegar } = await entrando();
+    chegar(...ata);
+    loja.getState().pularAbertura();
+    expect(loja.getState()).toMatchObject({ tela: 'PLENARIO', abertura: null });
+  });
+
+  it('o F5 volta direto ao jogo, sem repetir a abertura', async () => {
+    const { loja, chegar } = montar('s1');
+    await loja.getState().iniciar();
+    chegar(...ata);
+    expect(loja.getState()).toMatchObject({ tela: 'PLENARIO', abertura: null });
+  });
+});
+
 describe('store da partida', () => {
   it('guarda os eventos e reduz com o evolve; seq repetido é ignorado e seq pulado é normal', async () => {
     const { loja, chegar } = await jogando();

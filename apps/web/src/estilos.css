@@ -17,6 +17,8 @@
   --color-alerta: #e5735c;
   --color-promotor: #7a2e2a;
   --color-defesa: #1f3a5a;
+  /* A vez do aluno: o azul da faixa da beca, claro o bastante para saltar no escuro. */
+  --color-vez: #2c64b4;
   --color-borda: #2b313b;
   --color-borda-quente: #3a3024;
   --color-balao: #ebe6da;
@@ -53,6 +55,13 @@
   /* A capa dos autos, no aviso. A duração de abrir-capa está também em TelaDoAviso.tsx. */
   --animate-abrir-capa: abrir-capa 0.55s cubic-bezier(0.5, 0, 0.75, 0.6) forwards;
   --animate-apagar: apagar 0.25s 0.3s ease-in both;
+  /* As portas do plenário. Tudo acaba em 3,1 s, a duração que está também em Abertura.tsx. */
+  --animate-abrir-porta: abrir-porta 1.3s 1.3s cubic-bezier(0.45, 0, 0.3, 1) forwards;
+  --animate-entrar: entrar 1.2s 1.9s cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+  --animate-clarear: clarear 0.6s ease-out forwards;
+  --animate-ofuscar: clarear 0.9s 1.9s ease-in-out forwards;
+  /* O campo de fala, que só existe depois da abertura. */
+  --animate-desdobrar: desdobrar 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   @keyframes surgir {
     from {
@@ -205,6 +214,30 @@
   @keyframes apagar {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes abrir-porta {
+    to {
+      transform: rotateY(var(--giro));
+    }
+  }
+  @keyframes entrar {
+    60% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.8);
+    }
+  }
+  @keyframes clarear {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes desdobrar {
+    from {
+      grid-template-rows: 0fr;
     }
   }
   @keyframes revelar {

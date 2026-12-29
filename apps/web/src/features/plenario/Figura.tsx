@@ -195,6 +195,8 @@ export function Figura({
   falando,
   etiqueta,
   consulta,
+  anel = 'border-destaque',
+  chegando = false,
 }: {
   casoId: string | null;
   papel: Papel;
@@ -206,12 +208,17 @@ export function Figura({
   etiqueta?: EtiquetaDaFigura | undefined;
   /** Sem ela, a figura não é clicável. */
   consulta?: ConsultaDaFigura | undefined;
+  /** A cor do anel de quem fala. */
+  anel?: string;
+  /** Entra em cena quando aparece. */
+  chegando?: boolean;
 }) {
   return (
     <div
       className={classes(
         'group relative flex shrink-0 flex-col items-center rounded-2xl border-[3px] text-center xl:min-w-37',
-        falando ? 'border-destaque' : 'border-transparent',
+        falando ? anel : 'border-transparent',
+        chegando && 'motion-safe:animate-erguer',
       )}
     >
       <Ilustracao

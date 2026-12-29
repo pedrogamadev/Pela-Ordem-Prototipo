@@ -64,6 +64,23 @@ describe('cena do plenário', () => {
     expect(aviso.minhaVez).toBe(false);
   });
 
+  it('quando a vez é da defesa, a faixa diz sempre "Sua vez", e nunca quando não é', () => {
+    const fim = { tipo: 'FALA_CONCLUIDA', participante: 'ACUSACAO', encerraEm: 11_000 } as const;
+    const defesa = [
+      { tipo: 'FASE_INICIADA', fase: 'DEFESA', prazoEm: 600_000 },
+      { tipo: 'PALAVRA_CONCEDIDA', participante: 'DEFESA' },
+    ] as const;
+    const minhas = [inquiricao, [...acusacao, fim], [...acusacao, ...pedido], [...acusacao, ...defesa]];
+    for (const eventos of minhas)
+      expect(ver(ata(...eventos)).aviso).toMatchObject({ minhaVez: true, titulo: 'Sua vez' });
+    const deOutros = [inquiricao.slice(0, 3), acusacao, [...acusacao, ...pedido, decisao[0]]];
+    for (const eventos of deOutros) {
+      const { aviso } = ver(ata(...eventos));
+      expect(aviso.minhaVez).toBe(false);
+      expect(aviso.titulo).not.toContain('Sua vez');
+    }
+  });
+
   it('acusação: o réu entra, e o balão é a última linha do promotor', () => {
     const { cena } = ver(ata(...acusacao, fala('PROMOTOR', 'Linha 2.')));
     expect(cena).toMatchObject({ falando: 'PROMOTOR', convidado: 'REU', balao: { texto: 'Linha 2.' } });

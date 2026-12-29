@@ -56,29 +56,39 @@ function quemFala(estado: Estado): Autor | null {
   return estado.comAPalavra;
 }
 
-/** A faixa do topo: de quem é a vez e o que dá para fazer agora. */
-export function avisoDaVez(estado: Estado): { texto: string; minhaVez: boolean } {
-  const vez = (texto: string) => ({ texto, minhaVez: true });
-  const espera = (texto: string) => ({ texto, minhaVez: false });
+export type AvisoDaVez = {
+  minhaVez: boolean;
+  /** De quem é a vez. Quando é do aluno, é sempre "Sua vez": a mesma palavra em todas as fases. */
+  titulo: string;
+  /** O que dá para fazer agora. */
+  texto: string;
+};
+
+const SUA_VEZ = 'Sua vez';
+
+/** A faixa em cima do campo de fala: de quem é a vez e o que dá para fazer agora. */
+export function avisoDaVez(estado: Estado): AvisoDaVez {
+  const vez = (texto: string) => ({ minhaVez: true, titulo: SUA_VEZ, texto });
+  const espera = (titulo: string, texto: string) => ({ minhaVez: false, titulo, texto });
   if (estado.pausa)
     return quemFala(estado) === 'DEFESA'
-      ? vez('Sua vez · a fala da acusação parou. Explique o pedido antes de o tempo acabar.')
-      : espera('O seu pedido está em decisão · aguarde.');
+      ? vez('A fala da acusação parou. Explique o pedido antes de o tempo acabar.')
+      : espera('Aguarde a decisão', 'O seu pedido está sendo decidido.');
   switch (estado.fase) {
     case 'INQUIRICAO':
       return estado.comAPalavra === 'TESTEMUNHA'
-        ? espera('A testemunha está respondendo · aguarde.')
-        : vez('Sua vez · pergunte à testemunha ou encerre a inquirição.');
+        ? espera('Vez da testemunha', 'Você volta a perguntar depois da resposta.')
+        : vez('Pergunte à testemunha ou encerre a inquirição.');
     case 'ACUSACAO':
       return estado.encerraEm === null
-        ? espera('A acusação está com a palavra · conteste na hora a linha que estiver errada.')
-        : vez('A acusação terminou · é a última chance de contestar uma linha antes da sua defesa.');
+        ? espera('Vez da acusação', 'Se uma linha estiver errada, conteste na hora.')
+        : vez('A acusação terminou. É a última chance de contestar uma linha antes da sua defesa.');
     case 'DEFESA':
-      return vez('Sua vez · fale aos jurados. Você pode enviar a defesa em vários trechos.');
+      return vez('Fale aos jurados. Você pode enviar a defesa em vários trechos.');
     case 'QUESITOS':
     case 'ENCERRADA':
-      return espera('Os jurados estão votando os quesitos.');
+      return espera('Votação', 'Os jurados estão votando os quesitos.');
     default:
-      return espera('A sessão está sendo aberta.');
+      return espera('Abertura da sessão', 'Acompanhe. Logo depois, a palavra é sua.');
   }
 }

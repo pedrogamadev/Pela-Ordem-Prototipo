@@ -105,7 +105,8 @@ export function CampoDeFala({
           onKeyDown={aoTeclar}
           className={classes(
             'block w-full resize-none rounded-lg border border-[#465061] bg-fundo px-3 py-2 text-base leading-snug placeholder:text-[#8f8a80]',
-            soLeitura && 'cursor-not-allowed opacity-60',
+            // O foco continua aqui, mas sem o contorno forte: ele faria o campo parecer aberto.
+            soLeitura && 'cursor-not-allowed opacity-60 focus-visible:outline-1 focus-visible:outline-suave',
           )}
         />
         {recusa && (

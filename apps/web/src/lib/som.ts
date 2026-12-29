@@ -1,5 +1,5 @@
 /**
- * O som do prólogo e do aviso, criado na hora com Web Audio: não há arquivo de áudio nem licença para cuidar.
+ * O som do prólogo, do aviso e do plenário, criado na hora com Web Audio: não há arquivo de áudio nem licença para cuidar.
  * Tudo passa por um limitador, para nenhum efeito sair alto demais.
  */
 
@@ -14,7 +14,9 @@ export type Efeito =
   | 'METAL'
   | 'TIRO'
   | 'TELEFONE'
-  | 'IMPACTO';
+  | 'IMPACTO'
+  | 'PORTA'
+  | 'VEZ';
 
 const CHAVE_DO_MUDO = 'pela-ordem:mudo';
 
@@ -167,6 +169,21 @@ const EFEITOS: Record<Efeito, (d: Destino, t: number) => void> = {
     nota(d, { em: t, dura: 2.2, de: 105, ate: 34, volume: 0.9 });
     nota(d, { em: t, dura: 3, de: 55, volume: 0.28, tipo: 'sawtooth' });
     chiado(d, { em: t, dura: 1.8, de: 900, ate: 90, volume: 0.4, filtro: 'lowpass' });
+  },
+  PORTA: (d, t) => {
+    // O trinco, junto com o começo do giro, 1,3 s depois de a cena abrir.
+    const em = t + 1.25;
+    chiado(d, { em, dura: 0.12, de: 1500, ate: 500, volume: 0.4, filtro: 'lowpass' });
+    nota(d, { em, dura: 0.3, de: 125, ate: 48, volume: 0.6 });
+    // A madeira cede, e o murmúrio da plateia vem de dentro.
+    nota(d, { em: em + 0.1, dura: 1.1, de: 66, ate: 92, volume: 0.05, tipo: 'sawtooth', ataque: 0.3 });
+    chiado(d, { em: em + 0.2, dura: 4, de: 340, ate: 480, volume: 0.22, filtro: 'bandpass', ataque: 1 });
+    chiado(d, { em: em + 0.4, dura: 3.6, de: 980, ate: 760, volume: 0.07, filtro: 'bandpass', ataque: 1.1 });
+  },
+  VEZ: (d, t) => {
+    // Duas notas subindo, baixas: avisa sem assustar quem está lendo.
+    nota(d, { em: t, dura: 0.5, de: 587, volume: 0.16, tipo: 'triangle', ataque: 0.012 });
+    nota(d, { em: t + 0.14, dura: 0.8, de: 880, volume: 0.15, tipo: 'triangle', ataque: 0.012 });
   },
 };
 

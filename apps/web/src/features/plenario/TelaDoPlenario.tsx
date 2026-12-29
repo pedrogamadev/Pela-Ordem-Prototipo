@@ -1,7 +1,8 @@
-import type { CasoDoAluno } from '@pela-ordem/contracts';
+import type { CasoDoAluno, FaseId } from '@pela-ordem/contracts';
 import { RITO_PROTOTIPO } from '@pela-ordem/engine';
 import { useEffect, useRef, useState } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
+import { BotaoDeSom } from '../../lib/BotaoDeSom.tsx';
 import { mmss, NOME_DA_FASE, NOME_DO_NIVEL, numeroDoCaso } from '../../lib/formato.ts';
 import { enderecoDaImagem, expressoesDe, type Papel } from '../../lib/personagens.ts';
 import { Botao, classes, Etiqueta } from '../../lib/ui.tsx';
@@ -19,17 +20,18 @@ import {
 } from '../../sessao/consulta.ts';
 import { useLoja, useRelogios } from '../../sessao/usar-loja.ts';
 import { AutosNaColuna } from '../autos/AutosNaColuna.tsx';
+import { ControlesDaAbertura, Portas, useAbertura } from './Abertura.tsx';
 import { Ata } from './Ata.tsx';
 import { Cena } from './Cena.tsx';
 import { Consulta } from './Consulta.tsx';
+import { FaixaDaVez, useSomDaVez } from './FaixaDaVez.tsx';
 import { PainelDeAcao } from './PainelDeAcao.tsx';
 import { TextosNaoEnviados } from './TextoNaoEnviado.tsx';
 import { Votacao } from './Votacao.tsx';
 
 export function TelaDoPlenario() {
+  const { abrindo, naPorta, entrar, eventos, estado } = useAbertura();
   const {
-    estado,
-    eventos,
     caso,
     enviando,
     conexao,
@@ -46,6 +48,7 @@ export function TelaDoPlenario() {
     noLimite,
     citar,
     focarCampo,
+    pularAbertura,
   } = useLoja((s) => s);
   useExpressoesCarregadas(caso);
   const [consulta, setConsulta] = useState(CONSULTA_INICIAL);
@@ -66,7 +69,9 @@ export function TelaDoPlenario() {
     }
   });
   const acoes = acoesPossiveis(estado);
+  const cena = cenaAtual(eventos, estado);
   const aviso = avisoDaVez(estado);
+  useSomDaVez(aviso);
   const votando = estado.fase === 'QUESITOS' || estado.fase === 'ENCERRADA';
   const itens = itensDaAta(eventos);
   const novas =
@@ -104,8 +109,8 @@ export function TelaDoPlenario() {
       />
     );
 
-  return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
+  const tela = (
+    <div inert={naPorta} className="flex min-h-dvh flex-col lg:h-dvh">
       <Cabecalho
         titulo={
           caso && (
@@ -123,20 +128,11 @@ export function TelaDoPlenario() {
         )}
         {caso && <Etiqueta tom="quente">Nível {NOME_DO_NIVEL[caso.nivel].toLowerCase()}</Etiqueta>}
         <Cronometro />
+        <BotaoDeSom />
         {/* Depois do veredito não há do que sair: o resultado abre sozinho. */}
         {estado.fase !== 'ENCERRADA' && <SairDaPartida />}
       </Cabecalho>
-      <Trilha />
-      <p
-        role="status"
-        className="flex shrink-0 items-center gap-2.5 border-b border-borda-quente bg-faixa px-6 py-1.5 text-sm baixa:py-1 text-[#f0dcbc]"
-      >
-        <span
-          aria-hidden
-          className={classes('size-2 shrink-0 rounded-full', aviso.minhaVez ? 'bg-positivo' : 'bg-alerta')}
-        />
-        {aviso.texto}
-      </p>
+      <Trilha fase={estado.fase} />
 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-6 py-3 baixa:py-1.5 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div className="min-h-0 max-lg:min-h-[26rem]">
@@ -144,7 +140,7 @@ export function TelaDoPlenario() {
             <Votacao eventos={eventos} casoId={caso?.id ?? null} aoTerminar={mostrarResultado} />
           ) : (
             <Cena
-              cena={cenaAtual(eventos, estado)}
+              cena={cena}
               caso={caso}
               acoes={acoes}
               pausada={estado.pausa !== null}
@@ -188,13 +184,24 @@ export function TelaDoPlenario() {
         </div>
       </main>
 
-      {(!votando || naoEnviados.length > 0) && (
-        <footer className="shrink-0 space-y-3 border-t border-borda bg-topo px-6 py-3 baixa:py-2">
-          <TextosNaoEnviados textos={naoEnviados} aoDispensar={dispensarNaoEnviado} />
-          <PainelDeAcao acoes={acoes} caso={caso} />
+      <FaixaDaVez aviso={aviso} falando={cena.falando}>
+        {abrindo && !naPorta && <ControlesDaAbertura />}
+      </FaixaDaVez>
+      {!abrindo && (!votando || naoEnviados.length > 0) && (
+        <footer className="grid shrink-0 grid-rows-[1fr] bg-topo motion-safe:animate-desdobrar">
+          <div className="min-h-0 space-y-3 overflow-clip px-6 py-3 baixa:py-2">
+            <TextosNaoEnviados textos={naoEnviados} aoDispensar={dispensarNaoEnviado} />
+            <PainelDeAcao acoes={acoes} caso={caso} />
+          </div>
         </footer>
       )}
     </div>
+  );
+  return (
+    <>
+      {tela}
+      {naPorta && <Portas caso={caso} aoEntrar={entrar} aoPular={pularAbertura} />}
+    </>
   );
 }
 
@@ -256,8 +263,7 @@ function Cronometro() {
   );
 }
 
-function Trilha() {
-  const fase = useLoja((s) => s.estado.fase);
+function Trilha({ fase }: { fase: FaseId | null }) {
   const promotor = useLoja((s) => s.caso?.personagens.promotor);
   const quemFala: Partial<Record<string, string>> = {
     ...(promotor && { ACUSACAO: ` · ${promotor.cargo.toLowerCase()}` }),

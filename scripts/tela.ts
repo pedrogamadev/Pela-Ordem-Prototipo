@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createServer, type ViteDevServer } from 'vite';
 import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
-import { criarLlm, ErroDeConfiguracao, lerModoIa } from '../apps/api/src/llm/fabrica.ts';
+import { criarLlmAlternavel, ErroDeConfiguracao, lerModoIa } from '../apps/api/src/llm/fabrica.ts';
+import { contasDoDia } from '../apps/api/src/llm/historico.ts';
+import { orcamentoDoAmbiente } from '../apps/api/src/llm/orcamento.ts';
 import { RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
 import { criarServidorLocal, type ServidorLocal } from './servidor-local.ts';
 
@@ -12,6 +14,7 @@ const AJUDA = `Uso: pnpm tela [--ia fake|real] [--velocidade N]
   --ia          Sem ele, vale a IA de LLM_PROVEDOR, em apps/api/.env. Se estiver vazio, fake.
                 fake: respostas gravadas, sem rede e sem custo.
                 real: a IA de LLM_PROVEDOR (sem ele, anthropic), com a chave de apps/api/.env.
+                É só como o jogo começa: no painel técnico (/painel) dá para trocar a qualquer hora.
   --velocidade  Acelera o relógio do jogo (20 = um minuto em 3 segundos). Padrão 1.`;
 
 const PORTA_DA_TELA = 5173;
@@ -35,12 +38,18 @@ async function principal(): Promise<void> {
 
   carregarAmbiente();
   const modo = lerModoIa(values.ia, process.env);
-  // Sem chave ou com perfil errado, para aqui, antes de abrir a tela.
-  const { llm, registro, modelos } = criarLlm({ modo });
+  const { historico, ...contas } = contasDoDia({
+    origem: 'jogo',
+    limiteUsd: orcamentoDoAmbiente(),
+    registro: { guardarConteudo: true },
+  });
+  // Com --ia real, sem chave ou com perfil errado, para aqui, antes de abrir a tela.
+  const montado = criarLlmAlternavel({ modo, ...contas });
   const servidor = criarServidorLocal({
-    llm,
-    registro,
+    llm: montado.llm,
+    registro: montado.registro,
     modo,
+    painel: { ...montado, historico },
     relogio: new RelogioReal(velocidade),
     velocidade,
     semente: () => randomInt(1, 1_000_000),
@@ -48,9 +57,11 @@ async function principal(): Promise<void> {
   });
   const vite = await abrirTela(servidor);
 
-  console.log(`\n⚖️  Pela Ordem em ${vite.resolvedUrls?.local[0] ?? ''}`);
+  const endereco = vite.resolvedUrls?.local[0] ?? '';
+  console.log(`\n⚖️  Pela Ordem em ${endereco}`);
+  console.log(`   Painel técnico em ${endereco}painel (custo, chamadas de IA, gabarito e troca da IA)`);
   console.log(
-    `   IA ${modo === 'real' ? `real (${modelos.join(', ')}): cada partida gasta crédito ou cota` : 'gravada, sem custo'} · velocidade ${velocidade} · Ctrl+C encerra`,
+    `   IA ${modo === 'real' ? `real (${montado.modelos.join(', ')}): cada partida gasta crédito ou cota` : 'gravada, sem custo'} · velocidade ${velocidade} · Ctrl+C encerra`,
   );
   const encerrar = () => {
     Promise.allSettled([vite.close(), servidor.fechar()]).finally(() => process.exit(0));

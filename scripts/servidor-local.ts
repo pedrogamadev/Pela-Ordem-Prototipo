@@ -13,6 +13,7 @@ import {
   type EventoPublico,
   type Hora,
   type Nivel,
+  type PedidoDeSessao,
   PedidoDeSessaoSchema,
   paraComandoDoMotor,
   type ResultadoDaPartida,
@@ -20,6 +21,7 @@ import {
   type SessaoCriada,
   type Situacao,
 } from '@pela-ordem/contracts';
+import type { Problema } from '@pela-ordem/contracts/painel';
 import { type ErroDeRito, type Estado, projetarPublico } from '@pela-ordem/engine';
 import { type CasoCarregado, carregarCaso, PASTA_CASOS } from '../apps/api/src/casos/carregar.ts';
 import { casoDoAluno, pontosPossiveis, resumoDoCaso } from '../apps/api/src/casos/visao-do-aluno.ts';
@@ -28,12 +30,16 @@ import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import type { Relogio } from '../apps/api/src/orquestrador/relogio.ts';
+import { abrirSse, ErroHttp, escrever, exigirJson, lerJson, responder } from './http-local.ts';
+import { criarPainel, type OpcoesDoPainel } from './painel/painel.ts';
 import { resumoDaIa } from './terminal/resumo-da-ia.ts';
 
 export type OpcoesDoServidor = {
   llm: LlmPorta & { encerrarSessao(sessaoId: string): void };
   registro: RegistroLlm;
   modo: ModoIa;
+  /** Liga as rotas /painel. Com ele, quem diz qual IA está em uso é o interruptor, e não `modo`. */
+  painel?: OpcoesDoPainel;
   relogio: Relogio;
   /** A mesma do relógio. Vai para a tela, para o cronômetro andar no ritmo do jogo. */
   velocidade: number;
@@ -43,7 +49,7 @@ export type OpcoesDoServidor = {
   log?: (mensagem: string) => void;
 };
 
-type Sessao = {
+export type Sessao = {
   id: string;
   carregado: CasoCarregado;
   nivel: Nivel;
@@ -55,63 +61,16 @@ type Sessao = {
   /** Última situação anunciada. */
   situacao: Situacao | null;
   cancelarPrazo: () => void;
+  /** Só o painel mostra. */
+  problemas: Problema[];
 };
 
-class ErroHttp extends Error {
-  constructor(
-    readonly status: number,
-    readonly codigo: string,
-    mensagem: string,
-  ) {
-    super(mensagem);
-  }
-}
-
-const LIMITE_DO_CORPO = 64 * 1024;
 const INTERVALO_DA_HORA_MS = 15_000;
 const MENSAGEM_DE_INTERRUPCAO =
   'A partida foi interrompida por uma falha no servidor. O detalhe está no terminal.';
 
 const deRito = (e: ErroDeRito) => new ErroHttp(409, e.codigo, e.mensagem);
 const parada = (s: Sessao) => s.situacao !== null && s.situacao.situacao !== 'AVALIACAO_PRONTA';
-
-function responder(res: ServerResponse, status: number, corpo?: unknown): void {
-  if (corpo === undefined) {
-    res.writeHead(status).end();
-    return;
-  }
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(corpo));
-}
-
-function escrever(res: ServerResponse, tipo: 'evento' | 'hora' | 'situacao', dados: unknown, id?: number) {
-  res.write(`${id === undefined ? '' : `id: ${id}\n`}event: ${tipo}\ndata: ${JSON.stringify(dados)}\n\n`);
-}
-
-/** Corpo que não é JSON é recusado: assim um site aberto no navegador não consegue enviar comando sem CORS. */
-function exigirJson(req: IncomingMessage): void {
-  const temCorpo =
-    Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'] !== undefined;
-  const tipo = req.headers['content-type']?.split(';')[0]?.trim().toLowerCase();
-  if (temCorpo && tipo !== 'application/json')
-    throw new ErroHttp(415, 'TIPO_DE_CONTEUDO', 'O corpo precisa ser application/json.');
-}
-
-async function lerJson(req: IncomingMessage): Promise<unknown> {
-  const pedacos: Buffer[] = [];
-  let tamanho = 0;
-  for await (const pedaco of req as AsyncIterable<Buffer>) {
-    tamanho += pedaco.length;
-    if (tamanho > LIMITE_DO_CORPO)
-      throw new ErroHttp(413, 'CORPO_GRANDE', 'O texto enviado é grande demais.');
-    pedacos.push(pedaco);
-  }
-  try {
-    return JSON.parse(Buffer.concat(pedacos).toString('utf8'));
-  } catch {
-    throw new ErroHttp(400, 'JSON_INVALIDO', 'O corpo não é um JSON válido.');
-  }
-}
 
 function resultado(s: Sessao): ResultadoDaPartida {
   const { ata, estado } = s.partida;
@@ -141,10 +100,20 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
   const log = o.log ?? (() => {});
   const casos = new Map(readdirSync(PASTA_CASOS).map((id) => [id, carregarCaso(id)]));
   const sessoes = new Map<string, Sessao>();
+  let preparando: PedidoDeSessao | null = null;
+
+  const mudou = () => painel?.mudou();
+  const iaEmUso = (): Saude['ia'] => o.painel?.interruptor.resumo ?? o.modo;
+
+  const anotarProblema = (s: Sessao, tipo: Problema['tipo'], texto: string) => {
+    s.problemas.push({ em: Date.now(), tipo, texto });
+    mudou();
+  };
 
   const anunciar = (s: Sessao, situacao: Situacao) => {
     s.situacao = situacao;
     for (const c of s.conexoes) escrever(c, 'situacao', situacao);
+    mudou();
   };
 
   /** Para de chamar a IA e de vigiar prazos. O que a partida ainda produzir não é mais publicado. */
@@ -160,12 +129,13 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
   const contarCusto = (s: Sessao) => {
     const daSessao = new RegistroLlm();
     daSessao.chamadas.push(...o.registro.daSessao(s.id));
-    log(resumoDaIa(daSessao, o.modo));
+    log(resumoDaIa(daSessao, iaEmUso()));
   };
 
   const interromper = (s: Sessao, e: unknown) => {
     if (parada(s)) return;
     log(`Partida ${s.id} interrompida: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    anotarProblema(s, 'INTERRUPCAO', e instanceof Error ? e.message : String(e));
     parar(s, { situacao: 'INTERROMPIDA', mensagem: MENSAGEM_DE_INTERRUPCAO });
   };
 
@@ -195,6 +165,7 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
       };
     } catch (e) {
       log(`Partida ${s.id} sem avaliação: ${(e as Error).message}`);
+      anotarProblema(s, 'AVISO', `sem avaliação: ${(e as Error).message}`);
       s.avaliacao = { situacao: 'FALHOU' };
     }
     if (parada(s)) return;
@@ -203,6 +174,7 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
   };
 
   const aoEvento = (s: Sessao, ev: EventoInterno, estado: Estado) => {
+    mudou();
     if (parada(s)) return;
     const publico = projetarPublico(ev, estado);
     if (publico) {
@@ -236,20 +208,26 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
         llm: o.llm,
         relogio: o.relogio,
         aoEvento: (ev, estado) => aoEvento(s, ev, estado),
-        aoAviso: (m) => log(`Partida ${id}: ${m}`),
+        aoAviso: (m) => {
+          log(`Partida ${id}: ${m}`);
+          anotarProblema(s, 'AVISO', m);
+        },
       }),
       publicados: [],
       conexoes: new Set(),
       avaliacao: { situacao: 'PENDENTE' },
       situacao: null,
       cancelarPrazo: () => {},
+      problemas: [],
     };
     sessoes.set(id, s);
+    preparando = null;
+    mudou();
     return { id };
   };
 
   const acompanhar = (s: Sessao, req: IncomingMessage, res: ServerResponse) => {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' });
+    abrirSse(res);
     const enviarHora = () => {
       const hora: Hora = { agora: o.relogio.agora(), velocidade: o.velocidade };
       escrever(res, 'hora', hora);
@@ -264,10 +242,11 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
     }
     const batida = setInterval(enviarHora, INTERVALO_DA_HORA_MS);
     s.conexoes.add(res);
-    res.on('error', () => {});
+    mudou();
     res.on('close', () => {
       clearInterval(batida);
       s.conexoes.delete(res);
+      mudou();
     });
     if (s.partida.estado.status !== 'NAO_INICIADA') return;
     try {
@@ -301,6 +280,18 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
       .catch((e: unknown) => interromper(s, e));
   };
 
+  /** Do painel: encerra a fala de quem está com a palavra, pelo mesmo comando que o jogo usa. */
+  const pularFase = (s: Sessao) => {
+    if (parada(s)) throw new ErroHttp(409, 'PARTIDA_PARADA', 'Esta partida não está mais em andamento.');
+    const { comAPalavra } = s.partida.estado;
+    if (comAPalavra === 'TESTEMUNHA')
+      throw new ErroHttp(409, 'AGUARDE_RESPOSTA', 'A testemunha ainda está respondendo.');
+    if (comAPalavra !== 'DEFESA' && comAPalavra !== 'ACUSACAO')
+      throw new ErroHttp(409, 'NADA_PARA_PULAR', 'Ninguém está com a palavra: não há fase para pular.');
+    const feito = s.partida.comandar({ tipo: 'ENCERRAR_FALA', participante: comAPalavra });
+    if (!feito.ok) throw deRito(feito.erro);
+  };
+
   const abandonar = (s: Sessao) => {
     if (s.situacao?.situacao !== 'ABANDONADA') parar(s, { situacao: 'ABANDONADA' });
     for (const c of s.conexoes) c.end();
@@ -324,14 +315,43 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
     return s;
   };
 
+  /** O pedido do aluno que o servidor recusa também é notícia para o painel. */
+  const comandarAnotando = async (s: Sessao, corpo: unknown): Promise<void> => {
+    try {
+      await comandar(s, corpo);
+    } catch (e) {
+      if (e instanceof ErroHttp) anotarProblema(s, 'RECUSA', `${e.codigo}: ${e.message}`);
+      throw e;
+    }
+  };
+
+  /** Quem recarrega o jogo no meio da partida também pede o caso: aí ele não está se preparando. */
+  const anotarPreparo = (casoId: string, nivel: Nivel) => {
+    const jogando = [...sessoes.values()].some((s) => s.conexoes.size > 0);
+    preparando = jogando ? null : { casoId, nivel };
+    mudou();
+  };
+
+  const painel =
+    o.painel &&
+    criarPainel(o.painel, {
+      sessoes,
+      preparando: () => preparando,
+      pularFase,
+      relogio: o.relogio,
+      velocidade: o.velocidade,
+    });
+
   const rotear = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://local');
-    const [recurso, id, acao, ...resto] = url.pathname.split('/').slice(1);
+    const partes = url.pathname.split('/').slice(1);
+    const [recurso, id, acao, ...resto] = partes;
     exigirJson(req);
+    if (recurso === 'painel' && painel) return painel.atender(req, res, partes.slice(1));
     if (resto.length === 0) {
       switch (`${req.method} ${[recurso, id && ':id', acao].filter(Boolean).join('/')}`) {
         case 'GET saude': {
-          const saude: Saude = { ok: true, ia: o.modo };
+          const saude: Saude = { ok: true, ia: iaEmUso() };
           return responder(res, 200, saude);
         }
         case 'GET casos':
@@ -342,14 +362,16 @@ export function criarServidorLocal(o: OpcoesDoServidor): ServidorLocal {
           );
         case 'GET casos/:id': {
           const c = casoPedido(id ?? '');
-          return responder(res, 200, casoDoAluno(c.caso, exigirNivel(c, url.searchParams.get('nivel'))));
+          const nivel = exigirNivel(c, url.searchParams.get('nivel'));
+          anotarPreparo(c.caso.ficha.id, nivel);
+          return responder(res, 200, casoDoAluno(c.caso, nivel));
         }
         case 'POST sessoes':
           return responder(res, 201, criarSessao(await lerJson(req)));
         case 'GET sessoes/:id/eventos':
           return acompanhar(sessaoPedida(id ?? ''), req, res);
         case 'POST sessoes/:id/comandos':
-          await comandar(sessaoPedida(id ?? ''), await lerJson(req));
+          await comandarAnotando(sessaoPedida(id ?? ''), await lerJson(req));
           return responder(res, 202);
         case 'GET sessoes/:id/resultado':
           return responder(res, 200, resultado(sessaoPedida(id ?? '')));

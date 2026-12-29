@@ -105,7 +105,8 @@ flowchart LR
     M4 --> M42["M4.2<br/>Tela<br/>local"]
     M42 --> M44["M4.4<br/>Personagens"]
     M44 --> M45["M4.5<br/>Antes do<br/>plenário"]
-    M45 --> M6["M6<br/>Web"]
+    M45 --> M46["M4.6<br/>Catálogo"]
+    M46 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -114,7 +115,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M6,M7 entrega
+    class M42,M44,M45,M46,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -223,6 +224,20 @@ Quem abre o jogo entende o caso antes de ler os autos inteiros. O fluxo passa a 
 - [x] Checagem no cadastro: horário que não está escrito no documento reprova o caso
 
 **Pronto quando:** dá para ir da escolha ao plenário só com o teclado, sem erro no console, e o F5 no plenário mantém o que já foi lido.
+
+### M4.6 · Catálogo de casos
+
+A escolha vira um catálogo, e o fluxo passa a ser catálogo, página do caso, conversa com o cliente, autos e plenário.
+
+- [x] Cartões 9:16 que se abrem em 16:9 com o mouse ou o foco do teclado. Sem mouse ou em tela estreita, ficam em 9:16 com os detalhes à vista
+- [x] Capa do caso 01 com o réu, o promotor e a juíza. A testemunha continua fora até a escolha
+- [x] Página do caso: o cartaz e a dificuldade. "Voltar" dos autos e "Jogar de novo" levam a ela
+- [x] Quatro casos "em breve", só com silhueta e resumo (`apps/web/src/features/casos/em-breve.ts`)
+- [x] Teste que falha se um caso em breve repetir o número de um caso cadastrado
+
+**Ao escrever um caso em breve:** o crime precisa ser doloso contra a vida, senão não vai a júri. Vale atenção na festa na praia (briga) e no motorista do aplicativo (trânsito).
+
+**Pronto quando:** passar o mouse por toda a fileira abre só o cartão que está sob ele, e nada rola em 1366 x 768.
 
 ### M5 · API
 

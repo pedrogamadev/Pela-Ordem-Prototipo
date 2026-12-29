@@ -77,6 +77,8 @@ export type Loja = Partida & {
   falha: string | null;
 
   iniciar(): Promise<void>;
+  /** A IA pode ter sido trocada no painel técnico, em outra janela. */
+  conferirIa(): Promise<void>;
   /** Abre a página do caso, onde se escolhe a dificuldade. */
   escolherCaso(casoId: string): void;
   escolherNivel(nivel: Nivel): void;
@@ -331,6 +333,11 @@ export function criarLoja(
           const [saude, casos] = await Promise.all([porta.saude(), porta.listarCasos()]);
           set((s) => ({ ia: saude.ia, casos, casoId: s.casoId ?? casos[0]?.id ?? null }));
         }),
+
+      conferirIa: async () => {
+        const saude = await porta.saude().catch(() => null);
+        if (saude) set({ ia: saude.ia });
+      },
 
       escolherCaso: (casoId) => set({ casoId, tela: 'CASO', falha: null }),
       escolherNivel: (nivel) => set({ nivel }),

@@ -132,6 +132,7 @@ pela-ordem-prototype/
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
 │   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, conversa, linha do tempo
+│   │       ├── painel/            painel técnico: só no `pnpm tela`, fora do build (entrada em painel.html)
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
 │   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
 │   └── api/
@@ -142,12 +143,12 @@ pela-ordem-prototype/
 │           ├── sessoes/           fila por partida: decide → grava → publica
 │           ├── orquestrador/      ritmo da fala, timers, quem chamar
 │           ├── agentes/           montador de contexto por papel, prompts, schemas de saída
-│           ├── llm/               porta, serviço, perfis, preços, provedores
+│           ├── llm/               porta, serviço, perfis, preços, provedores, interruptor, histórico de custo
 │           ├── casos/             carrega e valida cases/*.json na subida
 │           ├── avaliacao/         pontos do roteiro + avaliador
 │           └── convites/          código → token
 ├── packages/
-│   ├── contracts/                 Zod: CasePack, Comando, EventoInterno, EventoPublico, FalaAgente, VotosDoJuri, formatos HTTP
+│   ├── contracts/                 Zod: CasePack, Comando, EventoInterno, EventoPublico, FalaAgente, VotosDoJuri, formatos HTTP. O painel sai por contracts/painel
 │   └── engine/                    RITO_JURI, decide, evolve, quesitos, pontos, projeção pública
 ├── cases/
 │   └── 01-bar-da-esquina/
@@ -160,6 +161,7 @@ pela-ordem-prototype/
 │   ├── jogar-no-terminal.ts       partida inteira sem tela
 │   ├── tela.ts                    pnpm tela: servidor local + Vite num comando só
 │   ├── servidor-local.ts          PROVISÓRIO: HTTP e SSE em memória, até a API do M5
+│   ├── painel/                    rotas do painel técnico, ligadas pelo `pnpm tela`
 │   └── evals/                     bateria das 10 situações (manual, gasta crédito)
 └── docs/
 ```
@@ -175,7 +177,7 @@ pela-ordem-prototype/
 | `apps/api/src/agentes` | `llm/porta.ts` | Qualquer SDK de IA |
 | `apps/api/src/llm/provedores/*` | O SDK do próprio provedor | `agentes`, `sessoes` |
 
-Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
+Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`, e só `src/painel` conhece os formatos do painel. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
 
 **Ilustrações dos personagens.** Quem pode voltar em outro caso fica em `comum/`, e o caso aponta para ele por id. Réu, testemunha e jurado ficam na pasta do caso:
 
@@ -191,6 +193,16 @@ Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`. Um teste de arquitetur
 Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
 
 **Servidor local (provisório).** `scripts/servidor-local.ts` só escuta em `127.0.0.1`, guarda as partidas na memória e usa o mesmo orquestrador e a mesma porta de IA do terminal. As rotas e os formatos são um subconjunto do contrato do M5, em `packages/contracts/src/http.ts`. A tela conhece só a interface `PortaDoServidor`, então trocar de servidor no M6 é trocar uma implementação.
+
+**Painel técnico.** `pnpm tela` também serve `/painel`, para acompanhar a partida aberta no jogo em outro monitor: custo, chamadas de IA ao vivo com o prompt e a resposta, ata interna, gabarito e problemas. Ele também troca a IA de cada papel, pula fase e simula falha da IA gravada.
+
+| Regra | Por quê |
+|---|---|
+| O servidor manda sempre o retrato inteiro (`RetratoDoPainel`), a cada mudança e no máximo a cada 5 s | Quem reconecta não precisa do que perdeu, e a tela não guarda estado |
+| Segue a última partida com o jogo conectado ou, sem nenhuma, a última criada | Não precisa escolher partida |
+| As rotas `/painel` só existem se `criarServidorLocal` receber a opção `painel` | Elas mostram o que o aluno não pode ver |
+| `vite build` só empacota o `index.html` | O painel não vai para produção. Um teste do pacote confere |
+| Pular fase usa o comando `ENCERRAR_FALA`, de quem está com a palavra | Vale a regra do rito: com a testemunha respondendo ou uma intervenção pendente, é recusado |
 
 ---
 
@@ -409,6 +421,8 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Verdade, roteiro, segredos das testemunhas | No JSON do caso | ❌ nunca |
 | Tokens e custo | ✅ | ❌ nunca |
 
+O painel técnico (seção 3) é a única exceção: mostra tudo isso, só na máquina de quem roda `pnpm tela`. As rotas do aluno não mudam com ele ligado.
+
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
 
 **Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha.
@@ -601,6 +615,8 @@ export const PERFIS = {
 
 **Ordem de resolução do modelo:** variável de ambiente (`LLM_PROMOTOR=provedor:modelo`) → `porNivel` → `modelo`. O que sair como categoria vira o modelo do `LLM_PROVEDOR`. Um `provedor:modelo` explícito prende o papel àquele modelo.
 
+**Interruptor.** No `pnpm tela`, `criarLlmAlternavel` monta a IA real e a gravada no mesmo serviço, com o mesmo registro e o mesmo orçamento, e `InterruptorDeIa` diz qual delas cada papel usa. A troca, feita no painel, vale na próxima chamada: a que está em curso termina onde começou. Sem a chave da IA real, o jogo abre com a gravada e o painel diz o que falta. `--ia` e `LLM_PROVEDOR` só decidem como o jogo começa.
+
 **Preços** ficam numa tabela à parte, usada para gravar o custo de cada chamada:
 
 ```ts
@@ -640,6 +656,8 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 
 - Cada chamada grava um `LlmCall`: perfil, provedor, modelo, versão do prompt, tokens (entrada, saída, cache), latência, tempo até o primeiro texto (no stream), custo, erro e motivo do bloqueio.
 - A sessão grava em `configIa` os perfis resolvidos e as versões de prompt no início da partida. Um replay antigo sempre diz com que modelo foi jogado.
+- Até o M5, cada chamada real também vira uma linha em `.dados/custos-da-ia.jsonl`, fora do git: data, origem (jogo ou evals), papel, modelo, tokens e custo, nunca o texto. É daí que sai o gasto do dia.
+- O texto dos prompts e das respostas fica só na memória, das últimas 200 chamadas, e só no `pnpm tela`.
 
 ### 8.6 Limites
 
@@ -647,7 +665,7 @@ Na subida, a API confere cada perfil resolvido: provedor registrado, chave prese
 |---|---|---|
 | Chamadas por partida | 60 | `LlmServico` |
 | Partidas por testador por dia | 5 | Rota de iniciar sessão |
-| Orçamento diário da API | US$ 5 | `LlmServico`, somando o `LlmCall` do dia |
+| Orçamento diário da API | US$ 5 | `LlmServico`. Até o M5, `OrcamentoDiario` soma o histórico em arquivo: reabrir o jogo não zera, e a virada do dia zera. Estourado, a IA gravada continua. A bateria de evals usa só o `--limite-usd`, mas o gasto dela conta no dia do jogo |
 | Pedidos por minuto, por modelo | Flash-Lite 15, 3.8 Flash 5 (camada gratuita, 28/12/2026) | `FilaPorModelo` (`llm/fila.ts`): o excedente espera a vez |
 | Retry | 2 tentativas com espera crescente, em 429, 5xx e timeout. No Gemini, espera o que o Google pedir no 429 por minuto e 4 s no 503 | `LlmServico` |
 | 429 da cota do dia | Não repete: vai direto para a reserva. A cota volta à meia-noite do horário do Pacífico | `LlmServico` |

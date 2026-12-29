@@ -1,5 +1,6 @@
 import type { Nivel } from '@pela-ordem/contracts';
 import type { FilaPorModelo } from './fila.ts';
+import { InterruptorDeIa } from './interruptor.ts';
 import { Orcamento, orcamentoDoAmbiente } from './orcamento.ts';
 import { type ConfigPerfil, PERFIS } from './perfis.ts';
 import type { PerfilId } from './porta.ts';
@@ -11,6 +12,7 @@ import { RegistroLlm } from './registro.ts';
 import {
   type ModeloResolvido,
   modelosEmUso,
+  type OpcoesResolucao,
   provedorEscolhido,
   resolverModelo,
   validarPerfis,
@@ -66,39 +68,52 @@ const CRIADORES: Record<string, () => ProvedorLlm> = {
   fake: () => new ProvedorFake(),
 };
 
-/**
- * Valida os perfis em todos os níveis (provedor registrado, chave, preço) antes de qualquer chamada e monta o
- * serviço. Com `modo: 'fake'`, todo perfil vira fake:<perfil>, sem chave e sem custo.
- */
-export function criarLlm<P extends string = PerfilId>(o: OpcoesFabrica<P>): LlmMontado<P> {
+/** O que as duas montagens têm em comum: perfis, níveis e de onde sai o modelo de cada um. */
+function preparar<P extends string>(o: OpcoesFabrica<P>) {
   const perfis = (o.perfis ?? PERFIS) as Record<P, ConfigPerfil>;
   const niveis = o.niveis ?? NIVEIS_DO_JOGO;
-  const ambiente = o.ambiente ?? process.env;
-  const opcoesResolucao = {
-    modo: o.modo,
-    ambiente,
+  const resolucao = (modo: ModoIa): OpcoesResolucao => ({
+    modo,
+    ambiente: o.ambiente ?? process.env,
     ...(o.sobrescritas ? { sobrescritas: o.sobrescritas } : {}),
+  });
+  return {
+    papeis: Object.keys(perfis) as P[],
+    resolver: (modo: ModoIa, perfil: P, nivel: Nivel) =>
+      resolverModelo(perfis[perfil], perfil, nivel, resolucao(modo)),
+    problemas: (modo: ModoIa) => validarPerfis(perfis, niveis, resolucao(modo)),
+    modelos: (modo: ModoIa) => modelosEmUso(perfis, niveis, resolucao(modo)),
+    perfis,
+    niveis,
   };
-  const problemas = validarPerfis(perfis, niveis, opcoesResolucao);
-  if (problemas.length > 0) throw new ErroDeConfiguracao(problemas);
+}
 
-  const resolver = (perfil: P, nivel: Nivel) =>
-    resolverModelo(perfis[perfil], perfil, nivel, opcoesResolucao);
-  let provedores = o.provedores;
-  if (!provedores) {
-    const usados = new Set<string>();
-    for (const perfil of Object.keys(perfis) as P[]) {
-      for (const nivel of niveis) {
-        const r = resolver(perfil, nivel);
-        for (const m of [r.modelo, r.reserva]) if (m) usados.add(m.split(':')[0] ?? '');
-      }
+/** Só os provedores que os perfis usam: nenhum outro precisa de chave. */
+function criarProvedores<P extends string>(
+  { papeis, niveis, resolver }: ReturnType<typeof preparar<P>>,
+  modo: ModoIa,
+): ProvedorLlm[] {
+  const usados = new Set<string>();
+  for (const perfil of papeis) {
+    for (const nivel of niveis) {
+      const r = resolver(modo, perfil, nivel);
+      for (const m of [r.modelo, r.reserva]) if (m) usados.add(m.split(':')[0] ?? '');
     }
-    provedores = [...usados].map((nome) => {
-      const criar = CRIADORES[nome];
-      if (!criar) throw new ErroDeConfiguracao([`provedor "${nome}" sem fábrica em llm/fabrica.ts`]);
-      return criar();
-    });
   }
+  return [...usados].map((nome) => {
+    const criar = CRIADORES[nome];
+    if (!criar) throw new ErroDeConfiguracao([`provedor "${nome}" sem fábrica em llm/fabrica.ts`]);
+    return criar();
+  });
+}
+
+function montar<P extends string>(
+  o: OpcoesFabrica<P>,
+  perfis: Record<P, ConfigPerfil>,
+  provedores: ProvedorLlm[],
+  resolver: LlmMontado<P>['resolver'],
+  modelos: string[],
+): LlmMontado<P> {
   const registro = o.registro ?? new RegistroLlm();
   const orcamento = o.orcamento ?? new Orcamento(orcamentoDoAmbiente());
   const llm = new LlmServico<P>({
@@ -111,7 +126,54 @@ export function criarLlm<P extends string = PerfilId>(o: OpcoesFabrica<P>): LlmM
     ...(o.esperar ? { esperar: o.esperar } : {}),
     ...(o.maxChamadasPorSessao ? { maxChamadasPorSessao: o.maxChamadasPorSessao } : {}),
   });
-  return { llm, registro, orcamento, resolver, modelos: modelosEmUso(perfis, niveis, opcoesResolucao) };
+  return { llm, registro, orcamento, resolver, modelos };
+}
+
+/**
+ * Valida os perfis em todos os níveis (provedor registrado, chave, preço) antes de qualquer chamada e monta o
+ * serviço. Com `modo: 'fake'`, todo perfil vira fake:<perfil>, sem chave e sem custo.
+ */
+export function criarLlm<P extends string = PerfilId>(o: OpcoesFabrica<P>): LlmMontado<P> {
+  const base = preparar(o);
+  const problemas = base.problemas(o.modo);
+  if (problemas.length > 0) throw new ErroDeConfiguracao(problemas);
+  return montar(
+    o,
+    base.perfis,
+    o.provedores ?? criarProvedores(base, o.modo),
+    (perfil, nivel) => base.resolver(o.modo, perfil, nivel),
+    base.modelos(o.modo),
+  );
+}
+
+export type LlmAlternavel<P extends string> = LlmMontado<P> & {
+  interruptor: InterruptorDeIa<P>;
+  /** O provedor das respostas gravadas, para simular falhas. */
+  fake: ProvedorFake;
+};
+
+/**
+ * As duas IAs prontas no mesmo serviço, com o mesmo registro e o mesmo orçamento: o interruptor diz qual delas
+ * cada papel usa, e `modo` é só como ele começa. Se a real não puder ser usada, o jogo abre com a gravada e o
+ * interruptor diz o que falta. Pedir para começar na real sem poder é erro. `provedores` são os da IA real.
+ */
+export function criarLlmAlternavel<P extends string = PerfilId>(
+  o: OpcoesFabrica<P> & { fake?: ProvedorFake },
+): LlmAlternavel<P> {
+  const base = preparar(o);
+  const problemas = base.problemas('real');
+  if (o.modo === 'real' && problemas.length > 0) throw new ErroDeConfiguracao(problemas);
+  const interruptor = new InterruptorDeIa<P>(base.papeis, o.modo, problemas);
+  const fake = o.fake ?? new ProvedorFake();
+  const reais = problemas.length > 0 ? [] : (o.provedores ?? criarProvedores(base, 'real'));
+  const montado = montar(
+    o,
+    base.perfis,
+    [...reais.filter((p) => p.id !== 'fake'), fake],
+    (perfil, nivel) => base.resolver(interruptor.modoDe(perfil), perfil, nivel),
+    base.modelos(o.modo),
+  );
+  return { ...montado, interruptor, fake };
 }
 
 /** Atalho do M3: serviço com o provedor fake. */

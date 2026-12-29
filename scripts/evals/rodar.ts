@@ -2,6 +2,7 @@ import { relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { carregarAmbiente } from '../../apps/api/src/config/ambiente.ts';
 import { ErroDeConfiguracao } from '../../apps/api/src/llm/fabrica.ts';
+import { contasDoDia } from '../../apps/api/src/llm/historico.ts';
 import { rodarBateria, validarConfiguracao } from './bateria.ts';
 import { PAPEIS, type Papel, PERFIS_EVAL, type Sobrescritas, usd } from './comum.ts';
 
@@ -63,7 +64,8 @@ async function principal(): Promise<number> {
   carregarAmbiente();
   // Perfis, chave e preços conferidos antes de qualquer chamada.
   validarConfiguracao(o.modo, o.sobrescritas);
-  const r = await rodarBateria({ ...o, gravar: true, aoProgresso: (m) => console.log(m) });
+  const { registro } = contasDoDia({ origem: 'evals', limiteUsd: o.limiteUsd });
+  const r = await rodarBateria({ ...o, gravar: true, registro, aoProgresso: (m) => console.log(m) });
   const passou = r.resultados.flatMap((x) => x.metas).filter((m) => m.passou !== null);
   console.log(
     `\nMetas: ${passou.filter((m) => m.passou).length} de ${passou.length} passaram. Gasto: ${usd(r.gastoUsd)} de ${usd(o.limiteUsd)}.`,

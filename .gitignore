@@ -158,3 +158,4 @@ vite.config.ts.timestamp-*
 
 # Pela Ordem
 scripts/evals/resultados/bruto/
+.dados/

@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > Como sair do README para um protótipo que 5 a 10 alunos conseguem jogar.
-> A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md). Atualizado em 28/12/2026.
+> A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md). Atualizado em 29/12/2026.
 
 ## 📑 Sumário
 
@@ -106,7 +106,8 @@ flowchart LR
     M42 --> M44["M4.4<br/>Personagens"]
     M44 --> M45["M4.5<br/>Antes do<br/>plenário"]
     M45 --> M46["M4.6<br/>Catálogo"]
-    M46 --> M6["M6<br/>Web"]
+    M46 --> M47["M4.7<br/>Painel<br/>técnico"]
+    M47 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -115,7 +116,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M46,M6,M7 entrega
+    class M42,M44,M45,M46,M47,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -239,6 +240,19 @@ A escolha vira um catálogo, e o fluxo passa a ser catálogo, página do caso, c
 
 **Pronto quando:** passar o mouse por toda a fileira abre só o cartão que está sob ele, e nada rola em 1366 x 768.
 
+### M4.7 · Painel técnico
+
+Uma segunda página, para deixar aberta em outro monitor enquanto se joga.
+
+- [x] `/painel` no `pnpm tela`: partida, custo, chamadas de IA ao vivo, ata interna com o gabarito e problemas
+- [x] IA real ou gravada, geral e por papel, trocada no meio da partida
+- [x] Prompt e resposta crua de cada chamada
+- [x] Pular fase e simular falha da IA gravada
+- [x] Gasto por dia em arquivo. O orçamento diário deixa de zerar quando o jogo reabre
+- [x] Testes: nada do painel nas rotas do aluno nem no pacote da tela
+
+**Pronto quando:** com o jogo num monitor e o painel no outro, dá para jogar até o veredito vendo cada chamada, e recarregar o painel no meio não perde nada.
+
 ### M5 · API
 
 - [ ] Fastify + Prisma 7 (5 tabelas) + `prisma.config.ts`
@@ -247,6 +261,8 @@ A escolha vira um catálogo, e o fluxo passa a ser catálogo, página do caso, c
 - [ ] Fila por sessão, `comandoId` idempotente, recarga das sessões ativas na subida
 - [ ] Limites: chamadas por partida, partidas por dia, orçamento diário
 - [ ] Passar os testes de `scripts/servidor-local.test.ts` para a API e apagar o servidor local
+- [ ] Decidir o destino do painel técnico: as rotas dele saem com o servidor local. Na API, só podem existir em desenvolvimento
+- [ ] Trocar o histórico de custo em arquivo pela tabela `LlmCall`
 
 **Pronto quando:** uma partida completa roda por um cliente HTTP, e derrubar o SSE no meio não perde nenhuma linha da ata.
 

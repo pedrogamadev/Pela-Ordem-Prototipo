@@ -2,8 +2,8 @@ import type { ErroHttp } from '@pela-ordem/contracts';
 import { ErroDoServidor, type PortaDoServidor } from './servidor.ts';
 
 /** O Vite encaminha /api para o servidor local. */
-const BASE = '/api';
-const ESPERA_PARA_RECONECTAR_MS = 2_000;
+export const BASE = '/api';
+export const ESPERA_PARA_RECONECTAR_MS = 2_000;
 /** O servidor manda a hora a cada 15 s. Dois silêncios seguidos = conexão morta que ninguém fechou. */
 const SILENCIO_MAXIMO_MS = 35_000;
 
@@ -17,7 +17,7 @@ function lerErro(status: number, texto: string): ErroDoServidor {
   return new ErroDoServidor(status, 'SEM_RESPOSTA', 'O servidor não respondeu. Tente de novo.');
 }
 
-async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
+export async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   let texto: string;
   try {
@@ -30,7 +30,7 @@ async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
   return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
-const enviarJson = <T>(caminho: string, corpo: unknown) =>
+export const enviarJson = <T>(caminho: string, corpo: unknown) =>
   pedir<T>(caminho, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

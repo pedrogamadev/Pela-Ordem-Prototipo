@@ -8,7 +8,7 @@ Simulador de Tribunal do Júri. Produto no `README.md`, arquitetura em `docs/ARQ
 |---|---|
 | `pnpm install` | Instala o monorepo (Node 24, pnpm 10) |
 | `pnpm verificar` | Biome → tsc → Vitest → validar-casos. O CI roda isso e o build do `apps/web` |
-| `pnpm tela` | Jogo no navegador, com servidor local em memória. Usa a IA de `LLM_PROVEDOR` (`apps/api/.env`); sem ele, IA gravada. Aceita `--ia real`, `--ia fake` e `--velocidade N` |
+| `pnpm tela` | Jogo no navegador, com servidor local em memória. Usa a IA de `LLM_PROVEDOR` (`apps/api/.env`); sem ele, IA gravada. Aceita `--ia real`, `--ia fake` e `--velocidade N`. O painel técnico fica em `/painel`: custo, chamadas de IA, gabarito e troca da IA |
 | `pnpm formatar` | Biome com correção |
 | `pnpm validar-casos` | Zod + checagens dos casos em `cases/` |
 

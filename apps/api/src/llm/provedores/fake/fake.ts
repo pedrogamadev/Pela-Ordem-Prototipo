@@ -34,6 +34,8 @@ export type FalhaProgramada = {
     | 'queda_depois'
     /** Resposta cortada por max_tokens no meio do JSON. */
     | 'corte';
+  /** Não se gasta: todas as chamadas do modelo falham até `limparFalhas`. */
+  fixa?: boolean;
 };
 
 function estimarTokens(texto: string): number {
@@ -54,19 +56,33 @@ export class ProvedorFake implements ProvedorLlm {
   private readonly gravacoes: Record<string, Gravacao>;
 
   readonly chamadas: string[] = [];
-  private readonly falhas: FalhaProgramada[];
+  private falhas: FalhaProgramada[];
 
   constructor(private readonly opcoes: OpcoesFake = {}) {
     this.gravacoes = { ...GRAVACOES, ...(opcoes.gravacoes ?? {}) };
     this.falhas = [...(opcoes.falhas ?? [])];
   }
 
-  /** Tira a próxima falha programada que vale para este modelo. */
+  /** As que ainda vão acontecer. */
+  get falhasProgramadas(): readonly FalhaProgramada[] {
+    return this.falhas;
+  }
+
+  programarFalha(f: FalhaProgramada): void {
+    this.falhas.push(f);
+  }
+
+  limparFalhas(modelo: string): void {
+    this.falhas = this.falhas.filter((f) => f.modelo !== modelo);
+  }
+
+  /** A próxima falha programada que vale para este modelo. Sai da fila, a não ser que seja fixa. */
   private proximaFalha(modelo: string): FalhaProgramada['tipo'] | null {
     const i = this.falhas.findIndex((f) => !f.modelo || f.modelo === modelo);
-    if (i < 0) return null;
-    const [f] = this.falhas.splice(i, 1);
-    return f?.tipo ?? null;
+    const f = this.falhas[i];
+    if (!f) return null;
+    if (!f.fixa) this.falhas.splice(i, 1);
+    return f.tipo;
   }
 
   private lancar(tipo: FalhaProgramada['tipo']): void {

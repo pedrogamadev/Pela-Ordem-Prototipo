@@ -1,19 +1,25 @@
-import type { ModoIa } from '../../apps/api/src/llm/fabrica.ts';
+import type { Saude } from '@pela-ordem/contracts';
 import { foiCortada, type RegistroLlm } from '../../apps/api/src/llm/registro.ts';
 
 function usd(v: number): string {
   return `US$ ${v.toFixed(4)}`;
 }
 
+const NOME_DO_MODO: Record<Saude['ia'], string> = {
+  real: 'real',
+  fake: 'fake (sem custo)',
+  mista: 'mista (real e gravada)',
+};
+
 const segundos = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** Custo total, chamadas, custo e tempo por papel, e cada falha com o motivo. Com --ia fake, tudo custa zero. */
-export function resumoDaIa(registro: RegistroLlm, modo: ModoIa): string {
+export function resumoDaIa(registro: RegistroLlm, modo: Saude['ia']): string {
   const chamadas = registro.chamadas;
   const falhas = chamadas.filter((c) => !c.sucesso).length;
   const cortes = chamadas.filter(foiCortada).length;
   const linhas = [
-    `\nIA ${modo === 'real' ? 'real' : 'fake (sem custo)'}: ${chamadas.length} chamada(s)${falhas ? `, ${falhas} com erro` : ''}${cortes ? `, ${cortes} cortada(s) por max_tokens` : ''}, custo total ${usd(registro.custoTotal())}`,
+    `\nIA ${NOME_DO_MODO[modo]}: ${chamadas.length} chamada(s)${falhas ? `, ${falhas} com erro` : ''}${cortes ? `, ${cortes} cortada(s) por max_tokens` : ''}, custo total ${usd(registro.custoTotal())}`,
   ];
   const porPapel = new Map<
     string,
@@ -42,7 +48,7 @@ export function resumoDaIa(registro: RegistroLlm, modo: ModoIa): string {
     );
   }
   for (const c of chamadas) {
-    if (c.latenciaPrimeiroTokenMs !== undefined && modo === 'real')
+    if (c.latenciaPrimeiroTokenMs !== undefined && c.provedor !== 'fake')
       linhas.push(`   ${c.perfil}: primeiro texto em ${segundos(c.latenciaPrimeiroTokenMs)}`);
     if (c.erro) linhas.push(`   falha em ${c.perfil} (${c.modelo}, tentativa ${c.tentativa}): ${c.erro}`);
   }

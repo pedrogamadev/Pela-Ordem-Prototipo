@@ -12,8 +12,8 @@ import { EventoPublicoSchema, OpiniaoJuradoSchema, ResumoQuesitoSchema } from '.
 export const ErroHttpSchema = z.object({ codigo: z.string(), mensagem: z.string() }).strict();
 export type ErroHttp = z.infer<typeof ErroHttpSchema>;
 
-/** GET /saude */
-export const SaudeSchema = z.object({ ok: z.literal(true), ia: z.enum(['fake', 'real']) }).strict();
+/** GET /saude. `mista`: parte dos papéis na IA real, parte na gravada (só pelo painel técnico). */
+export const SaudeSchema = z.object({ ok: z.literal(true), ia: z.enum(['fake', 'real', 'mista']) }).strict();
 export type Saude = z.infer<typeof SaudeSchema>;
 
 const PessoaSchema = z.object({ id: z.string(), nome: z.string() }).strict();

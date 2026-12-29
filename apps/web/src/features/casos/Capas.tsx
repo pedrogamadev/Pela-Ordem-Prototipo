@@ -4,13 +4,14 @@ import { Luz, Rua, Vulto } from '../conversa/Cenarios.tsx';
 /**
  * As cenas das capas, em 1600 x 900. O cartão fechado mostra só a faixa de x = 900 a 1406, então quem é o
  * principal fica no meio dela. Aberto, aparece a esquerda: os outros ficam acima de y = 430, e o texto do
- * cartão cobre o que estiver abaixo.
+ * cartão cobre o que estiver abaixo. No caso pronto, a ilustração do réu ocupa o lugar do principal, e a cena
+ * fica sem ele.
  */
 const DESENHOS: Record<string, () => ReactNode> = {
   '01-bar-da-esquina': BarDaEsquina,
-  '02-festa-na-praia': Praia,
+  '02-vigia-da-fabrica': Fabrica,
   '03-motorista-do-aplicativo': Carro,
-  '04-vigia-da-fabrica': Fabrica,
+  '04-festa-na-praia': Praia,
   '05-carta-de-ultima-hora': Carta,
 };
 
@@ -35,8 +36,6 @@ const CABECA = {
   despenteado:
     'M-38 6C-48-6-50-26-42-36C-46-46-36-58-26-56C-20-68-4-66 0-62C10-70 24-66 28-56C40-56 48-44 42-34C50-24 48-6 38 6C36-8 32-18 24-24H-24C-32-18-36-8-38 6Z',
   bone: 'M-37-12C-42-44-24-60 0-60C24-60 42-44 37-12C46-10 54-4 56 2C34-8-22-10-40-6Z',
-  quepe:
-    'M-36-20L-50-44C-50-60-26-70 0-70C26-70 50-60 50-44L36-20C44-16 44-8 38-6C20-14-20-14-38-6C-44-8-44-16-36-20Z',
   cabeloLongo: 'M0-56C36-56 48-30 45 6C44 34 50 56 60 74H-60C-50 56-44 34-45 6C-48-30-36-56 0-56Z',
 };
 
@@ -205,10 +204,6 @@ function Fabrica() {
           <stop offset="0" stopColor="#5b7099" stopOpacity="0" />
           <stop offset="1" stopColor="#5b7099" stopOpacity="0.75" />
         </linearGradient>
-        <linearGradient id="fabrica-facho" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#fff0c4" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#fff0c4" stopOpacity="0" />
-        </linearGradient>
       </defs>
       <rect width="1600" height="900" fill="#1a2338" />
       <circle cx="250" cy="150" r="46" fill="#cdd7ea" opacity="0.85" />
@@ -237,11 +232,6 @@ function Fabrica() {
         stroke="#0b101b"
         strokeWidth="6"
       />
-      {/* A lanterna do vigia. */}
-      <path d="M930 556L330 150V470Z" fill="url(#fabrica-facho)" opacity="0.7" />
-      <Principal cabeca="quepe" luz="#a9b6d3" />
-      <path d="M922 536L990 552L984 588L916 580Z" fill="#07080c" />
-      <circle cx="922" cy="558" r="17" fill="#fff0c4" />
     </>
   );
 }

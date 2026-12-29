@@ -20,7 +20,7 @@ export function PainelDeAcao({ acoes, caso }: { acoes: Acoes; caso: CasoDoAluno 
     return (
       <CampoDeFala
         rotulo="Sua pergunta à testemunha"
-        exemplo="Ex.: A senhora viu o rosto da pessoa?"
+        exemplo="Ex.: O que aconteceu naquela noite?"
         linhas={2}
         enviarCom="ENTER"
         botao="Perguntar"

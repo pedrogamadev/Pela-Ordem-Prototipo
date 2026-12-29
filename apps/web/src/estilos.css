@@ -37,6 +37,19 @@
   --animate-tremular: tremular 6s ease-in-out infinite;
   --animate-ronda: ronda 5s ease-in-out infinite;
   --animate-faixa-de-cinema: faixa-de-cinema 0.7s ease-out backwards;
+  /* Prólogo e aviso. O clarão do tiro acontece uma vez só, e a duração de `passar` vem da cena. */
+  --animate-cena: cena 1s ease-out backwards;
+  --animate-passar: passar 5s linear forwards;
+  --animate-atravessar: atravessar 4.7s 0.6s cubic-bezier(0.5, 0.1, 0.8, 0.7) both;
+  --animate-passada: passada 0.9s ease-in-out infinite;
+  --animate-espiar: espiar 6s ease-in-out both;
+  --animate-escalar: escalar 2.6s 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  --animate-clarao: clarao 1.4s 0.6s ease-out backwards;
+  --animate-anotar: anotar 1.1s ease-in-out infinite;
+  --animate-datilografar: datilografar 0.7s steps(12) backwards;
+  --animate-carimbar: carimbar 0.35s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  --animate-censurar: censurar 0.45s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+  --animate-revelar: revelar 1.4s ease-out backwards;
 
   @keyframes surgir {
     from {
@@ -108,6 +121,85 @@
       height: 0;
     }
   }
+  @keyframes cena {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes passar {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes atravessar {
+    to {
+      transform: translateX(900px);
+    }
+  }
+  @keyframes passada {
+    0%,
+    100% {
+      transform: rotate(-24deg);
+    }
+    50% {
+      transform: rotate(24deg);
+    }
+  }
+  @keyframes espiar {
+    to {
+      transform: scale(1.7);
+    }
+  }
+  @keyframes escalar {
+    from {
+      transform: translateY(210px);
+    }
+  }
+  @keyframes clarao {
+    from {
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+  }
+  @keyframes anotar {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    30% {
+      transform: translate(16px, -4px);
+    }
+    65% {
+      transform: translate(34px, 3px);
+    }
+  }
+  @keyframes datilografar {
+    from {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes carimbar {
+    from {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+  @keyframes censurar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes revelar {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
 }
 
 /* Até um notebook de 768 px de altura: os vãos do plenário encolhem, para as figuras e o texto não. */
@@ -162,4 +254,12 @@
   dialog::backdrop {
     background: rgb(0 0 0 / 0.65);
   }
+}
+
+/*
+ * Pausar o prólogo congela tudo o que está dentro dele, inclusive a barra que passa a cena. Fica fora das
+ * camadas para ganhar das classes de animação.
+ */
+[data-parado] * {
+  animation-play-state: paused;
 }

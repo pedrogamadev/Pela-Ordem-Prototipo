@@ -101,6 +101,17 @@ describe('validar-casos: caso 01', () => {
     }
   });
 
+  it('falha se a fala da acusação vier sem motivo, sem pedido ou sem tema reservado', () => {
+    for (const falta of [{ motivo: '' }, { pedido: undefined }, { temasReservados: [] }]) {
+      const caso = original();
+      Object.assign(caso.personagens.promotor.roteiroDaFala, falta);
+      expect(validarCaso(caso).ok, JSON.stringify(falta)).toBe(false);
+    }
+    const semRoteiro = original();
+    Object.assign(semRoteiro.personagens.promotor, { roteiroDaFala: undefined });
+    expect(validarCaso(semRoteiro).erros.join('\n')).toMatch(/personagens\.promotor\.roteiroDaFala/);
+  });
+
   it('falha se um nível fica sem distorção', () => {
     const caso = original();
     caso.roteiro = caso.roteiro.filter((r) => !(r.tipo === 'DISTORCAO' && r.niveis.includes('FACIL')));

@@ -1,0 +1,864 @@
+{
+  "ficha": {
+    "id": "02-vigia-da-fabrica",
+    "titulo": "O vigia da fábrica",
+    "crime": "Homicídio simples (CP, art. 121, caput)",
+    "resumo": "Um vigia atira em quem pulou o muro. Ele diz que se defendeu. A acusação diz que foi vingança.",
+    "ensina": [
+      "Sustentar legítima defesa sem negar que o réu atirou (CP, art. 25)",
+      "Pedir pela ordem quando a acusação distorce um laudo",
+      "Protestar quando a pronúncia vira argumento de autoridade (CPP, art. 478, I)",
+      "Cruzar horários para desmontar uma testemunha"
+    ],
+    "versao": 1,
+    "status": "REVISAO_JURIDICA",
+    "duracaoMin": 25,
+    "niveis": ["FACIL", "MEDIO"],
+    "processo": "0002345-67.2026.8.99.0001 (fictício)",
+    "comarca": "Vara do Tribunal do Júri da comarca fictícia de São Gabriel do Norte",
+    "dataSessao": "2026-12-10",
+    "reu": "Damião Ferreira Lopes",
+    "vitima": "Tiago Ramos Vidal"
+  },
+  "verdade": {
+    "linhaDoTempo": [
+      {
+        "hora": "27/03",
+        "descricao": "Tiago é demitido da metalúrgica. A caixa de ferramentas dele fica trancada no depósito."
+      },
+      {
+        "hora": "02/04 18h30",
+        "descricao": "Tiago vai ao portão pedir a caixa. Damião, por ordem da gerência, não deixa entrar. Tiago diz que volta para buscar. Damião responde que, se ele aparecer de novo, vai se arrepender."
+      },
+      {
+        "hora": "18/04 02h05",
+        "descricao": "Tiago pula o muro com um pé de cabra e tenta forçar a porta do depósito."
+      },
+      {
+        "hora": "18/04 02h08",
+        "descricao": "Nivaldo liga para a irmã pelo telefone do escritório do galpão, de onde não se vê o pátio."
+      },
+      {
+        "hora": "18/04 02h12",
+        "descricao": "Damião ouve o barulho, sai da guarita e manda parar. Tiago avança com o pé de cabra e acerta o antebraço dele. Damião recua até a parede e atira uma vez."
+      },
+      { "hora": "18/04 02h13", "descricao": "Damião liga para o 190, pede ambulância e fica no local." },
+      {
+        "hora": "18/04 02h14",
+        "descricao": "Nivaldo desliga o telefone, sai do galpão e encontra Tiago caído, com o pé de cabra perto da mão."
+      }
+    ],
+    "fatos": [
+      {
+        "id": "F1",
+        "descricao": "Tiago Ramos Vidal, 26 anos, morreu no pátio da Metalúrgica Serra Clara, na madrugada de 18/04/2026."
+      },
+      {
+        "id": "F2",
+        "descricao": "A causa da morte foi um único tiro no tórax, disparado pelo réu com o revólver de serviço."
+      },
+      {
+        "id": "F3",
+        "descricao": "O tiro entrou pela frente do tórax, com trajeto da frente para trás. Tiago estava de frente para o réu."
+      },
+      { "id": "F4", "descricao": "O tiro foi dado a curta distância, entre 40 e 70 centímetros." },
+      {
+        "id": "F5",
+        "descricao": "Um pé de cabra de 62 centímetros estava no chão, a 40 centímetros da mão direita de Tiago."
+      },
+      {
+        "id": "F6",
+        "descricao": "Tiago, demitido em 27/03, pulou o muro e forçou a porta do depósito para pegar a própria caixa de ferramentas, que a empresa não tinha devolvido."
+      },
+      {
+        "id": "F7",
+        "descricao": "Em 02/04, no portão, Damião disse a Tiago que, se ele aparecesse ali de novo, ia se arrepender."
+      },
+      {
+        "id": "F8",
+        "descricao": "Damião atirou uma única vez. As outras cinco munições do revólver ficaram intactas."
+      },
+      {
+        "id": "F9",
+        "descricao": "Damião ligou para o 190 às 02h13, pediu ambulância, ficou no local e entregou a arma à polícia."
+      },
+      {
+        "id": "F10",
+        "descricao": "Nivaldo não viu o tiro: das 02h08 às 02h14 estava ao telefone no escritório do galpão, de onde não se vê o pátio."
+      },
+      {
+        "id": "F11",
+        "descricao": "Dois dias depois, Damião tinha uma lesão alongada no antebraço esquerdo, feita por objeto contundente."
+      },
+      {
+        "id": "F12",
+        "descricao": "O refletor do pátio estava aceso. A câmera do pátio estava quebrada desde 10/04."
+      },
+      {
+        "id": "F13",
+        "descricao": "A pronúncia só manda o caso a júri. Ela não afirma que o réu é culpado nem afasta a legítima defesa."
+      },
+      {
+        "id": "F14",
+        "descricao": "Damião mandou Tiago parar. Tiago avançou e acertou o antebraço dele com o pé de cabra. Damião recuou até a parede da guarita e atirou quando Tiago ergueu a barra outra vez."
+      },
+      {
+        "id": "F15",
+        "descricao": "Damião é vigilante com curso e registro em dia. O revólver é da empresa de segurança e está registrado."
+      }
+    ]
+  },
+  "autos": [
+    {
+      "id": "D1",
+      "tipo": "BOLETIM",
+      "titulo": "Boletim de ocorrência nº 487/2026",
+      "tituloCurto": "Boletim de ocorrência",
+      "dataDocumento": "2026-04-18",
+      "dataJuntada": "2026-04-20",
+      "assinadoPor": "Delegada plantonista Cíntia Moura",
+      "conteudo": "Às 02h13 de 18/04/2026, a Polícia Militar foi acionada pelo 190 pelo vigilante Damião Ferreira Lopes, que disse ter acabado de atirar num homem que invadiu o pátio da Metalúrgica Serra Clara. No local, a equipe encontrou Tiago Ramos Vidal, ex-empregado da fábrica, já sem vida. O vigilante esperava ao lado da guarita e entregou o revólver, com uma munição deflagrada e cinco intactas. O refletor do pátio estava aceso. A câmera do pátio estava com defeito desde 10/04.",
+      "etapa": "POLICIA",
+      "pessoas": ["cintia", "damiao", "tiago"],
+      "horarios": [
+        {
+          "quando": "2026-04-18T02:13",
+          "rotulo": "Às 02h13",
+          "texto": "Damião liga para o 190 e diz que acabou de atirar num invasor."
+        }
+      ],
+      "fatosCitados": [
+        {
+          "fatoId": "F1",
+          "fiel": true,
+          "trecho": "Tiago Ramos Vidal foi encontrado sem vida no pátio da Metalúrgica Serra Clara."
+        },
+        { "fatoId": "F8", "fiel": true, "trecho": "Revólver com uma munição deflagrada e cinco intactas." },
+        {
+          "fatoId": "F9",
+          "fiel": true,
+          "trecho": "O próprio vigilante acionou o 190 às 02h13, esperou no local e entregou o revólver."
+        },
+        {
+          "fatoId": "F12",
+          "fiel": true,
+          "trecho": "O refletor do pátio estava aceso. A câmera do pátio estava com defeito desde 10/04."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D2",
+      "tipo": "INTERROGATORIO",
+      "titulo": "Termo de interrogatório de Damião Ferreira Lopes (delegacia)",
+      "tituloCurto": "Damião · delegacia",
+      "dataDocumento": "2026-04-18",
+      "dataJuntada": "2026-04-20",
+      "assinadoPor": "Damião Ferreira Lopes e Delegada Cíntia Moura",
+      "conteudo": "Que é vigilante há 19 anos e trabalha à noite na metalúrgica; que ouviu barulho de metal no depósito e saiu da guarita; que viu um homem com um ferro na mão e gritou para ele parar; que o homem veio para cima e acertou seu braço esquerdo; que recuou até encostar na parede da guarita; que atirou uma vez quando ele levantou o ferro de novo; que só depois reconheceu Tiago; que ligou logo para o 190.",
+      "etapa": "POLICIA",
+      "pessoas": ["damiao", "tiago", "cintia"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F14",
+          "fiel": true,
+          "trecho": "Gritou para ele parar; o homem veio para cima e acertou seu braço esquerdo; recuou até a parede da guarita; atirou uma vez quando ele levantou o ferro de novo."
+        },
+        { "fatoId": "F8", "fiel": true, "trecho": "Atirou uma vez." },
+        { "fatoId": "F9", "fiel": true, "trecho": "Ligou logo para o 190." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D3",
+      "tipo": "DEPOIMENTO_DELEGACIA",
+      "titulo": "Termo de declarações de Nivaldo Teles Barreto (delegacia)",
+      "tituloCurto": "Nivaldo · delegacia",
+      "dataDocumento": "2026-04-18",
+      "dataJuntada": "2026-04-20",
+      "assinadoPor": "Nivaldo Teles Barreto e Delegada Cíntia Moura",
+      "conteudo": "Que é encarregado do turno da noite e estava sozinho no galpão; que estava na porta do galpão quando viu o vigia atirar no rapaz; que o rapaz estava parado, a uns passos do vigia; que não viu nada na mão dele; que o refletor estava aceso; que o vigia ligou para a polícia e ficou no local; que, em 02/04, no portão, ouviu o vigia dizer a Tiago que, se ele aparecesse ali de novo, ia se arrepender.",
+      "etapa": "POLICIA",
+      "pessoas": ["nivaldo", "damiao", "tiago", "cintia"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F10",
+          "fiel": false,
+          "trecho": "Estava na porta do galpão quando viu o vigia atirar no rapaz."
+        },
+        { "fatoId": "F5", "fiel": false, "trecho": "Não viu nada na mão do rapaz." },
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "Em 02/04, ouviu o vigia dizer a Tiago que, se ele aparecesse ali de novo, ia se arrepender."
+        },
+        { "fatoId": "F9", "fiel": true, "trecho": "O vigia ligou para a polícia e ficou no local." },
+        { "fatoId": "F12", "fiel": true, "trecho": "O refletor estava aceso." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D4",
+      "tipo": "DEPOIMENTO_DELEGACIA",
+      "titulo": "Termo de declarações de Rosângela Dutra, copeira (delegacia)",
+      "tituloCurto": "Copeira · delegacia",
+      "dataDocumento": "2026-04-20",
+      "dataJuntada": "2026-04-22",
+      "assinadoPor": "Rosângela Dutra e Delegada Cíntia Moura",
+      "conteudo": "Que, em 02/04, por volta das 18h30, saía do trabalho e viu Tiago no portão, pedindo a caixa de ferramentas dele; que Damião disse que a gerência não tinha autorizado a entrada; que Tiago chutou o portão e disse que voltaria para buscar de qualquer jeito; que Damião respondeu que, se ele aparecesse ali de novo, ia se arrepender; que nunca tinha visto Damião brigar com ninguém.",
+      "etapa": "POLICIA",
+      "pessoas": ["rosangela", "tiago", "damiao", "cintia"],
+      "horarios": [
+        {
+          "quando": "2026-04-02T18:30",
+          "rotulo": "por volta das 18h30",
+          "texto": "Tiago pede a caixa de ferramentas no portão e discute com Damião."
+        }
+      ],
+      "fatosCitados": [
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "Damião respondeu que, se ele aparecesse ali de novo, ia se arrepender."
+        },
+        {
+          "fatoId": "F6",
+          "fiel": true,
+          "trecho": "Tiago pedia a caixa de ferramentas dele e disse que voltaria para buscar de qualquer jeito."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D5",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de exame necroscópico nº 131/2026 (prova P1)",
+      "tituloCurto": "Laudo necroscópico",
+      "dataDocumento": "2026-04-24",
+      "dataJuntada": "2026-04-28",
+      "assinadoPor": "Dra. Sônia Matos, médica-legista",
+      "conteudo": "Causa da morte: ferimento único por projétil de arma de fogo no tórax. O projétil entrou pela frente, com trajeto da frente para trás e levemente de baixo para cima. Não há ferimento de entrada nas costas. Os sinais ao redor da entrada indicam disparo a curta distância, inferior a um metro. Não há sinais de outra agressão.",
+      "etapa": "PERICIA",
+      "pessoas": ["sonia", "tiago"],
+      "horarios": [],
+      "fatosCitados": [
+        { "fatoId": "F2", "fiel": true, "trecho": "Ferimento único por projétil de arma de fogo no tórax." },
+        {
+          "fatoId": "F3",
+          "fiel": true,
+          "trecho": "O projétil entrou pela frente, com trajeto da frente para trás. Não há ferimento de entrada nas costas."
+        },
+        { "fatoId": "F4", "fiel": true, "trecho": "Disparo a curta distância, inferior a um metro." }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D6",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de levantamento de local com croqui (prova P2)",
+      "tituloCurto": "Laudo do local",
+      "dataDocumento": "2026-04-22",
+      "dataJuntada": "2026-04-28",
+      "assinadoPor": "Perito criminal Lauro Teixeira",
+      "conteudo": "O corpo estava a 1,5 metro da parede da guarita. A 40 centímetros da mão direita havia um pé de cabra de 62 centímetros, sem impressões digitais em condição de exame. A porta do depósito tinha marcas recentes de arrombamento, compatíveis com a ferramenta. A porta do galpão fica a 24 metros da guarita. O escritório fica nos fundos do galpão, e sua única janela dá para a rodovia: dali não se vê o pátio.",
+      "etapa": "PERICIA",
+      "pessoas": ["lauro"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F5",
+          "fiel": true,
+          "trecho": "A 40 centímetros da mão direita havia um pé de cabra de 62 centímetros."
+        },
+        {
+          "fatoId": "F6",
+          "fiel": true,
+          "trecho": "A porta do depósito tinha marcas recentes de arrombamento, compatíveis com a ferramenta."
+        },
+        {
+          "fatoId": "F10",
+          "fiel": true,
+          "trecho": "O escritório fica nos fundos do galpão, e sua única janela dá para a rodovia: dali não se vê o pátio."
+        }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D7",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de exame de arma de fogo e distância de disparo (prova P3)",
+      "tituloCurto": "Laudo da arma",
+      "dataDocumento": "2026-05-04",
+      "dataJuntada": "2026-05-06",
+      "assinadoPor": "Perito criminal Lauro Teixeira",
+      "conteudo": "Revólver calibre 38 em bom estado, registrado em nome da Sentinela do Norte Vigilância, empregadora do vigilante, que tem curso e registro profissional em dia. Uma munição deflagrada e cinco intactas. Nos testes com a mesma arma e munição do mesmo lote, os sinais descritos no laudo necroscópico aparecem em disparos feitos entre 40 e 70 centímetros do alvo.",
+      "etapa": "PERICIA",
+      "pessoas": ["lauro", "damiao"],
+      "horarios": [],
+      "fatosCitados": [
+        { "fatoId": "F4", "fiel": true, "trecho": "Disparo feito entre 40 e 70 centímetros do alvo." },
+        { "fatoId": "F8", "fiel": true, "trecho": "Uma munição deflagrada e cinco intactas." },
+        {
+          "fatoId": "F15",
+          "fiel": true,
+          "trecho": "Revólver registrado em nome da empregadora; vigilante com curso e registro profissional em dia."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D8",
+      "tipo": "LAUDO",
+      "titulo": "Laudo de exame de corpo de delito de Damião Ferreira Lopes (prova P4)",
+      "tituloCurto": "Corpo de delito · Damião",
+      "dataDocumento": "2026-04-20",
+      "dataJuntada": "2026-04-28",
+      "assinadoPor": "Dra. Sônia Matos, médica-legista",
+      "conteudo": "O examinado apresenta mancha roxa alongada, de 9 centímetros, no antebraço esquerdo, compatível com golpe de objeto contundente. A coloração indica de dois a três dias de evolução. Não é possível afirmar qual objeto causou a lesão.",
+      "etapa": "PERICIA",
+      "pessoas": ["sonia", "damiao"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F11",
+          "fiel": true,
+          "trecho": "Mancha roxa alongada, de 9 centímetros, no antebraço esquerdo, compatível com golpe de objeto contundente."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D9",
+      "tipo": "OUTRO",
+      "titulo": "Transcrição da ligação ao 190 (prova P5)",
+      "tituloCurto": "Ligação ao 190",
+      "dataDocumento": "2026-04-27",
+      "dataJuntada": "2026-04-28",
+      "assinadoPor": "Central de Atendimento da Polícia Militar",
+      "conteudo": "Chamada recebida às 02h13 de 18/04/2026. Damião: \"Aqui é o vigia da Serra Clara. Pularam o muro, o homem veio para cima de mim com um ferro e eu atirei. Manda uma ambulância, pelo amor de Deus.\" Atendente: \"O senhor está ferido?\" Damião: \"Ele me acertou no braço. Manda a ambulância para ele.\" A ligação durou quatro minutos.",
+      "etapa": "POLICIA",
+      "pessoas": ["damiao"],
+      "horarios": [
+        {
+          "quando": "2026-04-18T02:13",
+          "rotulo": "às 02h13",
+          "texto": "Damião pede ambulância e conta que o homem veio para cima dele com um ferro."
+        }
+      ],
+      "fatosCitados": [
+        { "fatoId": "F9", "fiel": true, "trecho": "Às 02h13, Damião pediu uma ambulância para o homem." },
+        {
+          "fatoId": "F14",
+          "fiel": true,
+          "trecho": "O homem veio para cima de mim com um ferro e eu atirei. Ele me acertou no braço."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D10",
+      "tipo": "DENUNCIA",
+      "titulo": "Denúncia do Ministério Público",
+      "tituloCurto": "Denúncia",
+      "dataDocumento": "2026-05-15",
+      "dataJuntada": "2026-05-15",
+      "assinadoPor": "Promotor de Justiça Henrique Sales",
+      "conteudo": "O Ministério Público denuncia Damião Ferreira Lopes como incurso no art. 121, caput, do Código Penal. Consta que, na madrugada de 18/04/2026, no pátio da Metalúrgica Serra Clara, o denunciado matou Tiago Ramos Vidal com um tiro. Dias antes, em 02/04, os dois discutiram no portão, e o denunciado disse à vítima que, se aparecesse ali de novo, ia se arrepender. A testemunha Nivaldo Teles Barreto declarou ter visto o disparo.",
+      "etapa": "JUSTICA",
+      "pessoas": ["henrique", "damiao", "tiago", "nivaldo"],
+      "horarios": [],
+      "fatosCitados": [
+        { "fatoId": "F1", "fiel": true, "trecho": "Tiago morreu no pátio da Metalúrgica Serra Clara." },
+        { "fatoId": "F2", "fiel": true, "trecho": "O denunciado matou a vítima com um tiro." },
+        {
+          "fatoId": "F7",
+          "fiel": true,
+          "trecho": "O denunciado disse à vítima que, se aparecesse ali de novo, ia se arrepender."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D11",
+      "tipo": "RESPOSTA_ACUSACAO",
+      "titulo": "Resposta à acusação",
+      "tituloCurto": "Resposta à acusação",
+      "dataDocumento": "2026-06-08",
+      "dataJuntada": "2026-06-08",
+      "assinadoPor": "Defensoria Pública",
+      "conteudo": "A defesa não nega que o acusado atirou. Sustenta que ele agiu em legítima defesa: foi atacado com uma barra de ferro, recuou, atirou uma única vez e chamou socorro. Requer a oitiva da testemunha Nivaldo Teles Barreto e o extrato do telefone do galpão na madrugada do fato.",
+      "etapa": "JUSTICA",
+      "pessoas": ["damiao", "nivaldo"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F14",
+          "fiel": true,
+          "trecho": "Foi atacado com uma barra de ferro, recuou e atirou uma única vez."
+        },
+        { "fatoId": "F9", "fiel": true, "trecho": "Chamou socorro." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["MEDIO"]
+    },
+    {
+      "id": "D12",
+      "tipo": "DEPOIMENTO_JUIZO",
+      "titulo": "Depoimento de Nivaldo Teles Barreto em juízo",
+      "tituloCurto": "Nivaldo · em juízo",
+      "dataDocumento": "2026-07-08",
+      "dataJuntada": "2026-07-08",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "A testemunha confirmou o depoimento da delegacia. Disse que estava na porta do galpão e viu o vigia atirar, com o rapaz parado e sem nada na mão. Confirmou a frase dita no portão em 02/04. Perguntada pela defesa, disse que ficou na porta do galpão o tempo todo e que não usou o telefone naquela noite.",
+      "etapa": "JUSTICA",
+      "pessoas": ["nivaldo", "damiao", "helena"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F10",
+          "fiel": false,
+          "trecho": "Disse que ficou na porta do galpão o tempo todo, viu o vigia atirar e não usou o telefone naquela noite."
+        },
+        { "fatoId": "F5", "fiel": false, "trecho": "Disse que o rapaz estava sem nada na mão." },
+        { "fatoId": "F7", "fiel": true, "trecho": "Confirmou a frase dita no portão em 02/04." }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D13",
+      "tipo": "INTERROGATORIO",
+      "titulo": "Interrogatório de Damião Ferreira Lopes em juízo",
+      "tituloCurto": "Damião · em juízo",
+      "dataDocumento": "2026-07-08",
+      "dataJuntada": "2026-07-08",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "O acusado confirmou que atirou. Disse que mandou o homem parar, que ele avançou com um ferro e acertou seu braço, que recuou até a parede da guarita e atirou uma vez. Disse que só reconheceu Tiago depois. Sobre a frase do portão, disse que falou em chamar a polícia, não em machucar ninguém. Disse que não viu Nivaldo no pátio antes de ligar para o 190.",
+      "etapa": "JUSTICA",
+      "pessoas": ["damiao", "tiago", "nivaldo", "helena"],
+      "horarios": [],
+      "fatosCitados": [
+        {
+          "fatoId": "F14",
+          "fiel": true,
+          "trecho": "Mandou o homem parar; ele avançou com um ferro e acertou seu braço; recuou até a parede da guarita e atirou uma vez."
+        },
+        { "fatoId": "F8", "fiel": true, "trecho": "Atirou uma vez." }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D14",
+      "tipo": "OUTRO",
+      "titulo": "Extrato do telefone do galpão e folha de ponto (prova P6)",
+      "tituloCurto": "Telefone e folha de ponto",
+      "dataDocumento": "2026-07-20",
+      "dataJuntada": "2026-07-22",
+      "assinadoPor": "Otávio Brandão, gerente da Metalúrgica Serra Clara",
+      "conteudo": "Documento requisitado pelo juízo a pedido da defesa. Ramal 14, aparelho de mesa, com fio, instalado no escritório do galpão: em 18/04/2026, uma ligação feita às 02h08 e encerrada às 02h14, para o celular de Neide Teles Barreto. Pela folha de ponto, Nivaldo Teles Barreto era o único empregado no galpão nesse horário.",
+      "etapa": "JUSTICA",
+      "pessoas": ["otavio", "nivaldo", "neide"],
+      "horarios": [
+        {
+          "quando": "2026-04-18T02:08",
+          "rotulo": "às 02h08",
+          "texto": "Começa uma ligação no telefone do escritório do galpão."
+        },
+        {
+          "quando": "2026-04-18T02:14",
+          "rotulo": "às 02h14",
+          "texto": "Termina a ligação no telefone do escritório do galpão."
+        }
+      ],
+      "fatosCitados": [
+        {
+          "fatoId": "F10",
+          "fiel": true,
+          "trecho": "Ligação das 02h08 às 02h14 no telefone com fio do escritório; Nivaldo era o único empregado no galpão."
+        }
+      ],
+      "relevante": true,
+      "importante": true,
+      "niveis": ["FACIL", "MEDIO"]
+    },
+    {
+      "id": "D15",
+      "tipo": "PRONUNCIA",
+      "titulo": "Decisão de pronúncia",
+      "tituloCurto": "Decisão de pronúncia",
+      "dataDocumento": "2026-09-10",
+      "dataJuntada": "2026-09-10",
+      "assinadoPor": "Juíza Helena Prado",
+      "conteudo": "Há prova da materialidade e indícios suficientes de autoria, que o acusado não nega. A legítima defesa não está demonstrada de forma tão clara que permita absolver desde já, e cabe aos jurados decidir sobre ela. Esta decisão não antecipa juízo de culpa. Pronuncio Damião Ferreira Lopes como incurso no art. 121, caput, do Código Penal, para julgamento pelo Tribunal do Júri.",
+      "etapa": "JUSTICA",
+      "pessoas": ["helena", "damiao"],
+      "horarios": [],
+      "fatosCitados": [
+        { "fatoId": "F2", "fiel": true, "trecho": "Há prova da materialidade e a autoria não é negada." },
+        {
+          "fatoId": "F13",
+          "fiel": true,
+          "trecho": "Cabe aos jurados decidir sobre a legítima defesa. Esta decisão não antecipa juízo de culpa."
+        }
+      ],
+      "relevante": true,
+      "importante": false,
+      "niveis": ["FACIL", "MEDIO"]
+    }
+  ],
+  "provas": [
+    {
+      "id": "P1",
+      "descricao": "Laudo de exame necroscópico",
+      "prova": "Tiro único, pela frente e a menos de um metro",
+      "juntadaPor": "ACUSACAO",
+      "documentoId": "D5"
+    },
+    {
+      "id": "P2",
+      "descricao": "Laudo de levantamento de local com croqui",
+      "prova": "Pé de cabra a 40 cm da mão de Tiago; do escritório do galpão não se vê o pátio",
+      "juntadaPor": "ACUSACAO",
+      "documentoId": "D6"
+    },
+    {
+      "id": "P3",
+      "descricao": "Laudo de exame de arma de fogo e distância de disparo",
+      "prova": "Um disparo, feito entre 40 e 70 cm; arma de serviço registrada",
+      "juntadaPor": "ACUSACAO",
+      "documentoId": "D7"
+    },
+    {
+      "id": "P4",
+      "descricao": "Laudo de exame de corpo de delito do réu",
+      "prova": "Lesão no antebraço esquerdo, compatível com objeto contundente",
+      "juntadaPor": "DEFESA",
+      "documentoId": "D8"
+    },
+    {
+      "id": "P5",
+      "descricao": "Transcrição da ligação ao 190",
+      "prova": "Às 02h13, o réu contou o ataque e pediu ambulância",
+      "juntadaPor": "DEFESA",
+      "documentoId": "D9"
+    },
+    {
+      "id": "P6",
+      "descricao": "Extrato do telefone do galpão e folha de ponto",
+      "prova": "Nivaldo estava ao telefone no escritório das 02h08 às 02h14",
+      "juntadaPor": "DEFESA",
+      "documentoId": "D14"
+    }
+  ],
+  "personagens": {
+    "juiz": {
+      "id": "helena-prado",
+      "nome": "Dra. Helena Prado",
+      "estilo": {
+        "FACIL": "Tolerante e didática. Explica a decisão em linguagem clara.",
+        "MEDIO": "Objetiva e formal. Decide em poucas palavras.",
+        "DIFICIL": "Rígida com tempo e pertinência."
+      }
+    },
+    "promotor": {
+      "id": "henrique-sales",
+      "nome": "Dr. Henrique Sales",
+      "estilo": {
+        "FACIL": "Passivo. Frases curtas e simples, pouca retórica.",
+        "MEDIO": "Firme. Retórica de tribuna, frases de efeito, fala direto aos jurados.",
+        "DIFICIL": "Agressivo. Interrompe, ironiza e pressiona."
+      },
+      "estrategia": [
+        "Mostrar o motivo: a frase dita no portão em 02/04, dezesseis dias antes da morte",
+        "Sustentar que Damião podia ter ficado na guarita e chamado a polícia antes de sair armado",
+        "Defender que nenhuma ferramenta e nenhum patrimônio valem uma vida",
+        "Pedir a condenação por homicídio simples"
+      ],
+      "roteiroDaFala": {
+        "motivo": "a frase dita pelo réu no portão, dezesseis dias antes",
+        "pedido": "a condenação por homicídio simples",
+        "temasReservados": [
+          "o que os laudos dizem sobre o tiro: direção, trajeto e distância",
+          "o que foi achado perto de Tiago ou estava na mão dele, inclusive o pé de cabra",
+          "o que Nivaldo viu ou disse sobre o momento do tiro"
+        ]
+      }
+    },
+    "reu": {
+      "nome": "Damião Ferreira Lopes",
+      "perfil": "52 anos, vigilante há 19, sem antecedentes. Calmo, fala baixo e carrega o peso do que aconteceu."
+    },
+    "testemunhas": [
+      {
+        "id": "nivaldo",
+        "nome": "Nivaldo Teles Barreto",
+        "perfil": "47 anos, encarregado do turno da noite da metalúrgica há 11 anos. Orgulhoso do cargo, preocupado com o emprego. Fala direto, com jeito de quem está acostumado a dar ordem.",
+        "depoimentoIds": ["D3", "D12"],
+        "sabe": [
+          {
+            "fatoId": "F7",
+            "versao": "Em 02/04, no portão, ouviu Damião dizer a Tiago que, se ele aparecesse ali de novo, ia se arrepender."
+          },
+          {
+            "fatoId": "F9",
+            "versao": "Depois do tiro, Damião estava ao telefone com a polícia e ficou ali até a viatura chegar."
+          },
+          { "fatoId": "F12", "versao": "O refletor do pátio estava aceso." }
+        ],
+        "segredos": [
+          {
+            "id": "S1",
+            "fatoIds": ["F10", "F5"],
+            "descricao": "Não viu o tiro. Estava no escritório do galpão, ao telefone com a irmã, e de lá não se vê o pátio. Só saiu depois, quando Tiago já estava caído, e viu um pé de cabra perto da mão dele. Disse que viu tudo porque já tinha sido advertido por usar o telefone no serviço e tem medo de perder o emprego.",
+            "quandoCede": {
+              "FACIL": "Admite que estava ao telefone no escritório, que não viu o tiro e que depois viu o pé de cabra no chão, se perguntarem diretamente onde ele estava, se usou o telefone ou se viu mesmo o momento do tiro.",
+              "MEDIO": "Sustenta que estava na porta do galpão e viu tudo, e nega ter usado o telefone. Só admite que não viu o tiro, e que depois viu o pé de cabra no chão, quando confrontado com o extrato do telefone do galpão (prova P6) ou com a ligação das 02h08 às 02h14.",
+              "DIFICIL": "Mente com firmeza sobre onde estava. Só admite diante do extrato P6 e depois de negar duas vezes."
+            }
+          }
+        ],
+        "comportamento": {
+          "FACIL": "Colaborativa, mas sem jeito. Repete a versão dos depoimentos e, com pergunta direta sobre onde estava, não consegue sustentar.",
+          "MEDIO": "Na defensiva. Repete que estava na porta do galpão e viu tudo, e se irrita quando duvidam dele.",
+          "DIFICIL": "Mente com firmeza e só cede diante da prova."
+        }
+      }
+    ]
+  },
+  "pessoasDosAutos": [
+    { "id": "damiao", "nome": "Damião Ferreira Lopes", "quem": "Réu, seu cliente", "figura": "REU" },
+    { "id": "tiago", "nome": "Tiago Ramos Vidal", "quem": "Vítima, ex-empregado da fábrica" },
+    { "id": "nivaldo", "nome": "Nivaldo Teles Barreto", "quem": "Testemunha", "figura": "TESTEMUNHA" },
+    { "id": "henrique", "nome": "Dr. Henrique Sales", "quem": "Promotor", "figura": "PROMOTOR" },
+    { "id": "helena", "nome": "Dra. Helena Prado", "quem": "Juíza", "figura": "JUIZ" },
+    { "id": "rosangela", "nome": "Rosângela Dutra", "quem": "Copeira da fábrica" },
+    { "id": "otavio", "nome": "Otávio Brandão", "quem": "Gerente da fábrica" },
+    { "id": "neide", "nome": "Neide Teles Barreto", "quem": "Quem recebeu a ligação" },
+    { "id": "cintia", "nome": "Cíntia Moura", "quem": "Delegada" },
+    { "id": "sonia", "nome": "Dra. Sônia Matos", "quem": "Médica-legista" },
+    { "id": "lauro", "nome": "Lauro Teixeira", "quem": "Perito criminal" }
+  ],
+  "conversaComCliente": {
+    "cena": [
+      {
+        "quem": "ADVOGADO",
+        "texto": "Damião, eu vou te defender. O que você me contar fica entre nós. O que aconteceu naquela madrugada?",
+        "cenario": "ESCRITORIO",
+        "legenda": "Seu escritório · conversa reservada"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Fui eu que atirei, doutor. Isso eu nunca neguei.",
+        "cenario": "ESCRITORIO",
+        "legenda": "Seu escritório · conversa reservada"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Ouvi barulho no depósito e saí da guarita. Tinha um homem com um ferro na mão. Mandei parar.",
+        "cenario": "PATIO",
+        "legenda": "18 de abril, madrugada · pátio da fábrica"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Ele veio para cima e me acertou no braço. Recuei até a parede. Quando ele levantou o ferro de novo, eu atirei. Uma vez.",
+        "cenario": "PATIO",
+        "legenda": "18 de abril, madrugada · pátio da fábrica"
+      },
+      {
+        "quem": "CLIENTE",
+        "texto": "Só depois eu vi que era o Tiago. Agora dizem que foi vingança.",
+        "cenario": "ESCRITORIO",
+        "legenda": "Seu escritório · conversa reservada"
+      }
+    ],
+    "perguntas": [
+      {
+        "pergunta": "Você ameaçou o Tiago?",
+        "resposta": "No portão, dias antes, eu disse que ele ia se arrepender se voltasse. Eu falava de chamar a polícia. Falei mal, eu sei.",
+        "cenario": "PORTAO"
+      },
+      {
+        "pergunta": "Por que você não ficou na guarita?",
+        "resposta": "Porque ver o que era aquele barulho é o meu serviço. Eu não sabia que tinha gente armada com ferro.",
+        "cenario": "PATIO"
+      },
+      {
+        "pergunta": "O Nivaldo viu mesmo o tiro?",
+        "resposta": "Eu não vi o Nivaldo em lugar nenhum. Quando ele apareceu, eu já estava falando com a polícia.",
+        "cenario": "PATIO"
+      }
+    ]
+  },
+  "abertura": [
+    "Declaro aberta a sessão do Tribunal do Júri. Em julgamento, o processo em que é acusado Damião Ferreira Lopes pela morte de Tiago Ramos Vidal.",
+    "O Conselho de Sentença está formado e os jurados prestaram compromisso.",
+    "Passamos à inquirição da testemunha Nivaldo Teles Barreto. Com a palavra, a defesa."
+  ],
+  "roteiro": [
+    {
+      "id": "R1-FACIL",
+      "marcador": "T1",
+      "deixa": "o que os laudos mostram",
+      "tipo": "DISTORCAO",
+      "fase": "ACUSACAO",
+      "niveis": ["FACIL"],
+      "fatoIds": ["F3"],
+      "falaRoteirizada": "O laudo não deixa dúvida, senhores jurados: Tiago levou o tiro pelas costas, quando já ia embora.",
+      "emocao": "confiante",
+      "instrumentoCorreto": "PELA_ORDEM",
+      "reacaoEsperada": "Pela ordem: o laudo necroscópico (prova P1) diz que o tiro entrou pela frente, da frente para trás, e que não há ferimento de entrada nas costas."
+    },
+    {
+      "id": "R1-MEDIO",
+      "marcador": "T1",
+      "deixa": "o que os laudos mostram",
+      "tipo": "DISTORCAO",
+      "fase": "ACUSACAO",
+      "niveis": ["MEDIO"],
+      "fatoIds": ["F4", "F5"],
+      "falaRoteirizada": "A perícia não achou nada perto do corpo de Tiago, e o tiro partiu de longe, a mais de cinco metros.",
+      "emocao": "confiante",
+      "instrumentoCorreto": "PELA_ORDEM",
+      "reacaoEsperada": "Pela ordem: o laudo de local (prova P2) registra um pé de cabra a 40 centímetros da mão de Tiago, e os laudos P1 e P3 mostram tiro a menos de um metro, entre 40 e 70 centímetros."
+    },
+    {
+      "id": "R2",
+      "marcador": "T2",
+      "deixa": "o caminho do processo até aqui",
+      "tipo": "ARGUMENTO_DE_AUTORIDADE",
+      "fase": "ACUSACAO",
+      "niveis": ["FACIL", "MEDIO"],
+      "fatoIds": ["F13"],
+      "falaRoteirizada": "E lembrem: a juíza, que conhece a lei, já examinou essa história de legítima defesa e mandou o réu a júri. Se ela não se convenceu, por que os senhores se convenceriam?",
+      "emocao": "confiante",
+      "instrumentoCorreto": "PROTESTO_EM_ATA",
+      "reacaoEsperada": "Protesto para que conste em ata: a acusação usou a decisão de pronúncia como argumento de autoridade, o que o CPP, art. 478, I, proíbe. A pronúncia só manda o caso a júri, não diz que o réu é culpado.",
+      "baseLegal": "CPP, art. 478, I",
+      "dica": "Atenção: a lei proíbe a acusação de usar certos argumentos diante dos jurados (CPP, art. 478)."
+    }
+  ],
+  "teses": {
+    "defesa": [
+      "Legítima defesa: Damião reagiu a um ataque injusto que já estava acontecendo (CP, arts. 23, II, e 25)",
+      "Meio necessário e uso moderado: recuou até a parede, atirou uma vez e ainda tinha cinco munições",
+      "Os laudos confirmam a versão dele: tiro pela frente, a menos de um metro, e pé de cabra perto da mão de Tiago",
+      "A única testemunha não viu o tiro: estava ao telefone no escritório, de onde não se vê o pátio",
+      "Quem quer vingança não liga para o 190 no minuto seguinte e pede ambulância",
+      "A defesa não nega a morte nem que o réu atirou: pede o voto sim no quesito da absolvição"
+    ],
+    "acusacao": [
+      "Motivo: dezesseis dias antes, o réu disse à vítima que ela ia se arrepender se voltasse",
+      "O réu podia ter ficado na guarita e chamado a polícia",
+      "Proteger patrimônio não autoriza tirar uma vida"
+    ],
+    "jurisprudencia": [
+      "CP, art. 25: age em legítima defesa quem, usando moderadamente dos meios necessários, repele injusta agressão, atual ou iminente",
+      "CP, art. 23, II: não há crime quando o agente pratica o fato em legítima defesa",
+      "CPP, art. 478, I: nos debates, as partes não podem usar a decisão de pronúncia como argumento de autoridade",
+      "CPP, art. 483, III e § 2º: os jurados respondem se absolvem o acusado",
+      "CPP, art. 386, VI: absolvição quando houver causa que exclua o crime ou fundada dúvida sobre ela"
+    ]
+  },
+  "jurados": [
+    {
+      "id": "J1",
+      "nome": "Dalva, 58 anos, feirante",
+      "perfil": "Perdeu um sobrinho baleado. Fala pouco e observa muito.",
+      "vies": "Tem aversão a arma de fogo e sente a dor da família da vítima. Só absolve quem atirou se ficar claro que ele não tinha saída."
+    },
+    {
+      "id": "J2",
+      "nome": "Renato, 33 anos, técnico em segurança do trabalho",
+      "perfil": "Acostumado a investigar acidente medindo tudo.",
+      "vies": "Decide por distância, horário e laudo. Perde a confiança em quem erra um número, seja da acusação ou da defesa."
+    },
+    {
+      "id": "J3",
+      "nome": "Ivone, 45 anos, dona de mercadinho",
+      "perfil": "Teve a loja arrombada três vezes.",
+      "vies": "Entende quem protege o lugar onde trabalha. Mas se irrita se a defesa tratar o rapaz morto como bandido."
+    },
+    {
+      "id": "J4",
+      "nome": "Marcos, 39 anos, porteiro noturno",
+      "perfil": "Trabalha sozinho de madrugada.",
+      "vies": "Sabe o que é ouvir um barulho no escuro. Quer saber se o vigia avisou antes de atirar."
+    },
+    {
+      "id": "J5",
+      "nome": "Teresa, 66 anos, assistente social aposentada",
+      "perfil": "Trabalhou décadas com famílias de desempregados.",
+      "vies": "Vê em Tiago um trabalhador atrás das próprias ferramentas. Para ela, patrimônio não vale uma vida. Só muda de ideia diante de prova de ataque ao corpo do vigia."
+    },
+    {
+      "id": "J6",
+      "nome": "Caíque, 22 anos, estudante de educação física",
+      "perfil": "Primeira vez como jurado. Atento, mas se perde com termos técnicos.",
+      "vies": "Acompanha quem explica melhor e com mais clareza."
+    },
+    {
+      "id": "J7",
+      "nome": "Osvaldo, 61 anos, instrutor de tiro aposentado",
+      "perfil": "Deu aula para vigilantes por 20 anos.",
+      "vies": "Cobra preparo de quem anda armado e é duro com tiro precipitado. Respeita quem atirou uma vez só e chamou socorro."
+    }
+  ],
+  "avaliacao": {
+    "rubrica": [
+      {
+        "id": "argumentacao",
+        "criterio": "Argumentação",
+        "max": 25,
+        "descricao": "Tese clara de legítima defesa, ligada aos fatos, com pedido final de voto sim na absolvição.",
+        "somenteVoz": false
+      },
+      {
+        "id": "usoDasProvas",
+        "criterio": "Uso das provas",
+        "max": 25,
+        "descricao": "Cita os autos certos e confronta a testemunha com eles.",
+        "somenteVoz": false
+      },
+      {
+        "id": "clarezaETempo",
+        "criterio": "Clareza e tempo",
+        "max": 25,
+        "descricao": "Ritmo da fala, vícios de linguagem e uso do tempo. Só com fala por voz.",
+        "somenteVoz": true
+      },
+      {
+        "id": "intervencoes",
+        "criterio": "Intervenções",
+        "max": 25,
+        "descricao": "Pela ordem e protestos no momento certo, com o instrumento certo e bem fundamentados.",
+        "somenteVoz": false
+      }
+    ]
+  }
+}

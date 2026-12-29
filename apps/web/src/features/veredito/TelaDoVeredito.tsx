@@ -13,7 +13,7 @@ export function TelaDoVeredito() {
     resultado,
     falhaDoResultado,
     carregarResultado,
-    voltarParaEscolha,
+    voltarAoCaso,
     naoEnviados,
     dispensarNaoEnviado,
     ia,
@@ -46,7 +46,7 @@ export function TelaDoVeredito() {
         {!resultado && !falhaDoResultado && <p className="text-suave">Buscando o resultado…</p>}
         {resultado && <Resultado r={resultado} gravada={ia === 'fake'} />}
         <div className="flex justify-end">
-          <Botao estilo="primario" onClick={voltarParaEscolha}>
+          <Botao estilo="primario" onClick={voltarAoCaso}>
             Jogar de novo
           </Botao>
         </div>

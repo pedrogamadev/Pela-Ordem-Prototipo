@@ -147,6 +147,61 @@ describe('antes do plenário', () => {
     expect(loja.getState()).toMatchObject({ tela: 'ESCOLHA', falha: 'Sem conexão.', carregando: false });
   });
 
+  it('escolher um caso abre a página dele, e dá para voltar ao catálogo', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    loja.getState().escolherCaso('01-teste');
+    expect(loja.getState()).toMatchObject({ tela: 'CASO', casoId: '01-teste' });
+    loja.getState().voltarParaEscolha();
+    expect(loja.getState().tela).toBe('ESCOLHA');
+    expect(porta.abrirCaso).not.toHaveBeenCalled();
+  });
+
+  it('caso que não abre: continua na página dele com o motivo, que não segue para o catálogo', async () => {
+    const { loja, porta } = montar();
+    await loja.getState().iniciar();
+    loja.getState().escolherCaso('01-teste');
+    porta.abrirCaso.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
+    await loja.getState().conversarComCliente();
+    expect(loja.getState()).toMatchObject({ tela: 'CASO', falha: 'Sem conexão.' });
+    loja.getState().voltarParaEscolha();
+    expect(loja.getState()).toMatchObject({ tela: 'ESCOLHA', falha: null });
+  });
+
+  it('sem a lista de casos, voltar mantém a falha: é ela que oferece tentar de novo', async () => {
+    const { loja, porta } = montar();
+    porta.listarCasos.mockRejectedValueOnce(new ErroDoServidor(0, 'SEM_REDE', 'Sem conexão.'));
+    await loja.getState().iniciar();
+    loja.getState().voltarParaEscolha();
+    expect(loja.getState()).toMatchObject({ casos: null, falha: 'Sem conexão.' });
+  });
+
+  it('voltar dos autos: página do mesmo caso, com o mesmo nível e sem os lidos', async () => {
+    const { loja, lidos } = montar();
+    await loja.getState().iniciar();
+    loja.getState().escolherCaso('01-teste');
+    loja.getState().escolherNivel('MEDIO');
+    await loja.getState().conversarComCliente();
+    loja.getState().lerAutos();
+    loja.getState().marcarLido('D1');
+    loja.getState().voltarAoCaso();
+    expect(loja.getState()).toMatchObject({
+      tela: 'CASO',
+      casoId: '01-teste',
+      nivel: 'MEDIO',
+      caso: null,
+      lidos: [],
+    });
+    expect(lidos()).toEqual([]);
+  });
+
+  it('jogar de novo: esquece a partida e volta à página do caso', async () => {
+    const { loja, salvo } = await jogando();
+    loja.getState().voltarAoCaso();
+    expect(loja.getState()).toMatchObject({ tela: 'CASO', casoId: '01-teste', sessaoId: null, eventos: [] });
+    expect(salvo()).toBeNull();
+  });
+
   it('documento lido conta uma vez, na ordem, e vale também depois de rever a conversa', async () => {
     const { loja, lidos } = montar();
     await loja.getState().iniciar();

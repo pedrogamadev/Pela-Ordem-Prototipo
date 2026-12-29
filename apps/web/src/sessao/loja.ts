@@ -22,7 +22,7 @@ import {
   semOEnviado,
 } from './rascunho.ts';
 
-export type Tela = 'ESCOLHA' | 'CONVERSA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
+export type Tela = 'ESCOLHA' | 'CASO' | 'CONVERSA' | 'AUTOS' | 'PLENARIO' | 'RESULTADO';
 
 /** Lembra a partida em curso e os documentos já abertos, para o F5 voltar a eles. */
 export type Memoria = {
@@ -77,6 +77,7 @@ export type Loja = Partida & {
   falha: string | null;
 
   iniciar(): Promise<void>;
+  /** Abre a página do caso, onde se escolhe a dificuldade. */
   escolherCaso(casoId: string): void;
   escolherNivel(nivel: Nivel): void;
   /** Busca o caso e abre a conversa com o cliente. */
@@ -85,7 +86,10 @@ export type Loja = Partida & {
   reverConversa(): void;
   lerAutos(): void;
   marcarLido(documentoId: string): void;
+  /** Volta ao catálogo. */
   voltarParaEscolha(): void;
+  /** Volta à página do caso que estava aberto, para trocar a dificuldade ou jogar de novo. */
+  voltarAoCaso(): void;
   entrarNoPlenario(): Promise<void>;
   /** true = o servidor aceitou. false = `recusa` diz por quê, e quem digitou mantém o texto. */
   enviar(comando: ComandoDaTela): Promise<boolean>;
@@ -278,10 +282,17 @@ export function criarLoja(
       });
     };
 
-    const esquecerPartida = () => {
+    const esquecerPartida = (tela: 'ESCOLHA' | 'CASO') => {
       largarPartida();
       memoria.apagar();
-      set({ ...partidaVazia(), tela: 'ESCOLHA', caso: null, lidos: [] });
+      // Sem a lista de casos, a falha continua à vista: é ela que oferece tentar de novo.
+      set((s) => ({
+        ...partidaVazia(),
+        tela,
+        caso: null,
+        lidos: [],
+        falha: s.casos ? null : s.falha,
+      }));
     };
 
     const proximoEvento = (seq: number) =>
@@ -321,7 +332,7 @@ export function criarLoja(
           set((s) => ({ ia: saude.ia, casos, casoId: s.casoId ?? casos[0]?.id ?? null }));
         }),
 
-      escolherCaso: (casoId) => set({ casoId }),
+      escolherCaso: (casoId) => set({ casoId, tela: 'CASO', falha: null }),
       escolherNivel: (nivel) => set({ nivel }),
 
       conversarComCliente: () =>
@@ -344,7 +355,8 @@ export function criarLoja(
         set({ lidos: agora });
       },
 
-      voltarParaEscolha: esquecerPartida,
+      voltarParaEscolha: () => esquecerPartida('ESCOLHA'),
+      voltarAoCaso: () => esquecerPartida('CASO'),
 
       entrarNoPlenario: () =>
         carregar(async () => {
@@ -416,7 +428,7 @@ export function criarLoja(
 
       sairDaPartida: async () => {
         const { sessaoId } = get();
-        esquecerPartida();
+        esquecerPartida('ESCOLHA');
         // A tela já voltou ao início. Se o servidor caiu, a partida caiu junto.
         if (sessaoId) await porta.abandonar(sessaoId).catch(() => {});
       },

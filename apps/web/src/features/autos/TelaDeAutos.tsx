@@ -6,8 +6,9 @@ import { useLoja } from '../../sessao/usar-loja.ts';
 import { LeitorDeAutos } from './LeitorDeAutos.tsx';
 
 export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
-  const { voltarParaEscolha, entrarNoPlenario, reverConversa, lidos, marcarLido, carregando, falha } =
-    useLoja((s) => s);
+  const { voltarAoCaso, entrarNoPlenario, reverConversa, lidos, marcarLido, carregando, falha } = useLoja(
+    (s) => s,
+  );
   return (
     <div className="flex min-h-dvh flex-col sm:h-dvh">
       <Cabecalho
@@ -36,7 +37,7 @@ export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
                 </p>
               )
             )}
-            <Botao onClick={voltarParaEscolha}>Voltar</Botao>
+            <Botao onClick={voltarAoCaso}>Voltar</Botao>
             <Botao estilo="primario" onClick={() => void entrarNoPlenario()} disabled={carregando}>
               Entrar no plenário <span aria-hidden>→</span>
             </Botao>

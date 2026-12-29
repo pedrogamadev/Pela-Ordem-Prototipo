@@ -48,7 +48,7 @@ export function FundoDaConversa({ cenarios, atual }: { cenarios: readonly Cenari
 }
 
 /** Cone de luz que sai de uma lâmpada. */
-function Luz({ id, cor, forca = 0.5 }: { id: string; cor: string; forca?: number }) {
+export function Luz({ id, cor, forca = 0.5 }: { id: string; cor: string; forca?: number }) {
   return (
     <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stopColor={cor} stopOpacity={forca} />
@@ -58,7 +58,7 @@ function Luz({ id, cor, forca = 0.5 }: { id: string; cor: string; forca?: number
 }
 
 /** Uma pessoa em silhueta, da cabeça à cintura. `x` e `y` são o centro da cabeça. */
-function Vulto({ x, y, escala = 1, cor }: { x: number; y: number; escala?: number; cor: string }) {
+export function Vulto({ x, y, escala = 1, cor }: { x: number; y: number; escala?: number; cor: string }) {
   return (
     <path
       transform={`translate(${x} ${y}) scale(${escala})`}
@@ -161,7 +161,7 @@ function Bar() {
   );
 }
 
-function Rua() {
+export function Rua() {
   return (
     <>
       <defs>

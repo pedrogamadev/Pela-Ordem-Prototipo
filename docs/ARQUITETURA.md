@@ -126,7 +126,7 @@ pela-ordem-prototype/
 │   │   └── src/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
-│   │       │   ├── casos/         escolha do caso e do nível
+│   │       │   ├── casos/         catálogo, casos em breve e página do caso com a escolha do nível
 │   │       │   ├── conversa/      cena com o cliente antes dos autos: falas, perguntas e cenários em SVG
 │   │       │   ├── autos/         leitura dos autos, linha do tempo e quem é quem
 │   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
@@ -412,6 +412,8 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
 
 **Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha.
+
+**Casos em breve.** A lista fica na tela, em `apps/web/src/features/casos/em-breve.ts`, e não vem do servidor. Em `cases/` só entra caso completo: o servidor e o `validar-casos` recusam o resto.
 
 **Linha do tempo dos autos.** Sai de `horarios`, em cada documento, e nunca de `verdade.linhaDoTempo`, que é o gabarito. A tela só mostra os horários dos documentos que o aluno já abriu. O cadastro reprova um horário cujo texto não esteja no documento.
 

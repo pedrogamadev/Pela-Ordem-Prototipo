@@ -112,6 +112,8 @@
 
 /* Até um notebook de 768 px de altura: os vãos do plenário encolhem, para as figuras e o texto não. */
 @custom-variant baixa (@media (max-height: 819px));
+/* Onde o cartão do catálogo abre: precisa de mouse para passar por cima e de largura para o 16:9. */
+@custom-variant expande (@media (hover: hover) and (pointer: fine) and (min-width: 1024px));
 
 @layer base {
   /*
@@ -123,6 +125,13 @@
     --altura-pessoa: clamp(109px, min(33vh - 108px, 10.65vw), 260px);
     --altura-juiz: clamp(79px, 25vh - 82px, 195px);
     --altura-jurado: clamp(44px, min(17vh - 70px, 14.5vw), 110px);
+    /*
+     * Cartão do catálogo: cinco fechados (9:16) ocupam a fileira, com 1rem entre eles. Em janela baixa, quem
+     * manda é a altura, para não rolar. `cqw` vale onde a medida é usada, dentro do @container da fileira.
+     */
+    --largura-capa: min((100cqw - 4rem) / 5, (100dvh - 15rem) * 9 / 16);
+    --altura-capa: calc(var(--largura-capa) * 16 / 9);
+    --largura-capa-aberta: calc(var(--altura-capa) * 16 / 9);
   }
   html {
     color-scheme: dark;

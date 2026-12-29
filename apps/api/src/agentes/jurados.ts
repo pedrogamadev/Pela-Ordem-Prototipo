@@ -18,7 +18,7 @@ export type PedidoJurados = {
   sessaoId?: string;
 };
 
-export const PROMPT_JURADOS = 'jurados.v1';
+export const PROMPT_JURADOS = 'jurados.v2';
 
 export type VotacaoDosJurados = RespostaLlm<VotosDoJuri> & { pesouMaisRemovidos: number };
 

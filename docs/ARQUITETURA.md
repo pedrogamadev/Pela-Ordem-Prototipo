@@ -708,8 +708,8 @@ Uma chamada Haiku devolve um JSON com os 7 jurados. Cada jurado vota nos três q
 const SimNao = z.enum(['SIM', 'NAO']);
 
 export const VotoJuradoSchema = z.object({
-  materialidade: SimNao,             // 1º quesito: o crime aconteceu?
-  autoria: SimNao,                   // 2º quesito: o réu foi o autor?
+  materialidade: SimNao,             // 1º quesito: a vítima morreu por causa do ferimento descrito?
+  autoria: SimNao,                   // 2º quesito: foi o réu quem causou esse ferimento?
   absolve: SimNao,                   // 3º quesito: o jurado absolve o acusado?
   opiniao: z.string(),               // só nos Bastidores, depois do veredito
   pesouMais: z.array(z.string()),    // ids das linhas da ata que pesaram
@@ -720,6 +720,8 @@ export const VotosDoJuriSchema = z.object({
   J5: VotoJuradoSchema, J6: VotoJuradoSchema, J7: VotoJuradoSchema,
 });
 ```
+
+"O crime aconteceu?" não serve como 1º quesito: na legítima defesa o fato aconteceu, e foi o réu, mas não há crime. O prompt dos jurados diz que quem aceita essa tese vota SIM nos três.
 
 As chaves fixas `J1` a `J7` garantem os 7 jurados sem depender de limite de tamanho de lista, que nem todo provedor aceita em saída estruturada.
 

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EventoInterno } from '@pela-ordem/contracts';
+import type { CasePack, EventoInterno, Nivel } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { carregarCaso } from '../casos/carregar.ts';
@@ -13,6 +13,7 @@ import { carregarPrompt } from './prompts.ts';
 import { PROMPT_TESTEMUNHA, responderComoTestemunha } from './testemunha.ts';
 
 const { caso } = carregarCaso('01-bar-da-esquina');
+const { caso: vigia } = carregarCaso('02-vigia-da-fabrica');
 const PASTA = join(import.meta.dirname, 'prompts');
 
 function espia() {
@@ -35,9 +36,10 @@ describe('prompts em uso', () => {
   const versoes = [PROMPT_PROMOTOR, PROMPT_TESTEMUNHA, PROMPT_JUIZ, PROMPT_JURADOS, PROMPT_AVALIADOR];
 
   it('a versão de cada um dos cinco agentes existe em prompts/, e a versão anterior continua lá', () => {
-    expect(versoes).toEqual(['promotor.v1', 'testemunha.v1', 'juiz.v2', 'jurados.v1', 'avaliador.v1']);
+    expect(versoes).toEqual(['promotor.v2', 'testemunha.v1', 'juiz.v3', 'jurados.v2', 'avaliador.v1']);
     const arquivos = readdirSync(PASTA);
-    for (const v of [...versoes, 'juiz.v1']) expect(arquivos).toContain(`${v}.md`);
+    for (const v of [...versoes, 'promotor.v1', 'juiz.v1', 'juiz.v2', 'jurados.v1'])
+      expect(arquivos).toContain(`${v}.md`);
   });
 
   it('o carregador entrega o prompt em LF, sem depender do fim de linha do arquivo', () => {
@@ -63,12 +65,28 @@ describe('prompts em uso', () => {
     expect(p).toMatch(/exatamente uma vez, sozinho numa linha/);
     expect(p).toMatch(/Nunca coloque um marcador nas 2 últimas linhas/);
     for (const tema of [
-      'horário, roupa',
+      'Temas reservados aos marcadores',
       'silêncio do réu',
       'pronúncia, algemas ou antecedentes',
       'que não esteja nos autos',
     ]) {
       expect(p).toContain(tema);
+    }
+  });
+
+  it('nenhum prompt em uso traz o que é de um caso só: isso vem do caso.json', () => {
+    const deUmCaso = [caso, vigia].flatMap(({ ficha, personagens }) => [
+      ficha.reu,
+      ficha.vitima,
+      personagens.promotor.roteiroDaFala.motivo,
+      personagens.promotor.roteiroDaFala.pedido,
+      ...personagens.promotor.roteiroDaFala.temasReservados,
+      ...personagens.testemunhas.map((t) => t.nome),
+    ]);
+    for (const v of [PROMPT_PROMOTOR, PROMPT_JUIZ, PROMPT_JURADOS]) {
+      const p = carregarPrompt(v);
+      for (const texto of deUmCaso) expect(p, v).not.toContain(texto);
+      expect(p, v).not.toMatch(/dinheiro|onde o réu estava|homicídio simples|horário, roupa|álibi/);
     }
   });
 
@@ -93,8 +111,19 @@ describe('prompts em uso', () => {
     expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
   });
 
+  it('juiz: citar o laudo necroscópico não é "outro assunto", porque pode ser a correção certa', () => {
+    expect(carregarPrompt(PROMPT_JUIZ)).toContain('outro assunto (pena, caráter do réu)');
+    expect(carregarPrompt(PROMPT_JUIZ)).not.toContain('laudo necroscópico');
+  });
+
   it('jurados: cada um vota pelo próprio perfil, sem consenso', () => {
     expect(carregarPrompt(PROMPT_JURADOS)).toContain('Não busque consenso');
+  });
+
+  it('CP, art. 25: quem aceita a legítima defesa vota SIM no fato, SIM na autoria e SIM em absolve', () => {
+    const p = carregarPrompt(PROMPT_JURADOS);
+    expect(p).toMatch(/legítima defesa vota SIM em materialidade e em autoria.*e SIM em absolve/);
+    expect(p).not.toContain('o crime aconteceu');
   });
 
   it('o bloco estável vem primeiro e não muda entre perguntas: a ata e a pergunta vão nas mensagens', async () => {
@@ -115,10 +144,30 @@ describe('prompts em uso', () => {
     expect(a?.mensagens.at(-1)?.texto).toContain('Pergunta da defesa: A senhora viu o rosto?');
   });
 
-  it('promotor recebe cada marcador com a deixa neutra, e nunca a frase plantada', async () => {
+  const pedidoAoPromotor = async (doCaso: CasePack, nivel: Nivel) => {
     const { llm, pedidos } = espia();
-    for await (const _ of falarComoPromotor(llm, { caso, nivel: 'MEDIO', ata: [] })) break;
-    const texto = pedidos[0]?.sistemaEstavel ?? '';
+    for await (const _ of falarComoPromotor(llm, { caso: doCaso, nivel, ata: [] })) break;
+    const [p] = pedidos;
+    return [p?.sistemaEstavel, p?.sistemaVariavel, ...(p?.mensagens ?? []).map((m) => m.texto)].join('\n');
+  };
+
+  it.each(['FACIL', 'MEDIO'] as const)(
+    '%s: o promotor recebe o motivo, o pedido e os temas reservados do caso, e nada do outro',
+    async (nivel) => {
+      const doBar = await pedidoAoPromotor(caso, nivel);
+      expect(doBar).toContain('## Motivo\na discussão por dinheiro poucas horas antes');
+      expect(doBar).toContain('## Pedido\na condenação por homicídio simples');
+      expect(doBar).toMatch(/## Temas reservados aos marcadores\n- .*horário, roupa, distância/);
+
+      const doVigia = await pedidoAoPromotor(vigia, nivel);
+      const { motivo, pedido, temasReservados } = vigia.personagens.promotor.roteiroDaFala;
+      for (const texto of [motivo, pedido, ...temasReservados]) expect(doVigia).toContain(texto);
+      expect(doVigia).not.toMatch(/dinheiro|sinuca|Marlene/i);
+    },
+  );
+
+  it('promotor recebe cada marcador com a deixa neutra, e nunca a frase plantada', async () => {
+    const texto = await pedidoAoPromotor(caso, 'MEDIO');
     expect(texto).toContain('{{T1}}: o que a testemunha viu');
     expect(texto).toContain('{{T2}}: a postura do réu na investigação');
     for (const r of caso.roteiro) expect(texto).not.toContain(r.falaRoteirizada);

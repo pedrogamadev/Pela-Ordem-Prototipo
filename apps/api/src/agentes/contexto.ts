@@ -48,7 +48,8 @@ export function visaoDaTestemunha(caso: CasePack, nivel: Nivel, testemunhaId: st
 }
 
 /**
- * Promotor: autos do nível, rito, estratégia, teses e jurisprudência permitida.
+ * Promotor: autos do nível, rito, estratégia, teses, jurisprudência permitida e o que o caso define para a
+ * fala dele (motivo, pedido e temas reservados).
  * Do roteiro, só o marcador e a deixa (o assunto, sem afirmar nada). Nunca a frase plantada, a verdade
  * ou os segredos.
  */
@@ -58,14 +59,18 @@ export function visaoDoPromotor(
   marcadores: { marcador: string; deixa: string }[],
 ): string {
   const p = caso.personagens.promotor;
+  const { motivo, pedido, temasReservados } = p.roteiroDaFala;
   return [
     `## O caso\n${ficha(caso)}`,
     `## Rito\n${RITO_RESUMIDO}`,
     `## Seu estilo neste nível\n${p.nome}. ${p.estilo[nivel]}`,
     `## Sua estratégia\n${p.estrategia.map((e) => `- ${e}`).join('\n')}`,
+    `## Motivo\n${motivo}`,
+    `## Pedido\n${pedido}`,
     `## Teses da acusação\n${caso.teses.acusacao.map((e) => `- ${e}`).join('\n')}`,
     `## Jurisprudência permitida\n${caso.teses.jurisprudencia.map((e) => `- ${e}`).join('\n')}`,
     `## Marcadores (na ordem; ao lado, só o assunto do trecho)\n${marcadores.map((m) => `- {{${m.marcador}}}: ${m.deixa}`).join('\n')}`,
+    `## Temas reservados aos marcadores\n${temasReservados.map((t) => `- ${t}`).join('\n')}`,
     `## Autos do processo\n${autosDoNivel(caso, nivel).map(textoDoDocumento).join('\n\n')}`,
   ].join('\n\n');
 }
@@ -101,7 +106,7 @@ export function fatosDaLinha(caso: CasePack, nivel: Nivel, fatoIds: string[]): s
 export function visaoDosJurados(caso: CasePack): string {
   return [
     `## O julgamento\nRéu: ${caso.ficha.reu}. Vítima: ${caso.ficha.vitima}.`,
-    '## Quesitos\n1. Materialidade: o crime aconteceu?\n2. Autoria: o réu foi o autor?\n3. O jurado absolve o acusado?',
+    '## Quesitos\n1. Materialidade: a vítima morreu por causa do ferimento descrito?\n2. Autoria: foi o réu quem causou esse ferimento?\n3. O jurado absolve o acusado?',
     `## Os 7 jurados\n${caso.jurados.map((j) => `- ${j.id}: ${j.nome}. ${j.perfil} Viés: ${j.vies}`).join('\n')}`,
   ].join('\n\n');
 }

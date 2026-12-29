@@ -63,7 +63,7 @@ export function visaoDoPromotor(
   return [
     `## O caso\n${ficha(caso)}`,
     `## Rito\n${RITO_RESUMIDO}`,
-    `## Seu estilo neste nível\n${p.nome}. ${p.estilo[nivel]}`,
+    `## Seu estilo neste nível\n${p.nome}, ${p.cargo}. ${p.estilo[nivel]}`,
     `## Sua estratégia\n${p.estrategia.map((e) => `- ${e}`).join('\n')}`,
     `## Motivo\n${motivo}`,
     `## Pedido\n${pedido}`,
@@ -81,7 +81,7 @@ export function visaoDoJuiz(caso: CasePack, nivel: Nivel): string {
   return [
     `## O caso\n${ficha(caso)}`,
     `## Rito\n${RITO_RESUMIDO}`,
-    `## Seu estilo neste nível\n${j.nome}. ${j.estilo[nivel]}`,
+    `## Seu estilo neste nível\n${j.nome}, ${j.cargo}. ${j.estilo[nivel]}`,
   ].join('\n\n');
 }
 

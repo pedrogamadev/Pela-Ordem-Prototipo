@@ -18,7 +18,7 @@ export type PedidoPromotor = {
   correlacao?: string;
 };
 
-export const PROMPT_PROMOTOR = 'promotor.v2';
+export const PROMPT_PROMOTOR = 'promotor.v3';
 
 /** Fala da acusação em stream. O promotor recebe só os marcadores do roteiro, nunca a frase plantada. */
 export function falarComoPromotor(llm: LlmPorta, p: PedidoPromotor): AsyncIterable<Segmento> {

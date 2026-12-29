@@ -251,7 +251,19 @@ describe('orquestrador: intervenção em dois passos', () => {
     expect(texto[i + 1]).toBe(
       `[${seq + 2}] Defesa (protesto em ata sobre a linha ${linha}, pedido ${seq}): Conste em ata o uso do silêncio do réu.`,
     );
-    expect(texto[i + 2]).toMatch(/^\[\d+\] Juiz \(deferida\): Defiro\./);
+    expect(texto[i + 2]).toMatch(/^\[\d+\] Presidência \(deferida\): Defiro\./);
+  });
+
+  it('a ata dos agentes chama quem acusa e quem preside pelo lado, sem supor o gênero', async () => {
+    const { p } = partida([], { promotor: ultimaLinhaPlantada });
+    await p.acusacao();
+    const autores = new Set(
+      [...ataPublicaComoTexto(p.ata).matchAll(/^\[\d+\] ([^ :(]+)/gm)].map((m) => m[1]),
+    );
+    expect(autores).toContain('Acusação');
+    expect(autores).toContain('Presidência');
+    expect(autores).not.toContain('Promotor');
+    expect(autores).not.toContain('Juiz');
   });
 
   it('juiz que se contradiz: a ata traz a fala coerente com a decisão, e o desvio fica no LlmCall dela', async () => {

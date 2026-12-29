@@ -62,8 +62,8 @@ export function avisoDaVez(estado: Estado): { texto: string; minhaVez: boolean }
   const espera = (texto: string) => ({ texto, minhaVez: false });
   if (estado.pausa)
     return quemFala(estado) === 'DEFESA'
-      ? vez('Sua vez · a fala da acusação parou. Explique o pedido ao juiz antes de o tempo acabar.')
-      : espera('O juiz está decidindo o seu pedido · aguarde.');
+      ? vez('Sua vez · a fala da acusação parou. Explique o pedido antes de o tempo acabar.')
+      : espera('O seu pedido está em decisão · aguarde.');
   switch (estado.fase) {
     case 'INQUIRICAO':
       return estado.comAPalavra === 'TESTEMUNHA'
@@ -71,14 +71,14 @@ export function avisoDaVez(estado: Estado): { texto: string; minhaVez: boolean }
         : vez('Sua vez · pergunte à testemunha ou encerre a inquirição.');
     case 'ACUSACAO':
       return estado.encerraEm === null
-        ? espera('O promotor está com a palavra · conteste na hora a linha que estiver errada.')
-        : vez('O promotor terminou · é a última chance de contestar uma linha antes da sua defesa.');
+        ? espera('A acusação está com a palavra · conteste na hora a linha que estiver errada.')
+        : vez('A acusação terminou · é a última chance de contestar uma linha antes da sua defesa.');
     case 'DEFESA':
       return vez('Sua vez · fale aos jurados. Você pode enviar a defesa em vários trechos.');
     case 'QUESITOS':
     case 'ENCERRADA':
       return espera('Os jurados estão votando os quesitos.');
     default:
-      return espera('O juiz está abrindo a sessão.');
+      return espera('A sessão está sendo aberta.');
   }
 }

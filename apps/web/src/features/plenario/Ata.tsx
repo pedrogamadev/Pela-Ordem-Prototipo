@@ -2,18 +2,21 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { horaDaAta, NOME_DA_FASE, NOME_DO_INSTRUMENTO } from '../../lib/formato.ts';
 import { Botao, classes, Etiqueta, type Tom } from '../../lib/ui.tsx';
 import type { Acoes, Instrumento } from '../../sessao/acoes.ts';
-import { type ItemDaAta, nomeDoAutor } from '../../sessao/ata.ts';
+import { type ComCargo, type ItemDaAta, nomeDoAutor } from '../../sessao/ata.ts';
 import { BotoesDeContestacao } from './Contestar.tsx';
 
 const FOLGA_DO_FIM_PX = 32;
 
 export function Ata({
   itens,
+  pessoas,
   acoes,
   travado,
   aoContestar,
 }: {
   itens: ItemDaAta[];
+  /** `undefined` até o caso chegar, como logo depois de um F5. */
+  pessoas: ComCargo | undefined;
   acoes: Acoes;
   travado: boolean;
   aoContestar: (seq: number, instrumento: Instrumento) => void;
@@ -60,6 +63,7 @@ export function Ata({
           <Item
             key={item.seq}
             item={item}
+            pessoas={pessoas}
             instrumentos={acoes.contestar[item.seq] ?? []}
             travado={travado}
             aoContestar={(i) => aoContestar(item.seq, i)}
@@ -85,11 +89,13 @@ export function Ata({
 
 export function Item({
   item,
+  pessoas,
   instrumentos,
   travado,
   aoContestar,
 }: {
   item: ItemDaAta;
+  pessoas: ComCargo | undefined;
   instrumentos: readonly Instrumento[];
   travado: boolean;
   aoContestar: (instrumento: Instrumento) => void;
@@ -116,7 +122,7 @@ export function Item({
     >
       <header className="flex items-center gap-2 text-xs">
         <time className="text-suave tabular-nums">{horaDaAta(item.em)}</time>
-        <strong className="font-semibold">{nomeDoAutor(item.autor)}</strong>
+        <strong className="font-semibold">{nomeDoAutor(item.autor, pessoas)}</strong>
         <span className="ml-auto flex flex-wrap justify-end gap-1">
           {item.destacar && <Etiqueta tom="quente">★ atenção</Etiqueta>}
           <Etiqueta tom={tom}>{item.etiqueta}</Etiqueta>
@@ -127,7 +133,7 @@ export function Item({
         <p key={c.instrumento} className="mt-1.5 text-xs text-suave">
           Contestada · {NOME_DO_INSTRUMENTO[c.instrumento].toLowerCase()} ·{' '}
           <span className={classes('font-semibold', c.decisao && COR_DA_DECISAO[c.decisao])}>
-            {c.decisao ? c.decisao.toLowerCase() : 'aguardando o juiz'}
+            {c.decisao ? c.decisao.toLowerCase() : 'aguardando a decisão'}
           </span>
         </p>
       ))}

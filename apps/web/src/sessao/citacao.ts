@@ -29,7 +29,7 @@ export function ondeCitar(
     rotulo: 'Citar',
     bloqueio:
       Object.keys(contestar).length > 0
-        ? 'Para citar, conteste antes uma linha do promotor.'
+        ? 'Para citar, conteste antes uma linha da acusação.'
         : 'Dá para citar quando for a sua vez.',
   };
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
 import { horaDaAta, NOME_DO_NIVEL, numeroDoCaso, QUESITOS, simNao } from '../../lib/formato.ts';
 import { Botao, classes, Etiqueta, Recusa } from '../../lib/ui.tsx';
-import { type LinhaDaAta, linhaPorSeq, nomeDoAutor } from '../../sessao/ata.ts';
+import { type ComCargo, type LinhaDaAta, linhaPorSeq, nomeDoAutor } from '../../sessao/ata.ts';
 import { useLoja } from '../../sessao/usar-loja.ts';
 import { BANCADA, Ilustracao } from '../plenario/Figura.tsx';
 import { TextosNaoEnviados } from '../plenario/TextoNaoEnviado.tsx';
@@ -44,7 +44,7 @@ export function TelaDoVeredito() {
           </div>
         )}
         {!resultado && !falhaDoResultado && <p className="text-suave">Buscando o resultado…</p>}
-        {resultado && <Resultado r={resultado} gravada={ia === 'fake'} />}
+        {resultado && <Resultado r={resultado} pessoas={caso?.personagens} gravada={ia === 'fake'} />}
         <div className="flex justify-end">
           <Botao estilo="primario" onClick={voltarAoCaso}>
             Jogar de novo
@@ -63,7 +63,16 @@ function Quadro({ className, children }: { className?: string; children: ReactNo
   );
 }
 
-export function Resultado({ r, gravada }: { r: ResultadoDaPartida; gravada: boolean }) {
+export function Resultado({
+  r,
+  pessoas,
+  gravada,
+}: {
+  r: ResultadoDaPartida;
+  /** `undefined` até a lista de casos chegar. */
+  pessoas: ComCargo | undefined;
+  gravada: boolean;
+}) {
   const linhas = linhaPorSeq(r.ata);
   return (
     <>
@@ -89,7 +98,7 @@ export function Resultado({ r, gravada }: { r: ResultadoDaPartida; gravada: bool
           que você escreveu.
         </p>
       )}
-      <Avaliacao avaliacao={r.avaliacao} linhas={linhas} />
+      <Avaliacao avaliacao={r.avaliacao} linhas={linhas} pessoas={pessoas} />
 
       <section className="rounded-2xl border border-dashed border-[#6b5432] bg-[#15120e] p-6">
         <h2 className="flex flex-wrap items-center gap-3 text-xl">
@@ -122,7 +131,7 @@ export function Resultado({ r, gravada }: { r: ResultadoDaPartida; gravada: bool
                   <div className="mt-2.5 text-xs text-suave">
                     O que mais pesou:
                     {b.pesouMais.map((seq) => (
-                      <Citacao key={seq} linha={linhas.get(seq)} />
+                      <Citacao key={seq} linha={linhas.get(seq)} pessoas={pessoas} />
                     ))}
                   </div>
                 )}
@@ -208,9 +217,11 @@ const COMENTARIO = {
 function Avaliacao({
   avaliacao,
   linhas,
+  pessoas,
 }: {
   avaliacao: ResultadoDaPartida['avaliacao'];
   linhas: Map<number, LinhaDaAta>;
+  pessoas: ComCargo | undefined;
 }) {
   if (avaliacao.situacao !== 'PRONTA')
     return (
@@ -276,7 +287,7 @@ function Avaliacao({
                   <p className="text-xs text-suave">{nome}</p>
                   <h3 className="font-sans text-[0.9375rem] font-semibold">{c.titulo}</h3>
                   <p className="text-sm text-[#d6d0c4]">{c.texto}</p>
-                  <Citacao linha={linhas.get(c.seq)} />
+                  <Citacao linha={linhas.get(c.seq)} pessoas={pessoas} />
                 </div>
               </li>
             );
@@ -288,11 +299,11 @@ function Avaliacao({
 }
 
 /** A linha da ata de que o comentário fala. */
-function Citacao({ linha }: { linha: LinhaDaAta | undefined }) {
+function Citacao({ linha, pessoas }: { linha: LinhaDaAta | undefined; pessoas: ComCargo | undefined }) {
   if (!linha) return null;
   return (
     <blockquote className="mt-2 border-l-2 border-[#465061] pl-2.5 text-xs text-suave">
-      {horaDaAta(linha.em)} · {nomeDoAutor(linha.autor)}: “{linha.texto}”
+      {horaDaAta(linha.em)} · {nomeDoAutor(linha.autor, pessoas)}: “{linha.texto}”
     </blockquote>
   );
 }

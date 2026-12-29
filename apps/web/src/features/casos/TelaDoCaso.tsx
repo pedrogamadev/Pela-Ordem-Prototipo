@@ -10,11 +10,11 @@ import { Ilustracao } from '../plenario/Figura.tsx';
 import { Cartaz } from './Cartaz.tsx';
 
 /** O jeito dos personagens em cada nível. O resto do cartão sai de NIVEIS. */
-const PERSONAGENS: Record<Nivel, { promotor: string; humor: Emocao; testemunha: string; cor: string }> = {
-  FACIL: { promotor: 'passivo', humor: 'neutro', testemunha: 'colaborativa', cor: 'bg-positivo' },
-  MEDIO: { promotor: 'firme', humor: 'confiante', testemunha: 'evasiva', cor: 'bg-destaque' },
+const PERSONAGENS: Record<Nivel, { acusacao: string; humor: Emocao; testemunha: string; cor: string }> = {
+  FACIL: { acusacao: 'passiva', humor: 'neutro', testemunha: 'colaborativa', cor: 'bg-positivo' },
+  MEDIO: { acusacao: 'firme', humor: 'confiante', testemunha: 'evasiva', cor: 'bg-destaque' },
   DIFICIL: {
-    promotor: 'agressivo',
+    acusacao: 'agressiva',
     humor: 'irritado',
     testemunha: 'mente até ver a prova',
     cor: 'bg-alerta',
@@ -69,7 +69,7 @@ function Opcao({
 
 /** O promotor muda de rosto com a dificuldade: dá para sentir o nível antes de ler. */
 function CartaoDoNivel({ caso, nivel }: { caso: CasoResumo; nivel: Nivel }) {
-  const { promotor, humor, testemunha, cor } = PERSONAGENS[nivel];
+  const { acusacao, humor, testemunha, cor } = PERSONAGENS[nivel];
   return (
     <span className="flex gap-4">
       <Ilustracao
@@ -84,7 +84,7 @@ function CartaoDoNivel({ caso, nivel }: { caso: CasoResumo; nivel: Nivel }) {
           {NOME_DO_NIVEL[nivel]}
         </span>
         <span className="mt-0.5 block text-[0.9375rem]">
-          Promotor <strong className="font-semibold">{promotor}</strong>, testemunha{' '}
+          Acusação <strong className="font-semibold">{acusacao}</strong>, testemunha{' '}
           <strong className="font-semibold">{testemunha}</strong>
         </span>
         <span className="mt-2 grid gap-x-4 gap-y-0.5 text-[0.8125rem] leading-5 xl:grid-cols-2">

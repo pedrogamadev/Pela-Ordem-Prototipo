@@ -92,7 +92,7 @@ export function Cartaz({ caso, humorDoPromotor }: { caso: CasoResumo; humorDoPro
           papel={{ promotor: promotor.id }}
           emocao={humorDoPromotor}
           nome={promotor.nome}
-          descricao="Promotor, contra você"
+          descricao={`${promotor.cargo}, contra você`}
           entrada="ml-[14%] [animation-delay:.18s]"
         />
         <NoCartaz

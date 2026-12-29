@@ -195,8 +195,8 @@ export function Conversa({ caso, aoRever }: { caso: CasoDoAluno; aoRever?: (() =
         )}
       </div>
       <p className="mt-2 text-sm text-suave">
-        O que o seu cliente contou só para você. Não está nos autos: o juiz, a acusação e os jurados não
-        sabem.
+        O que o seu cliente contou só para você. Não está nos autos: quem preside o júri, a acusação e os
+        jurados não sabem.
       </p>
       <ul className="mt-4 flex flex-col gap-2.5">
         {falas.map((f) => (

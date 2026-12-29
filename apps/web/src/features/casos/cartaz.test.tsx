@@ -35,4 +35,12 @@ describe('cartaz do caso', () => {
       expect(html).toContain(texto);
     expect(html).not.toMatch(/alt="[^"]/);
   });
+
+  it.each(['Promotor', 'Promotora'] as const)('quem acusa aparece como "%s, contra você"', (cargo) => {
+    const { personagens } = caso;
+    const outro = { ...caso, personagens: { ...personagens, promotor: { ...personagens.promotor, cargo } } };
+    const html = renderToStaticMarkup(<Cartaz caso={outro} humorDoPromotor="neutro" />);
+    expect(html).toContain(`>${cargo}, contra você<`);
+    expect(html).toContain('>Presidente do júri<');
+  });
 });

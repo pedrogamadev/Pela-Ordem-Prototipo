@@ -3,8 +3,8 @@ import { Botao } from '../../lib/ui.tsx';
 import type { Instrumento } from '../../sessao/acoes.ts';
 
 const QUANDO_USAR: Record<Instrumento, string> = {
-  PELA_ORDEM: 'Pela ordem: o promotor distorceu um fato',
-  PROTESTO_EM_ATA: 'Protesto: o promotor usou um argumento que a lei proíbe',
+  PELA_ORDEM: 'Pela ordem: a acusação distorceu um fato',
+  PROTESTO_EM_ATA: 'Protesto: a acusação usou um argumento que a lei proíbe',
 };
 
 /** Os dois botões de uma linha do promotor. Um clique já pede a palavra e para a fala. */

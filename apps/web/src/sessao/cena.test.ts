@@ -1,7 +1,7 @@
 import type { EventoPublico } from '@pela-ordem/contracts';
 import { estadoInicial, evolve } from '@pela-ordem/engine';
 import { describe, expect, it } from 'vitest';
-import { itensDaAta } from './ata.ts';
+import { itensDaAta, nomeDoAutor } from './ata.ts';
 import { avisoDaVez, cenaAtual } from './cena.ts';
 
 type SemSeq<E> = E extends unknown ? Omit<E, 'seq' | 'em'> : never;
@@ -73,7 +73,7 @@ describe('cena do plenário', () => {
     const fim = { tipo: 'FALA_CONCLUIDA', participante: 'ACUSACAO', encerraEm: 11_000 } as const;
     const { cena, aviso } = ver(ata(...acusacao, fim));
     expect(cena).toMatchObject({ falando: null, balao: { texto: 'Linha 1.' } });
-    expect(aviso).toMatchObject({ minhaVez: true, texto: expect.stringContaining('O promotor terminou') });
+    expect(aviso).toMatchObject({ minhaVez: true, texto: expect.stringContaining('A acusação terminou') });
   });
 
   it('na pausa a palavra é da defesa, depois do juiz', () => {
@@ -108,6 +108,18 @@ describe('cena do plenário', () => {
 });
 
 describe('ata da tela', () => {
+  it('o juiz e o promotor são chamados pelo cargo do caso, e sem o caso, pelo lado', () => {
+    const elenco = (promotor: 'Promotor' | 'Promotora', juiz: 'Juiz' | 'Juíza') => ({
+      promotor: { id: 'p', nome: 'P', cargo: promotor },
+      juiz: { id: 'j', nome: 'J', cargo: juiz },
+    });
+    const nomes = (pessoas?: ReturnType<typeof elenco>) =>
+      (['PROMOTOR', 'JUIZ', 'DEFESA'] as const).map((autor) => nomeDoAutor(autor, pessoas));
+    expect(nomes(elenco('Promotor', 'Juíza'))).toEqual(['Promotor', 'Juíza', 'Você']);
+    expect(nomes(elenco('Promotora', 'Juiz'))).toEqual(['Promotora', 'Juiz', 'Você']);
+    expect(nomes()).toEqual(['Acusação', 'Presidência', 'Você']);
+  });
+
   it('a linha contestada diz com o que foi contestada e o que o juiz decidiu', () => {
     const linha = (eventos: EventoPublico[]) =>
       itensDaAta(eventos).find((i) => i.tipo === 'LINHA' && i.seq === 8);

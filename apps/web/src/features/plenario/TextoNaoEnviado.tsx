@@ -3,7 +3,7 @@ import type { NaoEnviado } from '../../sessao/rascunho.ts';
 
 const DO_QUE: Record<NaoEnviado['tipo'], string> = {
   PERGUNTA: 'A sua pergunta',
-  EXPLICACAO: 'A sua explicação ao juiz',
+  EXPLICACAO: 'A sua explicação do pedido',
   DEFESA: 'O último trecho da sua defesa',
 };
 

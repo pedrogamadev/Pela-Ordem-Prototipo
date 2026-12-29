@@ -9,6 +9,7 @@ import {
   EventoPublicoSchema,
   HoraSchema,
   type Nivel,
+  PrologoDoAlunoSchema,
   type ResultadoDaPartida,
   ResultadoDaPartidaSchema,
   type Situacao,
@@ -161,6 +162,7 @@ async function jogarPorHttp(s: Servidor, roteiro: RoteiroDePartida) {
   const { caso } = carregarCaso(roteiro.caso);
   await s.pedir('/saude');
   await s.pedir('/casos');
+  await s.pedir(`/casos/${roteiro.caso}/prologo`);
   await s.pedir(`/casos/${roteiro.caso}?nivel=${roteiro.nivel}`);
   const id = await s.criar(roteiro.nivel, roteiro.caso);
   const c = await s.acompanhar(id);
@@ -393,6 +395,7 @@ describe.concurrent('erros e falhas', () => {
     const casos: [number, string, Promise<{ status: number; corpo: unknown; cabecalhos: Headers }>][] = [
       [404, 'ROTA_NAO_ENCONTRADA', s.pedir('/nada')],
       [404, 'CASO_NAO_ENCONTRADO', s.pedir('/casos/nao-existe?nivel=FACIL')],
+      [404, 'CASO_NAO_ENCONTRADO', s.pedir('/casos/nao-existe/prologo')],
       [400, 'NIVEL_INVALIDO', s.pedir(`/casos/${CASO}`)],
       [400, 'NIVEL_INVALIDO', s.pedir(`/casos/${CASO}?nivel=DIFICIL`)],
       [400, 'PEDIDO_INVALIDO', s.enviar('/sessoes', { casoId: CASO })],
@@ -494,6 +497,8 @@ describe.concurrent('o que o aluno lê antes do plenário', () => {
     const s = await subir(t);
     const lista = (await s.pedir('/casos')).corpo;
     expect(lista.map((c: unknown) => CasoResumoSchema.parse(c).id)).toEqual(idsDosCasos());
+    const prologo = PrologoDoAlunoSchema.parse((await s.pedir(`/casos/${CASO}/prologo`)).corpo);
+    expect(prologo.cenas).toHaveLength(caso.prologo.cenas.length);
     const facil = CasoDoAlunoSchema.parse((await s.pedir(`/casos/${CASO}?nivel=FACIL`)).corpo);
     const medio = CasoDoAlunoSchema.parse((await s.pedir(`/casos/${CASO}?nivel=MEDIO`)).corpo);
     expect(facil.autos.filter((d) => d.importante).length).toBeGreaterThan(0);

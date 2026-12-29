@@ -1,8 +1,8 @@
-import { CasoDoAlunoSchema, CasoResumoSchema } from '@pela-ordem/contracts';
+import { CasoDoAlunoSchema, CasoResumoSchema, PrologoDoAlunoSchema } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
 import { autosDoNivel } from '../agentes/contexto.ts';
 import { carregarCaso, idsDosCasos } from './carregar.ts';
-import { casoDoAluno, resumoDoCaso } from './visao-do-aluno.ts';
+import { casoDoAluno, prologoDoAluno, resumoDoCaso } from './visao-do-aluno.ts';
 
 const { caso } = carregarCaso('01-bar-da-esquina');
 
@@ -82,6 +82,35 @@ describe('cartaz do caso', () => {
       reu: { nome: 'Rafael Duarte Lima' },
     });
     expect(JSON.stringify(resumo)).not.toMatch(/marlene/i);
+  });
+});
+
+describe('prólogo', () => {
+  it.each(idsDosCasos())('%s: não leva nome, segredo nem trecho da verdade', (id) => {
+    const { caso } = carregarCaso(id);
+    const { cenas, ...resto } = PrologoDoAlunoSchema.parse(prologoDoAluno(caso));
+    expect(Object.keys(resto).sort()).toEqual(['temFotoDaVitima', 'testemunhaId']);
+    const enviado = JSON.stringify(cenas);
+    expect(enviado).not.toContain('documentoId');
+    const { reu, testemunhas } = caso.personagens;
+    const escondidos = [
+      ...caso.pessoasDosAutos.map((p) => p.nome),
+      reu.nome,
+      ...testemunhas.flatMap((t) => [t.nome, ...t.segredos.map((s) => s.descricao)]),
+      ...[...caso.verdade.linhaDoTempo, ...caso.verdade.fatos].map((x) => x.descricao),
+    ];
+    for (const texto of escondidos) expect(enviado).not.toContain(JSON.stringify(texto).slice(1, -1));
+  });
+
+  it('caso 01: nenhum texto fala da visão da testemunha, que é o que o aluno precisa descobrir', () => {
+    expect(JSON.stringify(prologoDoAluno(caso).cenas)).not.toMatch(/óculos|miopia|enxerg|vista/i);
+  });
+
+  it('só o caso com a vítima desenhada promete a foto dela', () => {
+    expect(idsDosCasos().map((id) => prologoDoAluno(carregarCaso(id).caso).temFotoDaVitima)).toEqual([
+      true,
+      false,
+    ]);
   });
 });
 

@@ -18,13 +18,20 @@ const noDisco = new Set(
 const AS_QUATRO = ['neutro', 'nervoso', 'irritado', 'confiante'] as const;
 
 /** Tudo o que a tela pode pedir para um caso. */
-function imagensDo({ ficha, personagens, jurados }: CasePack): string[] {
+function imagensDo({ ficha, personagens, jurados, pessoasDosAutos }: CasePack): string[] {
   const { juiz, promotor, testemunhas } = personagens;
   const mudamDeRosto: Papel[] = [
     { promotor: promotor.id },
     ...testemunhas.map((t) => ({ testemunha: t.id })),
   ];
-  const soNeutro: Papel[] = [{ juiz: juiz.id }, 'reu', 'defesa', ...jurados.map((j) => ({ jurado: j.id }))];
+  const soNeutro: Papel[] = [
+    { juiz: juiz.id },
+    'reu',
+    'defesa',
+    // A vítima pode ainda não ter sido desenhada. Quando o caso diz que foi, a imagem precisa existir.
+    ...(pessoasDosAutos.some((p) => p.figura === 'VITIMA') ? (['vitima'] as const) : []),
+    ...jurados.map((j) => ({ jurado: j.id })),
+  ];
   return [
     ...mudamDeRosto.flatMap((p) => AS_QUATRO.map((e) => enderecoDaImagem(ficha.id, p, e))),
     ...soNeutro.map((p) => enderecoDaImagem(ficha.id, p)),
@@ -45,8 +52,8 @@ describe('ilustrações dos personagens', () => {
   it('acusa cada imagem que faltar (autoteste)', () => {
     const { caso } = carregarCaso('01-bar-da-esquina');
     const todas = imagensDo(caso);
-    // Promotor e testemunha com 4 cada, juíza, réu, defesa e 7 jurados.
-    expect(new Set(todas).size).toBe(18);
+    // Promotor e testemunha com 4 cada, juíza, réu, vítima, defesa e 7 jurados.
+    expect(new Set(todas).size).toBe(19);
     for (const uma of todas) expect(faltam(caso, new Set(todas.filter((i) => i !== uma)))).toEqual([uma]);
   });
 

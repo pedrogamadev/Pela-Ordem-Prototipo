@@ -89,6 +89,49 @@ describe('validar-casos: caso 01', () => {
     expect(validarCaso(caso).ok).toBe(false);
   });
 
+  describe('prólogo', () => {
+    /** Os erros do caso 01 com a primeira cena trocada. */
+    const comACena = (troca: Partial<CasePack['prologo']['cenas'][number]>) => {
+      const caso = original();
+      Object.assign(caso.prologo.cenas[0] ?? {}, troca);
+      return validarCaso(caso).erros;
+    };
+
+    it('falha se a hora não está escrita no documento: a hora do gabarito não pode aparecer', () => {
+      expect(comACena({ hora: '00h40', documentoId: 'D1' })).toEqual([
+        'prologo cena 1: a hora "00h40" não está escrita no documento D1',
+      ]);
+    });
+
+    it('falha se o documento só existe em um dos níveis: a cena passa antes da escolha', () => {
+      expect(comACena({ hora: 'por volta das 21h', documentoId: 'D3' })).toEqual([
+        'prologo cena 1: D3 não aparece no nível FACIL',
+      ]);
+    });
+
+    it('falha se o documento não existe ou se a cena é posterior a ele', () => {
+      expect(comACena({ documentoId: 'D99' })).toEqual(['prologo cena 1: documento D99 não existe']);
+      expect(comACena({ dia: '2026-06-19' })).toEqual(['prologo cena 1: o dia é posterior ao documento D10']);
+    });
+
+    it('falha se o texto traz o nome de alguém sem censura, com ou sem acento', () => {
+      expect(comACena({ texto: 'Rafael discute no bar.' })).toEqual([
+        'prologo cena 1: o texto traz um nome do caso sem censura ("Rafael")',
+      ]);
+      expect(comACena({ texto: 'A Dra. SONIA chega.' }).join()).toContain('("SONIA")');
+      // "Lima" é sobrenome do réu, mas aqui é só um pedaço de outra palavra.
+      expect(comACena({ texto: 'O clima pesa no bar.' })).toEqual([]);
+    });
+
+    it('falha sem nenhuma cena, com quadro sem desenho ou com texto que não cabe na tela', () => {
+      const semCenas = original();
+      semCenas.prologo.cenas = [];
+      expect(validarCaso(semCenas).erros.join()).toMatch(/schema: prologo\.cenas/);
+      expect(comACena({ quadro: 'PRAIA' as 'BAR' }).join()).toMatch(/schema: prologo\.cenas\.0\.quadro/);
+      expect(comACena({ texto: 'a'.repeat(111) }).join()).toMatch(/schema: prologo\.cenas\.0\.texto/);
+    });
+  });
+
   it('falha se a testemunha "sabe" um fato que não está no depoimento nem nos segredos', () => {
     const caso = original();
     caso.personagens.testemunhas[0]?.sabe.push({ fatoId: 'F13', versao: 'sabe quem matou' });

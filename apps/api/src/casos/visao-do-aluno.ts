@@ -1,4 +1,11 @@
-import type { CasePack, CasoDoAluno, CasoResumo, Nivel, PersonagensDoAluno } from '@pela-ordem/contracts';
+import type {
+  CasePack,
+  CasoDoAluno,
+  CasoResumo,
+  Nivel,
+  PersonagensDoAluno,
+  PrologoDoAluno,
+} from '@pela-ordem/contracts';
 import { NIVEIS, PONTOS } from '@pela-ordem/engine';
 import { autosDoNivel, itensDoRoteiro } from '../agentes/contexto.ts';
 
@@ -27,6 +34,20 @@ function personagensDoAluno({ personagens }: CasePack): PersonagensDoAluno {
     promotor: { id: promotor.id, nome: promotor.nome, cargo: promotor.cargo },
     reu: { nome: reu.nome },
     testemunha: { id: testemunha.id, nome: testemunha.nome },
+  };
+}
+
+/** As cenas de antes da dificuldade. O documento de onde cada uma sai fica no servidor. */
+export function prologoDoAluno(caso: CasePack): PrologoDoAluno {
+  return {
+    cenas: caso.prologo.cenas.map(({ quadro, dia, hora, texto }) => ({
+      quadro,
+      dia,
+      ...(hora ? { hora } : {}),
+      texto,
+    })),
+    testemunhaId: personagensDoAluno(caso).testemunha.id,
+    temFotoDaVitima: caso.pessoasDosAutos.some((p) => p.figura === 'VITIMA'),
   };
 }
 

@@ -9,6 +9,8 @@ function papelDa(figura: NonNullable<PessoaDosAutos['figura']>, { personagens }:
   switch (figura) {
     case 'REU':
       return 'reu';
+    case 'VITIMA':
+      return 'vitima';
     case 'TESTEMUNHA':
       return { testemunha: personagens.testemunha.id };
     case 'PROMOTOR':

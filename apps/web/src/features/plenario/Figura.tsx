@@ -10,6 +10,7 @@ const CORES = {
   promotor: { pele: '#bb8d66', roupa: 'var(--color-promotor)' },
   testemunha: { pele: '#d9b596', roupa: '#5a5170' },
   reu: { pele: '#d3a780', roupa: '#4a5363' },
+  vitima: { pele: '#c9a27c', roupa: '#6b4340' },
   defesa: { pele: '#c08a64', roupa: 'var(--color-defesa)' },
 } satisfies Record<string, Cores>;
 const CORES_DOS_JURADOS: Record<string, Cores> = {

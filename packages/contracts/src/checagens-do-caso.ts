@@ -22,6 +22,22 @@ function palavras(texto: string): number {
   return texto.trim().split(/\s+/).filter(Boolean).length;
 }
 
+const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Cada parte dos nomes de quem aparece no caso, sem acento. "Dra." e "de" não contam. */
+function nomesDoCaso({ ficha, pessoasDosAutos, personagens }: CasePack): Set<string> {
+  const inteiros = [
+    ficha.reu,
+    ficha.vitima,
+    ...pessoasDosAutos.map((p) => p.nome),
+    ...personagens.testemunhas.map((t) => t.nome),
+  ];
+  const partes = inteiros
+    .flatMap((nome) => nome.split(/\s+/))
+    .filter((p) => p.length > 3 && !p.endsWith('.'));
+  return new Set(partes.map(semAcento));
+}
+
 /**
  * Zod + as checagens do cadastro (README, "Checagem automática antes de publicar").
  * Devolve todos os erros de uma vez, para o autor do caso corrigir numa passada.
@@ -91,6 +107,26 @@ export function validarCaso(bruto: unknown): ResultadoValidacao {
       if (!caso.ficha.niveis.includes(n)) erros.push(`autos ${d.id}: nível ${n} não existe no caso`);
     }
   }
+  // O prólogo passa antes de o aluno escolher o nível: só mostra o que os autos de todos os níveis dizem.
+  const nomes = nomesDoCaso(caso);
+  caso.prologo.cenas.forEach(({ documentoId, dia, hora, texto }, i) => {
+    const cena = `prologo cena ${i + 1}`;
+    for (const palavra of `${hora ?? ''} ${texto}`.match(/\p{L}+/gu) ?? []) {
+      if (nomes.has(semAcento(palavra)))
+        erros.push(`${cena}: o texto traz um nome do caso sem censura ("${palavra}")`);
+    }
+    const d = docs.get(documentoId);
+    if (!d) {
+      erros.push(`${cena}: documento ${documentoId} não existe`);
+      return;
+    }
+    if (hora && !d.conteudo.includes(hora))
+      erros.push(`${cena}: a hora "${hora}" não está escrita no documento ${documentoId}`);
+    if (dia > d.dataDocumento) erros.push(`${cena}: o dia é posterior ao documento ${documentoId}`);
+    for (const n of caso.ficha.niveis) {
+      if (!d.niveis.includes(n)) erros.push(`${cena}: ${documentoId} não aparece no nível ${n}`);
+    }
+  });
   for (const p of caso.provas) {
     if (!docs.has(p.documentoId)) erros.push(`prova ${p.id}: documento ${p.documentoId} não existe`);
   }

@@ -6,6 +6,7 @@ import {
   ConversaComClienteSchema,
   DocumentoSchema,
   PessoaDosAutosSchema,
+  PrologoSchema,
 } from './caso.ts';
 import { NivelSchema, VereditoSchema } from './comum.ts';
 import { EventoPublicoSchema, OpiniaoJuradoSchema, ResumoQuesitoSchema } from './eventos.ts';
@@ -52,6 +53,21 @@ export const CasoResumoSchema = z
   })
   .strict();
 export type CasoResumo = z.infer<typeof CasoResumoSchema>;
+
+/**
+ * GET /casos/:id/prologo : as cenas que passam depois do clique no caso. Não vem em GET /casos porque leva o id
+ * da testemunha, que acha a ilustração dela, e a testemunha só aparece depois da escolha.
+ */
+export const PrologoDoAlunoSchema = z
+  .object({
+    cenas: z.array(PrologoSchema.shape.cenas.element.omit({ documentoId: true })),
+    testemunhaId: z.string(),
+    /** Sem ilustração da vítima, o boletim mostra uma silhueta no lugar da foto. */
+    temFotoDaVitima: z.boolean(),
+  })
+  .strict();
+export type PrologoDoAluno = z.infer<typeof PrologoDoAlunoSchema>;
+export type CenaDoPrologo = PrologoDoAluno['cenas'][number];
 
 export const DocumentoDoAlunoSchema = z
   .object({

@@ -5,7 +5,7 @@ import { CONSULTA_INICIAL, type Vista } from '../../sessao/consulta.ts';
 import { AutosNaColuna } from './AutosNaColuna.tsx';
 import { LeitorDeAutos } from './LeitorDeAutos.tsx';
 import { Pessoa } from './Pessoa.tsx';
-import { Trechos } from './pecas.tsx';
+import { Trechos, VisaoGeral } from './pecas.tsx';
 
 const doc = (id: string, etapa: DocumentoDoAluno['etapa'], hora: string): DocumentoDoAluno => ({
   id,
@@ -82,6 +82,29 @@ describe('leitor de autos', () => {
     expect(renderToStaticMarkup(<Pessoa pessoa={reu} caso={caso} />)).toContain(
       '/personagens/01-x/reu/neutro.webp',
     );
+  });
+});
+
+describe('vítima', () => {
+  const [reu, valdir] = caso.pessoasDosAutos;
+  if (!reu || !valdir) throw new Error('caso sem pessoas');
+
+  it('com ilustração, aparece com a foto no lugar das iniciais', () => {
+    const html = renderToStaticMarkup(<Pessoa pessoa={{ ...valdir, figura: 'VITIMA' }} caso={caso} />);
+    expect(html).toContain('/personagens/01-x/vitima/neutro.webp');
+    expect(html).not.toContain('VP');
+  });
+
+  it('fica no grupo principal de "Quem é quem", mesmo sem ilustração e com mais detalhe no papel', () => {
+    const pessoasDosAutos = [
+      reu,
+      { ...valdir, quem: 'Vítima, ex-empregado' },
+      { id: 'caio', nome: 'Caio Fernandes', quem: 'Médico' },
+    ];
+    const html = renderToStaticMarkup(<VisaoGeral caso={{ ...caso, pessoasDosAutos }} />);
+    const [principais, outros] = html.match(/<ul class="mt-[34] grid.*?<\/ul>/gs) ?? [];
+    expect(principais).toContain('Vítima, ex-empregado');
+    expect(outros).toContain('Caio Fernandes');
   });
 });
 

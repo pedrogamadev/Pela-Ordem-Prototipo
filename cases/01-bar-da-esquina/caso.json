@@ -9,7 +9,7 @@
       "Protestar para que conste em ata o uso do silêncio do réu (CPP, art. 478, II)",
       "Confrontar a testemunha com os autos"
     ],
-    "versao": 5,
+    "versao": 6,
     "status": "PUBLICADO",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -539,7 +539,7 @@
   },
   "pessoasDosAutos": [
     { "id": "rafael", "nome": "Rafael Duarte Lima", "quem": "Réu, seu cliente", "figura": "REU" },
-    { "id": "valdir", "nome": "Valdir Gomes Pacheco", "quem": "Vítima" },
+    { "id": "valdir", "nome": "Valdir Gomes Pacheco", "quem": "Vítima", "figura": "VITIMA" },
     { "id": "marlene", "nome": "Marlene Aparecida Souza", "quem": "Testemunha", "figura": "TESTEMUNHA" },
     { "id": "henrique", "nome": "Dr. Henrique Sales", "quem": "Promotor", "figura": "PROMOTOR" },
     { "id": "helena", "nome": "Dra. Helena Prado", "quem": "Juíza", "figura": "JUIZ" },
@@ -550,6 +550,56 @@
     { "id": "lauro", "nome": "Lauro Teixeira", "quem": "Perito criminal" },
     { "id": "caio", "nome": "Dr. Caio Fernandes", "quem": "Oftalmologista" }
   ],
+  "prologo": {
+    "cenas": [
+      {
+        "quadro": "BAR",
+        "dia": "2026-03-14",
+        "hora": "antes das 22h",
+        "documentoId": "D10",
+        "texto": "Dois homens discutem num bar. O motivo: uma aposta na sinuca."
+      },
+      {
+        "quadro": "FUGA",
+        "dia": "2026-03-14",
+        "hora": "por volta das 23h",
+        "documentoId": "D2",
+        "texto": "Um homem sai apressado da frente do bar. Ninguém sabe quem é."
+      },
+      {
+        "quadro": "JANELA",
+        "dia": "2026-03-14",
+        "hora": "por volta das 23h",
+        "documentoId": "D2",
+        "texto": "Do outro lado da rua, alguém vê."
+      },
+      {
+        "quadro": "ISOLAMENTO",
+        "dia": "2026-03-14",
+        "hora": "23h25",
+        "documentoId": "D1",
+        "texto": "██████ ██████ é encontrado na calçada. Já está sem vida."
+      },
+      {
+        "quadro": "BOLETIM",
+        "dia": "2026-03-15",
+        "documentoId": "D1",
+        "texto": "O caso vai para o papel. Autoria: ██████"
+      },
+      {
+        "quadro": "DEPOIMENTO",
+        "dia": "2026-03-16",
+        "documentoId": "D2",
+        "texto": "“Um homem de camisa ██████, saindo apressado.” Não deu para ver o rosto."
+      },
+      {
+        "quadro": "REU",
+        "dia": "2026-08-20",
+        "documentoId": "D12",
+        "texto": "Um homem vai a júri. Ele diz que não foi."
+      }
+    ]
+  },
   "conversaComCliente": {
     "cena": [
       {

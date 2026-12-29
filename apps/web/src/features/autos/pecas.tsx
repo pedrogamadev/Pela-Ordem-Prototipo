@@ -131,7 +131,7 @@ export function VisaoGeral({
   aoConsultar?: (pessoaId: string) => void;
 }) {
   // Quem está no plenário e a vítima primeiro. O resto só assina ou é citado nos papéis.
-  const principais = caso.pessoasDosAutos.filter((p) => p.figura || p.quem === 'Vítima');
+  const principais = caso.pessoasDosAutos.filter((p) => p.figura || p.quem.startsWith('Vítima'));
   const outros = caso.pessoasDosAutos.filter((p) => !principais.includes(p));
   return (
     <div className="@container">

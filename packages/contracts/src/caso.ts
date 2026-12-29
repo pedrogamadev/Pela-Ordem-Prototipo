@@ -74,14 +74,17 @@ export const ProvaSchema = z.object({
   documentoId: z.string(),
 });
 
-/** Alguém que aparece nos autos. Só quem está no plenário tem `figura`, que acha a ilustração. */
+/**
+ * Alguém que aparece nos autos. `figura` acha a ilustração: tem quem está no plenário e a vítima, quando ela
+ * já foi desenhada.
+ */
 export const PessoaDosAutosSchema = z
   .object({
     id: z.string().min(1),
     nome: z.string().min(1),
     /** O papel no caso: "Vítima", "Dono do bar". */
     quem: z.string().min(1),
-    figura: z.enum(['REU', 'TESTEMUNHA', 'PROMOTOR', 'JUIZ']).optional(),
+    figura: z.enum(['REU', 'VITIMA', 'TESTEMUNHA', 'PROMOTOR', 'JUIZ']).optional(),
   })
   .strict();
 export type PessoaDosAutos = z.infer<typeof PessoaDosAutosSchema>;
@@ -124,6 +127,46 @@ export const ConversaComClienteSchema = z
   })
   .strict();
 export type ConversaComCliente = z.infer<typeof ConversaComClienteSchema>;
+
+/** O que se vê numa cena do prólogo. Cada um tem um desenho e um som em `apps/web`. */
+export const QuadroSchema = z.enum([
+  'BAR',
+  'FUGA',
+  'JANELA',
+  'ISOLAMENTO',
+  'MURO',
+  'DISPARO',
+  'LIGACAO',
+  'BOLETIM',
+  'DEPOIMENTO',
+  'REU',
+]);
+export type Quadro = z.infer<typeof QuadroSchema>;
+
+/**
+ * As cenas que passam quando o aluno abre o caso, antes de escolher a dificuldade. Tudo vem censurado: no texto,
+ * cada trecho escondido é uma sequência de █, e o nome de ninguém aparece.
+ */
+export const PrologoSchema = z
+  .object({
+    cenas: z
+      .array(
+        z
+          .object({
+            quadro: QuadroSchema,
+            dia: DataSchema,
+            /** Igual ao que está escrito no documento: "por volta das 23h". */
+            hora: z.string().min(1).optional(),
+            /** De onde sai o que a cena mostra. Precisa estar nos autos de todos os níveis do caso. */
+            documentoId: z.string(),
+            texto: z.string().min(1).max(110),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+export type Prologo = z.infer<typeof PrologoSchema>;
 
 const PorNivelSchema = z.object({ FACIL: z.string(), MEDIO: z.string(), DIFICIL: z.string() });
 
@@ -254,6 +297,7 @@ export const CasePackSchema = z.object({
     testemunhas: z.array(TestemunhaSchema).min(1),
   }),
   pessoasDosAutos: z.array(PessoaDosAutosSchema),
+  prologo: PrologoSchema,
   conversaComCliente: ConversaComClienteSchema,
   abertura: z.array(z.string()).min(1),
   roteiro: z.array(ItemRoteiroSchema),

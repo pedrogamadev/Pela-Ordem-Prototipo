@@ -10,7 +10,7 @@
       "Protestar quando a pronúncia vira argumento de autoridade (CPP, art. 478, I)",
       "Cruzar horários para desmontar uma testemunha"
     ],
-    "versao": 2,
+    "versao": 3,
     "status": "REVISAO_JURIDICA",
     "duracaoMin": 25,
     "niveis": ["FACIL", "MEDIO"],
@@ -666,6 +666,42 @@
     { "id": "sonia", "nome": "Dra. Sônia Matos", "quem": "Médica-legista" },
     { "id": "lauro", "nome": "Lauro Teixeira", "quem": "Perito criminal" }
   ],
+  "prologo": {
+    "cenas": [
+      {
+        "quadro": "MURO",
+        "dia": "2026-04-18",
+        "documentoId": "D1",
+        "texto": "Madrugada. Alguém pula o muro de uma fábrica."
+      },
+      { "quadro": "DISPARO", "dia": "2026-04-18", "documentoId": "D1", "texto": "Um tiro." },
+      {
+        "quadro": "LIGACAO",
+        "dia": "2026-04-18",
+        "hora": "02h13",
+        "documentoId": "D1",
+        "texto": "O próprio vigia chama a polícia."
+      },
+      {
+        "quadro": "BOLETIM",
+        "dia": "2026-04-18",
+        "documentoId": "D1",
+        "texto": "O caso vai para o papel. Vítima: ██████ ██████"
+      },
+      {
+        "quadro": "DEPOIMENTO",
+        "dia": "2026-04-18",
+        "documentoId": "D3",
+        "texto": "Uma testemunha diz que viu o tiro."
+      },
+      {
+        "quadro": "REU",
+        "dia": "2026-09-10",
+        "documentoId": "D15",
+        "texto": "Legítima defesa ou vingança? O júri decide."
+      }
+    ]
+  },
   "conversaComCliente": {
     "cena": [
       {

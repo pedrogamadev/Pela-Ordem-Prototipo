@@ -556,7 +556,8 @@ pela-ordem-prototype/
 │   ├── contracts/        # schemas Zod compartilhados: caso, comandos, eventos
 │   └── engine/           # TS puro: máquina de estados do rito (100% testável)
 ├── cases/
-│   └── 01-bar-da-esquina/caso.json
+│   ├── 01-bar-da-esquina/caso.json
+│   └── 02-vigia-da-fabrica/caso.json
 ├── scripts/              # validar casos, gerar convites, jogar no terminal, evals
 ├── docs/                 # ARQUITETURA.md, EXECUCAO.md, prints
 └── README.md

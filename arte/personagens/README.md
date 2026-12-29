@@ -41,7 +41,11 @@ O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O
 
 `neutro.webp` é obrigatório para todo personagem, menos os jurados. Se faltar outra emoção, use o neutro.
 
-## Situação do caso 01
+## Situação
+
+O promotor, a juíza e a defesa são os mesmos nos dois casos.
+
+### Caso 01
 
 | Personagem | Imagens | Pronto |
 |---|---|---|
@@ -52,12 +56,26 @@ O nome do arquivo é o valor de `Emocao` em `packages/contracts/src/comum.ts`. O
 | Defesa (aluno) | neutro, de costas | Sim |
 | Jurados J1 a J7 | 1 cada | Sim |
 
+### Caso 02
+
+| Personagem | Imagens | Pronto |
+|---|---|---|
+| Nivaldo, testemunha | 4 emoções | Sim |
+| Damião, réu | neutro | Sim |
+| Jurados J1 a J7 | 1 cada | Sim |
+
 ## Cuidados do caso 01
 
 - Marlene aparece sem óculos: a miopia é o segredo dela.
 - Rafael usa camisa social azul-clara, de botões, sem algemas: a testemunha viu um homem de camisa escura.
 - A juíza não pode ter o mesmo rosto da Marlene: as duas aparecem juntas na inquirição.
 - A defesa aparece de costas, para servir a qualquer aluno.
+
+## Cuidados do caso 02
+
+- Damião aparece sem uniforme, sem quepe e sem arma: é o réu no plenário, e não o vigia em serviço.
+- Nivaldo usa camisa polo de encarregado, sem logotipo.
+- Nivaldo não pode ter o mesmo rosto de um jurado: todos aparecem na mesma sessão. O J2 também tem bigode, e o que os separa são os óculos e a camisa verde.
 
 ## Como criar um personagem
 

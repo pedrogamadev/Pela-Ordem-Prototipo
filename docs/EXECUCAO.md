@@ -66,7 +66,7 @@ stateDiagram-v2
 | Inquirição: o aluno faz até 6 perguntas à testemunha | Inquirição pelo promotor e pedido de indeferimento |
 | Acusação com a fala liberada no ritmo da fala | Aparte de 30 s |
 | Pela ordem contestando a linha da ata | — |
-| 1 armadilha: silêncio do réu usado contra ele (art. 478, II), com protesto em ata | Pronúncia como argumento de autoridade (art. 478, I), documento surpresa (art. 479) |
+| 2 armadilhas, com protesto em ata: silêncio do réu usado contra ele (art. 478, II), no caso 01, e pronúncia como argumento de autoridade (art. 478, I), no caso 02 | Documento surpresa (art. 479) |
 | Defesa por voz (Web Speech API) ou texto | Voz da IA |
 | Quesitos com os 7 jurados num JSON + apuração no motor + bastidores | Recusa de jurados (art. 468) |
 | Nota pelos pontos do roteiro + avaliador no fim da partida | Avaliador em lote |
@@ -78,7 +78,7 @@ stateDiagram-v2
 | Acerto | Como é verificado |
 |---|---|
 | Pela ordem numa distorção plantada | A linha contestada tem alegação plantada e o juiz confirma a correção |
-| Protesto em ata na armadilha do art. 478, II | A linha contestada é a armadilha plantada |
+| Protesto em ata na armadilha do art. 478, I ou II | A linha contestada é a armadilha plantada |
 | Confronto da testemunha com os autos na inquirição | Avaliador no fim da partida (sem ponto ao vivo na fase 1) |
 | Clareza e tempo | Palavras por minuto e vícios, só quando a fala veio por voz |
 
@@ -109,7 +109,8 @@ flowchart LR
     M45 --> M46["M4.6<br/>Catálogo"]
     M46 --> M47["M4.7<br/>Painel<br/>técnico"]
     M47 --> M48["M4.8<br/>Autos<br/>à mão"]
-    M48 --> M6["M6<br/>Web"]
+    M48 --> M49["M4.9<br/>Caso 02"]
+    M49 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -118,7 +119,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M46,M47,M48,M6,M7 entrega
+    class M42,M44,M45,M46,M47,M48,M49,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -238,7 +239,7 @@ A escolha vira um catálogo, e o fluxo passa a ser catálogo, página do caso, c
 - [x] Quatro casos "em breve", só com silhueta e resumo (`apps/web/src/features/casos/em-breve.ts`)
 - [x] Teste que falha se um caso em breve repetir o número de um caso cadastrado
 
-**Ao escrever um caso em breve:** o crime precisa ser doloso contra a vida, senão não vai a júri. Vale atenção na festa na praia (briga) e no motorista do aplicativo (trânsito).
+**Ao escrever um caso em breve:** o crime precisa ser doloso contra a vida, senão não vai a júri. Vale atenção na festa na praia (briga) e no motorista do aplicativo (trânsito). Além do `caso.json`, o caso precisa das falas gravadas, das ilustrações e da capa sem a silhueta principal. Testes cobram as falas e as ilustrações.
 
 **Pronto quando:** passar o mouse por toda a fileira abre só o cartão que está sob ele, e nada rola em 1366 x 768.
 
@@ -269,6 +270,26 @@ Consultar um documento deixa de cobrir a cena, e o que o aluno lê vai direto pa
 **Limite:** nenhuma ajuda diz qual documento rebate uma fala nem onde está a contradição.
 
 **Pronto quando:** dá para abrir qualquer documento em até 2 cliques e citar uma frase dele em mais 2, também pelo teclado, e a página não rola em 1366 x 768.
+
+### M4.9 · Caso 02, O vigia da fábrica
+
+O segundo caso muda a pergunta do júri. No caso 01, a defesa diz "não foi ele". Aqui, diz "foi ele, mas se defendeu". O que só valia para o caso 01 sai do código, dos prompts e da IA gravada.
+
+- [x] `cases/02-vigia-da-fabrica/caso.json`, nos níveis Fácil e Médio
+- [x] `roteiroDaFala` no promotor: motivo, pedido e temas reservados vêm do caso, e não do prompt
+- [x] Prompts `promotor.v2`, `juiz.v3` e `jurados.v2`. Os quesitos perguntam pelo fato: na legítima defesa ele aconteceu, mas não há crime
+- [x] IA gravada com um arquivo de falas por caso
+- [x] Catálogo: o vigia é o 02, a festa na praia passa a 04, e restam três casos em breve
+- [x] Cenários do escritório, do pátio e do portão na conversa com o cliente
+- [x] Ilustrações do Damião, do Nivaldo e dos sete jurados
+- [x] `pnpm jogar --caso` e três partidas roteirizadas do caso 02
+- [x] Vazamento para o aluno, pacote da tela e contexto isolado testados em todos os casos
+- [ ] Rodar a bateria de evals com os três prompts novos (gasta crédito). Ela continua só no caso 01
+- [ ] Revisão do caso por alguém da área. Até lá, o `status` fica em `REVISAO_JURIDICA`
+
+**Fica de fora:** mais de uma testemunha por caso, quesito de excesso culposo e qualificadora.
+
+**Pronto quando:** dá para jogar os casos 01 e 02 em `pnpm tela`, nos dois níveis, com a IA gravada e com a real, e nenhum texto de um caso aparece no outro.
 
 ### M5 · API
 
@@ -414,12 +435,11 @@ Cortado da fase 1 de propósito, na ordem em que deve voltar. Os três primeiros
 | 4 | Aparte de 30 s | Contador e decisão do juiz. A pausa da fala já existe | Engine + plenário |
 | 5 | Inquirição pelo promotor + pedido de indeferimento de pergunta indutiva | Classificador de pergunta indutiva | Perfil novo + engine + tela |
 | 6 | Documento surpresa (art. 479) + nível Difícil | Foto juntada na véspera, janela para protestar antes de os jurados verem, documentos irrelevantes nos autos, 3 distorções sutis | Caso 01 + orquestrador |
-| 7 | Pronúncia como argumento de autoridade (art. 478, I) | Item novo no roteiro | Caso 01 |
-| 8 | Ponto ao vivo por confrontar a testemunha com os autos | Regra verificável no roteiro | Engine + caso |
-| 9 | Recusa imotivada de jurados (art. 468) | Tela de sorteio. Os perfis já estão no JSON | Engine + web |
-| 10 | Verificador de distorções fora do roteiro | Modelo pequeno, só dá bônus | Perfil `verificador` |
-| 11 | Voz da IA | Adaptador da porta `SinteseDeVoz` | Web |
-| 12 | Avaliador em lote | Batch API, quando o volume justificar | `avaliacao/` |
-| 13 | Escala | Redis ou BullMQ para timers e pub/sub, quando houver uma 2ª instância | API |
+| 7 | Ponto ao vivo por confrontar a testemunha com os autos | Regra verificável no roteiro | Engine + caso |
+| 8 | Recusa imotivada de jurados (art. 468) | Tela de sorteio. Os perfis já estão no JSON | Engine + web |
+| 9 | Verificador de distorções fora do roteiro | Modelo pequeno, só dá bônus | Perfil `verificador` |
+| 10 | Voz da IA | Adaptador da porta `SinteseDeVoz` | Web |
+| 11 | Avaliador em lote | Batch API, quando o volume justificar | `avaliacao/` |
+| 12 | Escala | Redis ou BullMQ para timers e pub/sub, quando houver uma 2ª instância | API |
 
 Fases 2 e 3 do produto (plenário 2D, tutorial, admin de casos, área do professor, portal) seguem o [roadmap do README](../README.md#-roadmap) e só começam se o teste da fase 1 passar.

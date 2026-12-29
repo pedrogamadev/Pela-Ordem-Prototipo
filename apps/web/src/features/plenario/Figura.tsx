@@ -117,20 +117,60 @@ export const luz = (falando: boolean) =>
 
 export type EtiquetaDaFigura = { texto: string; tom: Tom };
 
+/** Quantos documentos citam o personagem, e o clique que os mostra. */
+export type ConsultaDaFigura = { documentos: number; aoConsultar: () => void };
+
+/** Cobre a figura inteira. Vem por último em quem o contém, que precisa ser `relative` e `group`. */
+export function BotaoDaFigura({
+  nome,
+  consulta: { documentos, aoConsultar },
+  repetido = false,
+}: {
+  nome: string | undefined;
+  consulta: ConsultaDaFigura;
+  /** Segundo alvo da mesma pessoa, só para o mouse: teclado e leitor de tela já têm o primeiro. */
+  repetido?: boolean;
+}) {
+  const oQueFaz = `Ver ${documentos === 1 ? 'o documento' : `os ${documentos} documentos`} com ${nome ?? 'esta pessoa'}`;
+  return (
+    <button
+      type="button"
+      {...(repetido && { tabIndex: -1, 'aria-hidden': true })}
+      aria-label={oQueFaz}
+      title={oQueFaz}
+      onClick={aoConsultar}
+      className="absolute inset-0 z-20 rounded-xl hover:bg-white/5"
+    />
+  );
+}
+
 export function NomeEPapel({
   nome,
   papel,
+  documentos,
   className,
 }: {
   /** Sem nome enquanto o caso não chega. */
   nome: string | undefined;
   papel: string;
+  documentos?: number | undefined;
   className?: string;
 }) {
   return (
     <p className={className}>
       <span className="block text-sm leading-tight font-semibold">{nome}</span>
-      <span className="block text-xs leading-tight text-suave">{papel}</span>
+      <span className="block text-xs leading-tight text-suave">
+        {papel}
+        {/* Em tela estreita não cabe. O clique na figura continua valendo. */}
+        {documentos !== undefined && (
+          <span aria-hidden className="max-xl:hidden">
+            {' · '}
+            <span className="text-destaque group-hover:underline">
+              {documentos === 1 ? '1 doc' : `${documentos} docs`}
+            </span>
+          </span>
+        )}
+      </span>
     </p>
   );
 }
@@ -153,6 +193,7 @@ export function Figura({
   descricao,
   falando,
   etiqueta,
+  consulta,
 }: {
   casoId: string | null;
   papel: Papel;
@@ -162,11 +203,13 @@ export function Figura({
   descricao: string;
   falando: boolean;
   etiqueta?: EtiquetaDaFigura | undefined;
+  /** Sem ela, a figura não é clicável. */
+  consulta?: ConsultaDaFigura | undefined;
 }) {
   return (
     <div
       className={classes(
-        'flex shrink-0 flex-col items-center rounded-2xl border-[3px] text-center xl:min-w-37',
+        'group relative flex shrink-0 flex-col items-center rounded-2xl border-[3px] text-center xl:min-w-37',
         falando ? 'border-destaque' : 'border-transparent',
       )}
     >
@@ -183,9 +226,15 @@ export function Figura({
         )}
       >
         {/* Em tela estreita o nome quebra na largura do desenho. Todos reservam duas linhas, para alinhar. */}
-        <NomeEPapel nome={nome} papel={descricao} className="max-xl:min-h-[3.125rem]" />
+        <NomeEPapel
+          nome={nome}
+          papel={descricao}
+          documentos={consulta?.documentos}
+          className="max-xl:min-h-[3.125rem]"
+        />
         <LugarDaEtiqueta etiqueta={etiqueta} />
       </div>
+      {consulta && <BotaoDaFigura nome={nome} consulta={consulta} />}
     </div>
   );
 }

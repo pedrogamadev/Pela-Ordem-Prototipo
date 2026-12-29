@@ -34,7 +34,9 @@ export function CampoDeFala({
 }) {
   const id = useId();
   const campo = useRef<HTMLTextAreaElement>(null);
-  const { rascunho, noLimite, enviando, recusa, escrever, enviarRascunho, avisar } = useLoja((s) => s);
+  const { rascunho, noLimite, enviando, recusa, focosPedidos, escrever, enviarRascunho, avisar } = useLoja(
+    (s) => s,
+  );
   const vazio = !rascunho.trim();
   const travado = enviando || bloqueio !== null;
   const soLeitura = bloqueio !== null || noLimite;
@@ -43,6 +45,15 @@ export function CampoDeFala({
   useEffect(() => {
     if (focar) campo.current?.focus();
   }, [focar]);
+
+  // Uma citação entra no fim do texto: o cursor vai junto, para a pessoa continuar a frase.
+  useEffect(() => {
+    const el = campo.current;
+    if (!el || focosPedidos === 0) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.scrollTop = el.scrollHeight;
+  }, [focosPedidos]);
 
   const enviar = async () => {
     if (vazio || travado) return;

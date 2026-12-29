@@ -45,6 +45,7 @@ export function casoDoAluno(caso: CasePack, nivel: Nivel): CasoDoAluno {
       id: d.id,
       tipo: d.tipo,
       titulo: d.titulo,
+      tituloCurto: d.tituloCurto,
       dataDocumento: d.dataDocumento,
       dataJuntada: d.dataJuntada,
       assinadoPor: d.assinadoPor,

@@ -1,13 +1,17 @@
 import type { CasoDoAluno, DocumentoDoAluno } from '@pela-ordem/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { CONSULTA_INICIAL, type Vista } from '../../sessao/consulta.ts';
+import { AutosNaColuna } from './AutosNaColuna.tsx';
 import { LeitorDeAutos } from './LeitorDeAutos.tsx';
 import { Pessoa } from './Pessoa.tsx';
+import { Trechos } from './pecas.tsx';
 
 const doc = (id: string, etapa: DocumentoDoAluno['etapa'], hora: string): DocumentoDoAluno => ({
   id,
   tipo: 'LAUDO',
-  titulo: `Laudo ${id}`,
+  titulo: `Título inteiro de ${id}`,
+  tituloCurto: `Laudo ${id}`,
   dataDocumento: '2026-03-16',
   dataJuntada: '2026-03-16',
   assinadoPor: 'Alguém',
@@ -37,7 +41,16 @@ const caso: CasoDoAluno = {
   dicas: { modo: 'QUANDO_PEDIR', itens: [] },
 };
 const ver = (lidos: string[]) =>
-  renderToStaticMarkup(<LeitorDeAutos caso={caso} lidos={lidos} aoLer={() => {}} />);
+  renderToStaticMarkup(
+    <LeitorDeAutos
+      caso={caso}
+      lidos={lidos}
+      grifos={[]}
+      aoLer={() => {}}
+      aoGrifar={() => {}}
+      aoReverConversa={() => {}}
+    />,
+  );
 
 describe('leitor de autos', () => {
   it('abre na visão geral, e nenhum documento conta como lido', () => {
@@ -69,5 +82,95 @@ describe('leitor de autos', () => {
     expect(renderToStaticMarkup(<Pessoa pessoa={reu} caso={caso} />)).toContain(
       '/personagens/01-x/reu/neutro.webp',
     );
+  });
+});
+
+describe('grifar', () => {
+  const [d1] = caso.autos;
+  if (!d1) throw new Error('caso sem documento');
+  const documento = { ...d1, conteudo: 'Primeira frase. Segunda frase.' };
+
+  it('cada frase é um botão, e a grifada diz que está grifada', () => {
+    const html = renderToStaticMarkup(<Trechos d={documento} grifos={['D1:1']} aoClicar={() => {}} />);
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Primeira frase\.<\/button>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Segunda frase\.<span class="sr-only"> \(grifado\)/);
+  });
+});
+
+describe('autos na coluna do plenário', () => {
+  const livre = { rotulo: 'Citar na pergunta', bloqueio: null };
+  const naColuna = (
+    vista: Vista,
+    {
+      pessoa = null,
+      grifos = [],
+      lidos = [],
+      citar = livre,
+    }: Partial<{
+      pessoa: string | null;
+      grifos: string[];
+      lidos: string[];
+      citar: { rotulo: string; bloqueio: string | null };
+    }> = {},
+  ) =>
+    renderToStaticMarkup(
+      <AutosNaColuna
+        caso={caso}
+        lidos={lidos}
+        grifos={grifos}
+        consulta={{ ...CONSULTA_INICIAL, aba: 'AUTOS', vista, pessoa }}
+        aoConsultar={() => {}}
+        aoLer={() => {}}
+        aoGrifar={() => {}}
+        citar={{ ...citar, acao: () => {} }}
+        aoSair={() => {}}
+      />,
+    );
+
+  it('a lista usa o nome curto, na ordem do processo, e leva aos grifos e à linha do tempo', () => {
+    const html = naColuna({ tipo: 'LISTA' }, { grifos: ['D1:0', 'D9:9'] });
+    expect(html.indexOf('Laudo D2')).toBeLessThan(html.indexOf('Laudo D1'));
+    // O D9 não existe neste nível.
+    expect(html).toContain('Meus grifos · 1');
+    expect(html).toContain('Linha do tempo');
+  });
+
+  it('com uma pessoa escolhida, diz de quem são os documentos e deixa voltar a todos', () => {
+    const html = naColuna({ tipo: 'LISTA' }, { pessoa: 'fulano' });
+    expect(html).toContain('Fulano Réu');
+    expect(html).toContain('Ver todos');
+    expect(html).not.toContain('Laudo D');
+  });
+
+  it('o documento mostra o título inteiro, o lugar dele na lista e o que fazer com as frases', () => {
+    const html = naColuna({ tipo: 'DOCUMENTO', id: 'D1' });
+    expect(html).toContain('Título inteiro de D1');
+    expect(html).toContain('2 de 2');
+    expect(html).toContain('Clique numa frase para citar ou grifar.');
+    expect(html).toMatch(/aria-label="Próximo documento"[^>]*disabled=""/);
+    expect(html).not.toMatch(/aria-label="Documento anterior"[^>]*disabled=""/);
+  });
+
+  it('durante a acusação não há onde escrever: Citar fica desligado e diz por quê', () => {
+    const vista = { tipo: 'GRIFOS' } as const;
+    const botao = (html: string) => html.match(/<button[^>]*>Citar[^<]*<\/button>/)?.[0];
+    expect(botao(naColuna(vista, { grifos: ['D1:0'] }))).not.toContain('disabled=');
+    const citar = { rotulo: 'Citar', bloqueio: 'Conteste antes.' };
+    const parado = naColuna(vista, { grifos: ['D1:0'], citar });
+    expect(botao(parado)).toContain('disabled=');
+    expect(parado).toContain('Conteste antes.');
+  });
+
+  it('sem grifos, explica como fazer um', () => {
+    expect(naColuna({ tipo: 'GRIFOS' })).toContain('clique numa frase');
+  });
+
+  it('a linha do tempo só recebe o documento lido', () => {
+    const vista = { tipo: 'LINHA_DO_TEMPO' } as const;
+    expect(naColuna(vista)).not.toContain('Fato de');
+    const html = naColuna(vista, { lidos: ['D2'] });
+    expect(html).toContain('Fato de D2');
+    expect(html).not.toContain('Fato de D1');
   });
 });

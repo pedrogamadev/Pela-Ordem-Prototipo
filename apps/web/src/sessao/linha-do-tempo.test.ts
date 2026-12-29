@@ -6,6 +6,7 @@ const doc = (id: string, ...horarios: [quando: string, rotulo: string][]): Docum
   id,
   tipo: 'OUTRO',
   titulo: `Documento ${id}`,
+  tituloCurto: id,
   dataDocumento: '2026-03-16',
   dataJuntada: '2026-03-16',
   assinadoPor: 'Alguém',

@@ -207,7 +207,7 @@ flowchart TB
 | Momento | O que vê | O que não vê |
 |---|---|---|
 | **Antes do plenário** | Todos os autos, numa linha do tempo do processo: boletim, laudos, depoimentos, denúncia, pronúncia, fotos e a lista de provas | A verdade (o gabarito), os segredos das testemunhas e o roteiro de armadilhas |
-| **Durante o plenário** | Os autos num painel lateral, pra consultar como um advogado consulta a pasta dele, mais a ata ao vivo | O que a testemunha vai dizer agora: ela pode mudar a versão na hora |
+| **Durante o plenário** | Os autos numa aba ao lado da ata, pra consultar como um advogado consulta a pasta dele, sem perder a cena de vista | O que a testemunha vai dizer agora: ela pode mudar a versão na hora |
 | **Depois** | No replay e nos bastidores: onde estavam as distorções e o que ficou pra trás | — |
 
 **Os autos são os mesmos pros dois lados.** O promotor não tem provas secretas: tem só a estratégia dele e o roteiro de armadilhas, que o orquestrador entrega. A defesa tem uma coisa a mais: a **conversa com o cliente**. Antes do plenário, o réu conta a versão dele em reserva, com detalhes que não estão nos autos e que ele talvez não queira que você use.
@@ -222,6 +222,9 @@ A conversa é uma cena curta, antes dos autos: o réu resume o caso em poucas fa
 | Quem é quem | Retrato, nome e papel de quem aparece no documento |
 | Linha do tempo | Recebe os horários que o documento cita, só depois que o aluno abre o documento |
 | Progresso | Marca o que já foi lido |
+| Grifos | Guarda as frases que o aluno marcou e leva todas para o plenário |
+| Citação | Põe a frase escolhida na fala do aluno, com o nome e a data do documento. Quem escolhe a frase é ele |
+| Pessoa da cena | No plenário, clicar em alguém mostra os documentos em que a pessoa aparece |
 
 | Nível | Como os autos aparecem |
 |---|---|
@@ -705,6 +708,7 @@ flowchart LR
 |---|---|
 | Toda distorção aponta pra um fato **e** pra um documento dos autos que mostra a verdade | Se o aluno não tem como saber que é mentira, a armadilha é injusta |
 | Todo horário da linha do tempo está escrito no documento que o cita | A ajuda não pode dizer mais do que os autos dizem |
+| Cada documento tem um nome curto, sem repetir | É por ele que o aluno acha o documento no meio da partida |
 | As datas fazem sentido (boletim antes da denúncia, denúncia antes da pronúncia…) | Processo com data trocada perde credibilidade |
 | O documento da armadilha do art. 479 foi juntado a menos de 3 dias úteis da sessão | Senão não é armadilha |
 | Cada testemunha só "sabe" fatos que estão no depoimento ou nos segredos dela | Evita a IA vazar o gabarito |

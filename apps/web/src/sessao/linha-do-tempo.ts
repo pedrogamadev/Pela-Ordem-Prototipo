@@ -1,6 +1,12 @@
 import type { DocumentoDoAluno } from '@pela-ordem/contracts';
 
-export type Citacao = { documentoId: string; titulo: string; rotulo: string; texto: string };
+export type Citacao = {
+  documentoId: string;
+  titulo: string;
+  tituloCurto: string;
+  rotulo: string;
+  texto: string;
+};
 export type PontoDaLinha = { quando: string; hora: string; dia: string; citacoes: Citacao[] };
 
 /** "2026-03-14T21:40" vira "21h40", e a hora cheia vira "23h". */
@@ -19,7 +25,8 @@ export function linhaDoTempo(autos: readonly DocumentoDoAluno[], lidos: readonly
     if (!lidos.includes(d.id)) continue;
     for (const h of d.horarios) {
       const citacoes = pontos.get(h.quando) ?? [];
-      citacoes.push({ documentoId: d.id, titulo: d.titulo, rotulo: h.rotulo, texto: h.texto });
+      const { id: documentoId, titulo, tituloCurto } = d;
+      citacoes.push({ documentoId, titulo, tituloCurto, rotulo: h.rotulo, texto: h.texto });
       pontos.set(h.quando, citacoes);
     }
   }

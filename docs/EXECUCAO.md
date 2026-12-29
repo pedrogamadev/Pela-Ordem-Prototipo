@@ -61,7 +61,8 @@ stateDiagram-v2
 | Convite por código | Login próprio, portal da faculdade |
 | Escolha do caso e do nível: Fácil e Médio | Nível Difícil (depende do documento surpresa, art. 479) |
 | Conversa com o cliente antes dos autos, com falas e perguntas escritas no caso | Conversa livre com o cliente, por IA |
-| Autos em texto antes do plenário, com linha do tempo, quem é quem e progresso de leitura | — |
+| Autos em texto antes do plenário, com linha do tempo, quem é quem, progresso de leitura e grifos | — |
+| Autos numa aba ao lado da ata, com citação na fala | Seleção livre do trecho com o mouse |
 | Inquirição: o aluno faz até 6 perguntas à testemunha | Inquirição pelo promotor e pedido de indeferimento |
 | Acusação com a fala liberada no ritmo da fala | Aparte de 30 s |
 | Pela ordem contestando a linha da ata | — |
@@ -107,7 +108,8 @@ flowchart LR
     M44 --> M45["M4.5<br/>Antes do<br/>plenário"]
     M45 --> M46["M4.6<br/>Catálogo"]
     M46 --> M47["M4.7<br/>Painel<br/>técnico"]
-    M47 --> M6["M6<br/>Web"]
+    M47 --> M48["M4.8<br/>Autos<br/>à mão"]
+    M48 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -116,7 +118,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M46,M47,M6,M7 entrega
+    class M42,M44,M45,M46,M47,M48,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -253,6 +255,21 @@ Uma segunda página, para deixar aberta em outro monitor enquanto se joga.
 
 **Pronto quando:** com o jogo num monitor e o painel no outro, dá para jogar até o veredito vendo cada chamada, e recarregar o painel no meio não perde nada.
 
+### M4.8 · Autos à mão no plenário
+
+Consultar um documento deixa de cobrir a cena, e o que o aluno lê vai direto para a fala dele.
+
+- [x] Aba Autos ao lado da ata. A cena e o campo continuam à vista, e a aba Ata conta as linhas novas
+- [x] Volta ao último documento aberto. `Alt+A` alterna as abas, e `Esc` devolve o foco ao campo
+- [x] Nome curto para cada documento, no cadastro do caso. Nome repetido reprova o caso
+- [x] Citar: a frase escolhida entra na pergunta, na explicação ou na defesa, com o título e a data do documento
+- [x] Grifar: antes do plenário ou durante. "Meus grifos" junta as frases, e o F5 não as perde
+- [x] Clicar em quem está na cena mostra os documentos em que a pessoa aparece
+
+**Limite:** nenhuma ajuda diz qual documento rebate uma fala nem onde está a contradição.
+
+**Pronto quando:** dá para abrir qualquer documento em até 2 cliques e citar uma frase dele em mais 2, também pelo teclado, e a página não rola em 1366 x 768.
+
 ### M5 · API
 
 - [ ] Fastify + Prisma 7 (5 tabelas) + `prisma.config.ts`
@@ -271,7 +288,7 @@ Uma segunda página, para deixar aberta em outro monitor enquanto se joga.
 - [ ] Entrada pelo convite
 - [x] Escolha do caso e do nível (M4.2)
 - [x] Autos em texto (M4.2), com as ajudas de leitura (M4.5)
-- [x] Plenário (M4.2): ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, painel de autos
+- [x] Plenário (M4.2): ata ao vivo, cronômetro, "vez de quem", botões que só aparecem quando valem, contestar linha, aba dos autos (M4.8)
 - [ ] `CampoDeFala` com a porta `ReconhecimentoDeVoz` (segurar ESPAÇO, transcrição parcial, cair para texto sem suporte)
 - [x] Veredito (M4.2): quesitos abrindo voto a voto, pontos separados do veredito, bastidores
 - [ ] Veredito: nota e replay em lista

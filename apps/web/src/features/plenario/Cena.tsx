@@ -5,10 +5,13 @@ import { classes, Etiqueta, type Tom } from '../../lib/ui.tsx';
 import type { Acoes, Instrumento } from '../../sessao/acoes.ts';
 import type { LinhaDaAta } from '../../sessao/ata.ts';
 import type { Cena as DadosDaCena } from '../../sessao/cena.ts';
+import type { Figura as Personagem } from '../../sessao/consulta.ts';
 import { type Expressao, expressoes } from '../../sessao/expressoes.ts';
 import { BotoesDeContestacao } from './Contestar.tsx';
 import {
   BANCADA,
+  BotaoDaFigura,
+  type ConsultaDaFigura,
   type EtiquetaDaFigura,
   Figura,
   Ilustracao,
@@ -39,6 +42,7 @@ export function Cena({
   pausada,
   travado,
   aoContestar,
+  consultas = {},
 }: {
   cena: DadosDaCena;
   /** `null` até o caso chegar, como logo depois de um F5. */
@@ -47,6 +51,8 @@ export function Cena({
   pausada: boolean;
   travado: boolean;
   aoContestar: (seq: number, instrumento: Instrumento) => void;
+  /** Quem aparece nos autos do nível é clicável, e leva aos documentos. */
+  consultas?: Partial<Record<Personagem, ConsultaDaFigura>>;
 }) {
   const { falando, balao } = cena;
   const casoId = caso?.id ?? null;
@@ -67,12 +73,19 @@ export function Cena({
       {/* O juiz fica no meio, com o nome de um lado e a fala do outro: ela entra e sai sem mover ninguém. */}
       <div className="flex flex-col items-center gap-x-4 gap-y-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-start">
         <div className="text-center max-md:order-1 md:flex md:h-(--altura-juiz) md:flex-col md:items-end md:justify-center md:text-right">
-          <NomeEPapel nome={pessoas?.juiz.nome} papel="Presidente do júri" />
+          <div className="group relative">
+            <NomeEPapel
+              nome={pessoas?.juiz.nome}
+              papel="Presidente do júri"
+              documentos={consultas.JUIZ?.documentos}
+            />
+            {consultas.JUIZ && <BotaoDaFigura nome={pessoas?.juiz.nome} consulta={consultas.JUIZ} repetido />}
+          </div>
           <LugarDaEtiqueta etiqueta={juiz.etiqueta} />
         </div>
         <div
           className={classes(
-            'rounded-2xl border-[3px]',
+            'relative rounded-2xl border-[3px]',
             juiz.falando ? 'border-destaque' : 'border-transparent',
           )}
         >
@@ -83,6 +96,7 @@ export function Cena({
             className={classes('mx-6 aspect-square h-(--altura-juiz)', luz(juiz.falando))}
           />
           <div className={classes(BANCADA, 'h-3 rounded-b-xl border-[#4a3a27] baixa:h-2')} />
+          {consultas.JUIZ && <BotaoDaFigura nome={pessoas?.juiz.nome} consulta={consultas.JUIZ} />}
         </div>
         <FalaDoJuiz linha={cena.juiz} encurtar={pausada} />
       </div>
@@ -93,6 +107,7 @@ export function Cena({
           papel={{ promotor: pessoas?.promotor.id ?? '' }}
           nome={pessoas?.promotor.nome}
           descricao="Promotor"
+          consulta={consultas.PROMOTOR}
         />
         <div className="flex min-w-0 flex-1 flex-col justify-center self-stretch max-sm:order-last max-sm:basis-full">
           <BalaoDoMeio
@@ -116,9 +131,16 @@ export function Cena({
             papel={{ testemunha: pessoas?.testemunha.id ?? '' }}
             nome={pessoas?.testemunha.nome}
             descricao="Testemunha"
+            consulta={consultas.TESTEMUNHA}
           />
         ) : (
-          <Figura {...doPapel('REU')} papel="reu" nome={pessoas?.reu.nome} descricao="Réu" />
+          <Figura
+            {...doPapel('REU')}
+            papel="reu"
+            nome={pessoas?.reu.nome}
+            descricao="Réu"
+            consulta={consultas.REU}
+          />
         )}
         <Figura {...doPapel('DEFESA')} papel="defesa" nome="Você" descricao="Defesa" />
       </div>

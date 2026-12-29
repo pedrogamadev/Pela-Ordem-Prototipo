@@ -1,6 +1,6 @@
 import type { CasoDoAluno } from '@pela-ordem/contracts';
 import { RITO_PROTOTIPO } from '@pela-ordem/engine';
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Cabecalho } from '../../Cabecalho.tsx';
 import { mmss, NOME_DA_FASE, NOME_DO_NIVEL, numeroDoCaso } from '../../lib/formato.ts';
 import { enderecoDaImagem, expressoesDe, type Papel } from '../../lib/personagens.ts';
@@ -8,10 +8,20 @@ import { Botao, classes, Etiqueta } from '../../lib/ui.tsx';
 import { acoesPossiveis } from '../../sessao/acoes.ts';
 import { itensDaAta } from '../../sessao/ata.ts';
 import { avisoDaVez, cenaAtual } from '../../sessao/cena.ts';
+import { ondeCitar } from '../../sessao/citacao.ts';
+import {
+  abrirAta,
+  abrirAutos,
+  CONSULTA_INICIAL,
+  consultarPessoa,
+  type Consulta as EstadoDaConsulta,
+  figurasNosAutos,
+} from '../../sessao/consulta.ts';
 import { useLoja, useRelogios } from '../../sessao/usar-loja.ts';
-import { LeitorDeAutos } from '../autos/LeitorDeAutos.tsx';
+import { AutosNaColuna } from '../autos/AutosNaColuna.tsx';
 import { Ata } from './Ata.tsx';
 import { Cena } from './Cena.tsx';
+import { Consulta } from './Consulta.tsx';
 import { PainelDeAcao } from './PainelDeAcao.tsx';
 import { TextosNaoEnviados } from './TextoNaoEnviado.tsx';
 import { Votacao } from './Votacao.tsx';
@@ -31,13 +41,50 @@ export function TelaDoPlenario() {
     dispensarNaoEnviado,
     lidos,
     marcarLido,
+    grifos,
+    alternarGrifo,
+    noLimite,
+    citar,
+    focarCampo,
   } = useLoja((s) => s);
   useExpressoesCarregadas(caso);
-  const [autosAbertos, setAutosAbertos] = useState(false);
-  const fecharAutos = useCallback(() => setAutosAbertos(false), []);
+  const [consulta, setConsulta] = useState(CONSULTA_INICIAL);
+  const coluna = useRef<HTMLDivElement>(null);
+  const trocarDeAba = (aba: EstadoDaConsulta['aba']) =>
+    setConsulta((c) => (aba === 'AUTOS' ? abrirAutos(c, estado.ultimoSeq) : abrirAta(c)));
+  const levarFocoAosAutos = () =>
+    // Depois do desenho: escondida, a aba não aceita o foco.
+    requestAnimationFrame(() => coluna.current?.querySelector<HTMLElement>('[data-autos]')?.focus());
+  useAtalhoDosAutos(() => {
+    if (!caso) return;
+    if (consulta.aba === 'AUTOS') {
+      trocarDeAba('ATA');
+      focarCampo();
+    } else {
+      trocarDeAba('AUTOS');
+      levarFocoAosAutos();
+    }
+  });
   const acoes = acoesPossiveis(estado);
   const aviso = avisoDaVez(estado);
   const votando = estado.fase === 'QUESITOS' || estado.fase === 'ENCERRADA';
+  const itens = itensDaAta(eventos);
+  const novas =
+    consulta.aba === 'ATA'
+      ? 0
+      : itens.filter((i) => i.tipo === 'LINHA' && i.seq > consulta.ataVistaAte).length;
+  const consultas = Object.fromEntries(
+    Object.entries(caso ? figurasNosAutos(caso) : {}).map(([figura, { pessoa, documentos }]) => [
+      figura,
+      {
+        documentos,
+        aoConsultar: () => {
+          setConsulta((c) => consultarPessoa(abrirAutos(c, estado.ultimoSeq), pessoa));
+          levarFocoAosAutos();
+        },
+      },
+    ]),
+  );
   const aoContestar = (seq: number, i: Parameters<typeof contestar>[1]) => void contestar(seq, i);
 
   if (conexao === 'PERDIDA')
@@ -92,7 +139,7 @@ export function TelaDoPlenario() {
       </p>
 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 px-6 py-3 baixa:py-1.5 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="relative min-h-0 max-lg:min-h-[26rem]">
+        <div className="min-h-0 max-lg:min-h-[26rem]">
           {votando ? (
             <Votacao eventos={eventos} casoId={caso?.id ?? null} aoTerminar={mostrarResultado} />
           ) : (
@@ -103,26 +150,33 @@ export function TelaDoPlenario() {
               pausada={estado.pausa !== null}
               travado={enviando}
               aoContestar={aoContestar}
+              consultas={consultas}
             />
           )}
-          {caso && autosAbertos && (
-            <PainelDeAutos aoFechar={fecharAutos}>
-              <LeitorDeAutos caso={caso} lidos={lidos} aoLer={marcarLido} compacto />
-            </PainelDeAutos>
-          )}
         </div>
-        <div className="flex min-h-0 flex-col gap-2">
-          <Ata itens={itensDaAta(eventos)} acoes={acoes} travado={enviando} aoContestar={aoContestar} />
-          {caso && (
-            <Botao
-              tamanho="pequeno"
-              className="py-2"
-              aria-expanded={autosAbertos}
-              onClick={() => setAutosAbertos(!autosAbertos)}
-            >
-              {autosAbertos ? 'Fechar os autos' : `Consultar os autos · ${caso.autos.length} documentos`}
-            </Botao>
-          )}
+        <div ref={coluna} className="flex min-h-0 flex-col">
+          <Consulta
+            aba={consulta.aba}
+            aoTrocar={trocarDeAba}
+            novas={novas}
+            documentos={caso?.autos.length ?? 0}
+            ata={<Ata itens={itens} acoes={acoes} travado={enviando} aoContestar={aoContestar} />}
+            autos={
+              caso && (
+                <AutosNaColuna
+                  caso={caso}
+                  lidos={lidos}
+                  grifos={grifos}
+                  consulta={consulta}
+                  aoConsultar={setConsulta}
+                  aoLer={marcarLido}
+                  aoGrifar={alternarGrifo}
+                  citar={{ ...ondeCitar(acoes, noLimite), acao: citar }}
+                  aoSair={focarCampo}
+                />
+              )
+            }
+          />
         </div>
       </main>
 
@@ -134,6 +188,23 @@ export function TelaDoPlenario() {
       )}
     </div>
   );
+}
+
+/** Alt+A, sem Ctrl: no teclado brasileiro, o AltGr chega como Ctrl+Alt. */
+function useAtalhoDosAutos(alternar: () => void) {
+  const atual = useRef(alternar);
+  useEffect(() => {
+    atual.current = alternar;
+  });
+  useEffect(() => {
+    const aoTeclar = (e: globalThis.KeyboardEvent) => {
+      if (e.code !== 'KeyA' || !e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      e.preventDefault();
+      atual.current();
+    };
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, []);
 }
 
 /** Quem muda de rosto tem as expressões baixadas já na entrada, para a primeira troca não piscar. */
@@ -203,42 +274,6 @@ function Trilha() {
         ))}
       </ol>
     </nav>
-  );
-}
-
-/** Por cima da cena, sem bloquear a ata nem o rodapé: a partida continua e dá para contestar lendo. */
-function PainelDeAutos({ aoFechar, children }: { aoFechar: () => void; children: ReactNode }) {
-  const painel = useRef<HTMLDialogElement>(null);
-  // Layout: na saída, o painel ainda está no documento e dá para saber se o foco era dele.
-  useLayoutEffect(() => {
-    const el = painel.current;
-    if (!el) return;
-    const antes = document.activeElement;
-    el.show();
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') aoFechar();
-    };
-    document.addEventListener('keydown', aoTeclar);
-    return () => {
-      document.removeEventListener('keydown', aoTeclar);
-      // Só devolve o foco se ele estava aqui: na intervenção, o campo da explicação já o pegou.
-      if (el.contains(document.activeElement) && antes instanceof HTMLElement) antes.focus();
-    };
-  }, [aoFechar]);
-  return (
-    <dialog
-      ref={painel}
-      aria-label="Autos do processo"
-      className="absolute inset-0 z-10 m-0 h-full max-h-none w-full max-w-none flex-col gap-3 rounded-2xl border border-destaque bg-fundo p-4 text-texto open:flex"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl">Autos</h2>
-        <Botao tamanho="pequeno" onClick={aoFechar}>
-          Fechar <span aria-hidden>✕</span>
-        </Botao>
-      </div>
-      {children}
-    </dialog>
   );
 }
 

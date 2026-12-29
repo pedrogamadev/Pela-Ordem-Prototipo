@@ -7,14 +7,12 @@ export function LinhaDoTempo({
   aberto,
   aoEscolher,
   aoAbrir,
-  compacto = false,
 }: {
   pontos: PontoDaLinha[];
   /** O horário com os trechos à mostra. */
   aberto: string | null;
   aoEscolher: (quando: string | null) => void;
   aoAbrir: (documentoId: string) => void;
-  compacto?: boolean;
 }) {
   const ponto = pontos.find((p) => p.quando === aberto);
   // Só escreve o dia quando há mais de um.
@@ -22,10 +20,7 @@ export function LinhaDoTempo({
   return (
     <section
       aria-label="Linha do tempo"
-      className={classes(
-        'relative shrink-0 rounded-xl border border-borda-quente bg-plenario px-4',
-        compacto ? 'py-1.5' : 'py-2.5',
-      )}
+      className="relative shrink-0 rounded-xl border border-borda-quente bg-plenario px-4 py-2.5"
     >
       <h2 className="font-sans text-xs font-semibold tracking-wider text-suave uppercase">
         Linha do tempo
@@ -36,7 +31,7 @@ export function LinhaDoTempo({
         </span>
       </h2>
       {pontos.length > 0 ? (
-        <ol className={classes('flex overflow-x-auto', compacto ? 'pt-1' : 'pt-2')}>
+        <ol className="flex overflow-x-auto pt-2">
           {pontos.map((p) => (
             <li
               key={p.quando}
@@ -47,8 +42,7 @@ export function LinhaDoTempo({
                 aria-expanded={p.quando === aberto}
                 onClick={() => aoEscolher(p.quando === aberto ? null : p.quando)}
                 className={classes(
-                  'relative w-full rounded-b-lg px-2.5 pt-1.5 text-left before:absolute before:-top-[7px] before:left-2.5 before:size-3 before:rounded-full before:border-2 before:border-plenario before:bg-destaque',
-                  compacto ? 'pb-1' : 'pb-1.5',
+                  'relative w-full rounded-b-lg px-2.5 py-1.5 text-left before:absolute before:-top-[7px] before:left-2.5 before:size-3 before:rounded-full before:border-2 before:border-plenario before:bg-destaque',
                   p.quando === aberto ? 'bg-[#3a2c17]' : 'hover:bg-[#2a221a]',
                 )}
               >
@@ -63,28 +57,17 @@ export function LinhaDoTempo({
                     {p.citacoes.length === 1 ? '1 documento' : `${p.citacoes.length} documentos`}
                   </span>
                 </span>
-                {!compacto && (
-                  <span className="line-clamp-1 text-[0.8125rem] text-[#d6d0c4]">{p.citacoes[0]?.texto}</span>
-                )}
+                <span className="line-clamp-1 text-[0.8125rem] text-[#d6d0c4]">{p.citacoes[0]?.texto}</span>
               </button>
             </li>
           ))}
         </ol>
       ) : (
-        <p
-          aria-hidden
-          className={classes('mt-3 border-t-2 border-dashed border-[#3a3024]', !compacto && 'mb-9')}
-        />
+        <p aria-hidden className="mt-3 mb-9 border-t-2 border-dashed border-[#3a3024]" />
       )}
 
       {ponto && (
-        <div
-          className={classes(
-            'absolute inset-x-0 bottom-full z-20 mb-2 overflow-y-auto rounded-xl border border-destaque bg-plenario p-4 shadow-[0_8px_40px_rgb(0_0_0/0.6)] motion-safe:animate-surgir',
-            // No plenário, não cobre o botão que fecha os autos.
-            compacto ? 'max-h-[38vh]' : 'max-h-[min(24rem,50vh)]',
-          )}
-        >
+        <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-[min(24rem,50vh)] overflow-y-auto rounded-xl border border-destaque bg-plenario p-4 shadow-[0_8px_40px_rgb(0_0_0/0.6)] motion-safe:animate-surgir">
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="text-lg">{ponto.hora} · o que os documentos dizem</h3>
             <button type="button" className="text-sm text-suave underline" onClick={() => aoEscolher(null)}>

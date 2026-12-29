@@ -6,9 +6,17 @@ import { useLoja } from '../../sessao/usar-loja.ts';
 import { LeitorDeAutos } from './LeitorDeAutos.tsx';
 
 export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
-  const { voltarAoCaso, entrarNoPlenario, reverConversa, lidos, marcarLido, carregando, falha } = useLoja(
-    (s) => s,
-  );
+  const {
+    voltarAoCaso,
+    entrarNoPlenario,
+    reverConversa,
+    lidos,
+    marcarLido,
+    grifos,
+    alternarGrifo,
+    carregando,
+    falha,
+  } = useLoja((s) => s);
   return (
     <div className="flex min-h-dvh flex-col sm:h-dvh">
       <Cabecalho
@@ -43,7 +51,14 @@ export function TelaDeAutos({ caso }: { caso: CasoDoAluno }) {
             </Botao>
           </div>
         </div>
-        <LeitorDeAutos caso={caso} lidos={lidos} aoLer={marcarLido} aoReverConversa={reverConversa} />
+        <LeitorDeAutos
+          caso={caso}
+          lidos={lidos}
+          grifos={grifos}
+          aoLer={marcarLido}
+          aoGrifar={alternarGrifo}
+          aoReverConversa={reverConversa}
+        />
       </main>
     </div>
   );

@@ -53,6 +53,7 @@ export const DocumentoDoAlunoSchema = z
       id: true,
       tipo: true,
       titulo: true,
+      tituloCurto: true,
       dataDocumento: true,
       dataJuntada: true,
       assinadoPor: true,

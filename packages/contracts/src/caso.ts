@@ -46,6 +46,8 @@ export const DocumentoSchema = z.object({
     'OUTRO',
   ]),
   titulo: z.string().min(1),
+  /** Como a tela chama o documento nas listas. Curto para caber na coluna do plenário. */
+  tituloCurto: z.string().min(1).max(32),
   dataDocumento: DataSchema,
   dataJuntada: DataSchema,
   assinadoPor: z.string().min(1),

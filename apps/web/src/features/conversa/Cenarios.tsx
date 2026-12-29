@@ -5,7 +5,7 @@ import { classes } from '../../lib/ui.tsx';
 /**
  * Os fundos da conversa, em silhueta. O que importa fica no meio e acima de y = 540: o advogado cobre a
  * esquerda, o cliente cobre a direita, a caixa de texto cobre embaixo, e tela estreita corta as laterais.
- * Nenhum mostra o crime nem o rosto de quem viu: o cliente não estava lá, e o caso ainda vai ser provado.
+ * Nenhum mostra o crime nem o rosto de quem viu: o caso ainda vai ser provado.
  */
 const DESENHOS: Record<Cenario, () => ReactNode> = {
   PARLATORIO: Parlatorio,
@@ -14,6 +14,9 @@ const DESENHOS: Record<Cenario, () => ReactNode> = {
   CASA: Casa,
   DELEGACIA: Delegacia,
   JANELA: Janela,
+  ESCRITORIO: Escritorio,
+  PATIO: Patio,
+  PORTAO: Portao,
 };
 
 export function FundoDaConversa({ cenarios, atual }: { cenarios: readonly Cenario[]; atual: Cenario }) {
@@ -342,6 +345,174 @@ function Janela() {
         <rect x="-6" y="104" width="96" height="40" fill="#1b2230" />
         <rect x="-6" y="104" width="96" height="9" fill="#10151f" />
       </g>
+    </>
+  );
+}
+
+const LOMBADAS = ['#6b3f2c', '#2f4a44', '#7a5a33', '#3b4060', '#5e2f2f', '#51533a', '#46505c'];
+
+/** A sala do advogado, à noite. */
+function Escritorio() {
+  const sombra = '#0c0806';
+  return (
+    <>
+      <defs>
+        <Luz id="escritorio-luz" cor="#ffdc98" forca={0.6} />
+        <radialGradient id="escritorio-brilho">
+          <stop offset="0" stopColor="#e8b565" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#e8b565" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="1600" height="900" fill="#241a14" />
+      <rect y="560" width="1600" height="340" fill="#120c09" />
+      {/* Janela, com a cidade lá fora. */}
+      <rect x="500" y="80" width="230" height="270" fill="#16233c" />
+      <circle cx="672" cy="134" r="22" fill="#c9d6ec" opacity="0.8" />
+      <path d="M500 350V262H548V230H596V284H640V246H690V350Z" fill="#0c1424" />
+      <path
+        d="M560 250H570V262H560ZM576 290H586V302H576ZM652 268H662V280H652ZM668 304H678V316H668Z"
+        fill="#d9a65a"
+      />
+      <path d="M615 80V350M500 208H730" stroke={sombra} strokeWidth="9" />
+      <rect x="492" y="72" width="246" height="286" fill="none" stroke={sombra} strokeWidth="16" />
+      {/* Estante. */}
+      <rect x="820" y="50" width="380" height="460" fill={sombra} />
+      {[70, 214, 358].map((y, fileira) => (
+        <g key={y}>
+          <rect x="836" y={y} width="348" height="128" fill="#1a110c" />
+          {Array.from({ length: 11 }, (_, i) => 842 + i * 31).map((x, i) => (
+            <rect
+              key={x}
+              x={x}
+              y={y + 18 + ((i * 5 + fileira * 3) % 4) * 8}
+              width="26"
+              height={110 - ((i * 5 + fileira * 3) % 4) * 8}
+              fill={LOMBADAS[(i + fileira * 3) % LOMBADAS.length]}
+            />
+          ))}
+        </g>
+      ))}
+      {/* Mesa, com a luminária acesa e os papéis do caso. */}
+      <circle
+        cx="770"
+        cy="440"
+        r="330"
+        fill="url(#escritorio-brilho)"
+        className="motion-safe:animate-tremular"
+      />
+      <path d="M700 412L600 506H940L840 412Z" fill="url(#escritorio-luz)" />
+      <path d="M470 504H1130V540H470ZM500 540H534V800H500ZM1066 540H1100V800H1066Z" fill="#3b2517" />
+      <path d="M470 504H1130V511H470Z" fill="#6a4629" />
+      <path d="M764 414H776V498H764ZM734 496H806V506H734Z" fill={sombra} />
+      <path d="M690 414C690 374 720 356 770 356C820 356 850 374 850 414Z" fill="#2f6b4f" />
+      <ellipse cx="770" cy="415" rx="76" ry="6" fill="#fff0c4" />
+      <path d="M868 498L884 486H1000L992 498Z" fill="#cfc7ae" />
+      <path d="M876 490L894 478H1006L996 490Z" fill="#efe6cd" />
+      <path d="M560 500V482H664V500Z" fill="#7a5a33" />
+      <path d="M568 482V470H656V482Z" fill="#a2824f" />
+    </>
+  );
+}
+
+/** O pátio da fábrica, de madrugada. Vazio: o que aconteceu ali ainda vai ser provado. */
+function Patio() {
+  const sombra = '#070a11';
+  return (
+    <>
+      <defs>
+        <Luz id="patio-luz" cor="#f4ecc8" forca={0.5} />
+        <radialGradient id="patio-chao">
+          <stop offset="0" stopColor="#f4ecc8" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#f4ecc8" stopOpacity="0" />
+        </radialGradient>
+        <pattern id="patio-tijolo" width="80" height="40" patternUnits="userSpaceOnUse">
+          <path d="M0 0H80M0 20H80M20 0V20M60 20V40" stroke="#1b2333" strokeWidth="2.5" />
+        </pattern>
+      </defs>
+      <rect width="1600" height="900" fill="#111a2c" />
+      <path d="M0 210H90V150H130V210H330L400 170V210L470 170V210H560V300H0Z" fill="#0b1120" />
+      {/* Muro com arame. */}
+      <rect y="296" width="1600" height="224" fill="#232c3f" />
+      <rect y="296" width="1600" height="224" fill="url(#patio-tijolo)" />
+      <rect y="288" width="1600" height="12" fill="#323d54" />
+      <path d={`M0 288${'q15-40 30 0t30 0'.repeat(27)}`} fill="none" stroke={sombra} strokeWidth="4" />
+      {/* O chão, com a mancha de luz do refletor. */}
+      <rect y="516" width="1600" height="384" fill="#0d121d" />
+      <ellipse cx="800" cy="560" rx="430" ry="90" fill="url(#patio-chao)" />
+      {/* Guarita, com a luz acesa. */}
+      <path d="M452 218H668V240H452Z" fill={sombra} />
+      <rect x="468" y="240" width="184" height="292" fill="#1a2231" />
+      <rect x="486" y="272" width="84" height="104" fill="#d9a65a" className="motion-safe:animate-tremular" />
+      <path d="M528 272V376M486 324H570" stroke="#1a2231" strokeWidth="6" />
+      <path d="M586 272H638V532H586Z" fill="#0c111b" />
+      <circle cx="628" cy="410" r="4" fill="#8d9bb5" />
+      {/* Depósito. */}
+      <path d="M912 190L1090 140L1268 190V532H912Z" fill="#161d2b" />
+      <path d="M900 190L1090 134L1280 190V206L1090 152L900 206Z" fill={sombra} />
+      <rect x="970" y="272" width="240" height="260" fill="#303b51" />
+      {Array.from({ length: 9 }, (_, i) => 296 + i * 26).map((y) => (
+        <path key={y} d={`M970 ${y}H1210`} stroke="#1c2434" strokeWidth="5" />
+      ))}
+      <rect x="962" y="262" width="256" height="12" fill={sombra} />
+      <text
+        x="1090"
+        y="242"
+        textAnchor="middle"
+        fontSize="30"
+        fontWeight="700"
+        letterSpacing="6"
+        fill="#5b6882"
+      >
+        DEPÓSITO
+      </text>
+      {/* Refletor, no alto do poste. */}
+      <path d="M800 196L470 560H1130Z" fill="url(#patio-luz)" />
+      <path d="M794 178H806V520H794Z" fill={sombra} />
+      <path d="M758 160H842L832 194H768Z" fill={sombra} />
+      <ellipse cx="800" cy="195" rx="34" ry="6" fill="#fffbe6" />
+    </>
+  );
+}
+
+/** O portão, no fim da tarde: uma pessoa de cada lado da grade. */
+function Portao() {
+  const grade = '#120b10';
+  return (
+    <>
+      <defs>
+        <linearGradient id="portao-ceu" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2c2745" />
+          <stop offset="0.6" stopColor="#a4543f" />
+          <stop offset="1" stopColor="#e39a55" />
+        </linearGradient>
+        <radialGradient id="portao-sol">
+          <stop offset="0" stopColor="#ffd08a" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#ffd08a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="1600" height="560" fill="url(#portao-ceu)" />
+      <circle cx="770" cy="400" r="300" fill="url(#portao-sol)" />
+      <circle cx="770" cy="404" r="46" fill="#ffdf9e" />
+      {/* A fábrica, lá dentro. */}
+      <path d="M980 130H1022V400H980ZM1052 180H1086V400H1052Z" fill="#4a2a35" />
+      <path
+        d="M400 420V380L480 336V380L560 336V380L640 336V420ZM860 420V370L950 322V370L1040 322V370L1130 322V370L1220 322V420Z"
+        fill="#4a2a35"
+      />
+      <path d="M0 412H1600V900H0Z" fill="#6b3b3c" />
+      {/* Quem está do lado de dentro, atrás da grade. */}
+      <Vulto x={890} y={326} escala={1.02} cor="#1e0f17" />
+      {/* Portão e muros. */}
+      {Array.from({ length: 16 }, (_, i) => 512 + i * 38).map((x) => (
+        <path key={x} d={`M${x} 176V600`} stroke={grade} strokeWidth="8" />
+      ))}
+      <path d="M496 188H1104V204H496ZM496 476H1104V492H496ZM496 584H1104V604H496Z" fill={grade} />
+      <path d="M0 236H452V640H0ZM1148 236H1600V640H1148Z" fill="#1d1218" />
+      <path d="M440 140H500V640H440ZM1100 140H1160V640H1100Z" fill={grade} />
+      <path d="M430 126H510V146H430ZM1090 126H1170V146H1090Z" fill={grade} />
+      {/* Quem está do lado de fora, na frente dela. */}
+      <Vulto x={650} y={330} escala={1.05} cor="#080508" />
+      <path d="M0 596H1600V900H0Z" fill="#0d080b" />
     </>
   );
 }

@@ -145,7 +145,7 @@ flowchart TB
     E["Entra: conta própria<br/>ou portal da faculdade"] --> Q{"Primeira vez?"}
     Q -->|sim| TU["Tutorial de 2 minutos"]
     Q -->|não| C
-    TU --> C["Escolhe o caso e o nível"]
+    TU --> C["Escolhe o caso, vê a história<br/>e escolhe o nível"]
     C --> D["Conversa com o cliente<br/>e estuda os autos"]
     D --> I["Inquire a testemunha"]
     I --> PR["Promotor faz a acusação"]
@@ -211,6 +211,10 @@ flowchart TB
 | **Depois** | No replay e nos bastidores: onde estavam as distorções e o que ficou pra trás | — |
 
 **Os autos são os mesmos pros dois lados.** O promotor não tem provas secretas: tem só a estratégia dele e o roteiro de armadilhas, que o orquestrador entrega. A defesa tem uma coisa a mais: a **conversa com o cliente**. Antes do plenário, o réu conta a versão dele em reserva, com detalhes que não estão nos autos e que ele talvez não queira que você use.
+
+**A história do caso** passa logo que o aluno escolhe o caso, antes da dificuldade: cenas curtas, com data, hora e som, e tudo censurado. O autor é uma silhueta, a testemunha tem o rosto borrado e os nomes têm tarja. Ela dá o clima e só mostra o que já está nos autos.
+
+**O aviso de ficção** vem depois da conversa e antes dos autos, igual em todos os casos: os personagens são fictícios, a IA pode errar e o simulador não substitui orientação jurídica.
 
 A conversa é uma cena curta, antes dos autos: o réu resume o caso em poucas falas e, quando o caso tem, o aluno escolhe o que mais perguntar. Dá para pular, e o texto inteiro fica guardado junto dos autos.
 
@@ -700,10 +704,11 @@ flowchart LR
 | 3 | Autos | Os documentos do processo, em ordem: tipo, data, quem assina, etapa, texto, quem aparece, horários e fatos citados e **data de juntada** | Aluno e agentes, conforme o papel |
 | 4 | Provas | Laudos, fotos e objetos: o que provam, quem juntou e quando | Autos |
 | 5 | Personagens | Réu, testemunhas, promotor e juiz: perfil, o que sabem, o que escondem, quando cedem, o que disseram antes | Cada agente vê só o seu |
-| 6 | Conversa com o cliente | O que o réu conta em reserva ao advogado: as falas, em ordem, e as perguntas opcionais | Só o aluno |
-| 7 | Roteiro | Distorções e armadilhas por fase e nível, com a fala pronta e a reação esperada | Só o sistema |
-| 8 | Teses | Teses válidas da defesa e da acusação, jurisprudência permitida | Agentes e avaliador |
-| 9 | Jurados e avaliação | 7 perfis de jurado, a rubrica e a regra do veredito | Jurados, avaliador e bastidores |
+| 6 | Prólogo | As cenas censuradas que contam a história antes da dificuldade: desenho, dia, hora, texto e o documento de onde cada uma sai | Só o aluno |
+| 7 | Conversa com o cliente | O que o réu conta em reserva ao advogado: as falas, em ordem, e as perguntas opcionais | Só o aluno |
+| 8 | Roteiro | Distorções e armadilhas por fase e nível, com a fala pronta e a reação esperada | Só o sistema |
+| 9 | Teses | Teses válidas da defesa e da acusação, jurisprudência permitida | Agentes e avaliador |
+| 10 | Jurados e avaliação | 7 perfis de jurado, a rubrica e a regra do veredito | Jurados, avaliador e bastidores |
 
 **Checagem automática antes de publicar:**
 
@@ -711,6 +716,7 @@ flowchart LR
 |---|---|
 | Toda distorção aponta pra um fato **e** pra um documento dos autos que mostra a verdade | Se o aluno não tem como saber que é mentira, a armadilha é injusta |
 | Todo horário da linha do tempo está escrito no documento que o cita | A ajuda não pode dizer mais do que os autos dizem |
+| Toda cena do prólogo sai de um documento que existe em todos os níveis, com a hora escrita nele e sem o nome de ninguém | A história passa antes da escolha do nível e não pode entregar o caso |
 | Cada documento tem um nome curto, sem repetir | É por ele que o aluno acha o documento no meio da partida |
 | As datas fazem sentido (boletim antes da denúncia, denúncia antes da pronúncia…) | Processo com data trocada perde credibilidade |
 | O documento da armadilha do art. 479 foi juntado a menos de 3 dias úteis da sessão | Senão não é armadilha |

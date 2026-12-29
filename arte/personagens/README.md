@@ -9,7 +9,7 @@ Ilustrações dos personagens do plenário, do cartaz do caso e da conversa com 
 | `apps/web/public/personagens/` | Versão final: WebP 640 x 640, fundo transparente, cerca de 35 KB. Jurados: 190 x 277, cerca de 15 KB | Sim |
 | `arte/personagens/` | Original: WebP 1024 x 1024, fundo verde. Serve de referência para gerar novas emoções. Os jurados vêm numa imagem só, `J1-a-J7.webp` | Não |
 
-As duas pastas têm a mesma estrutura. **Personagem que pode voltar em outro caso fica em `comum/`: promotor, juiz e a defesa. Réu, testemunha e jurado ficam na pasta do caso.**
+As duas pastas têm a mesma estrutura. **Personagem que pode voltar em outro caso fica em `comum/`: promotor, juiz e a defesa. Réu, vítima, testemunha e jurado ficam na pasta do caso.**
 
 ```
 personagens/
@@ -27,6 +27,7 @@ personagens/
 │   └── defesa/neutro.webp      o aluno, igual em todos os casos
 └── 01-bar-da-esquina/          id do caso (ficha.id)
     ├── reu/neutro.webp
+    ├── vitima/neutro.webp      só no caso em que ela já foi desenhada
     ├── testemunhas/
     │   └── marlene/            personagens.testemunhas[].id, com as mesmas 4 emoções
     └── jurados/J1.webp         jurados[].id, de J1 a J7
@@ -55,6 +56,7 @@ Cada caso tem quem acusa e quem preside o júri. O promotor e a juíza do caso 0
 | Dr. Henrique, promotor | 4 emoções | Sim |
 | Dra. Helena, juíza | neutro | Sim |
 | Rafael, réu | neutro | Sim |
+| Valdir, vítima | neutro | Sim |
 | Defesa (aluno) | neutro, de costas | Sim |
 | Jurados J1 a J7 | 1 cada | Sim |
 
@@ -66,11 +68,13 @@ Cada caso tem quem acusa e quem preside o júri. O promotor e a juíza do caso 0
 | Dra. Celina, promotora | 4 emoções | Sim |
 | Dr. Anselmo, juiz | neutro | Sim |
 | Damião, réu | neutro | Sim |
+| Tiago, vítima | neutro | Não. Ao desenhar, ponha `"figura": "VITIMA"` na pessoa dele, em `pessoasDosAutos` |
 | Jurados J1 a J7 | 1 cada | Sim |
 
 ## Cuidados do caso 01
 
 - Marlene aparece sem óculos: a miopia é o segredo dela.
+- Valdir tem folhas verdes na camisa e olhos verdes. Ao tirar o fundo verde, eles não podem ser afetados.
 - Rafael usa camisa social azul-clara, de botões, sem algemas: a testemunha viu um homem de camisa escura.
 - A juíza não pode ter o mesmo rosto da Marlene: as duas aparecem juntas na inquirição.
 - A defesa aparece de costas, para servir a qualquer aluno.

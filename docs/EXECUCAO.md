@@ -111,7 +111,8 @@ flowchart LR
     M47 --> M48["M4.8<br/>Autos<br/>à mão"]
     M48 --> M49["M4.9<br/>Caso 02"]
     M49 --> M410["M4.10<br/>Elenco do<br/>caso 02"]
-    M410 --> M6["M6<br/>Web"]
+    M410 --> M411["M4.11<br/>História<br/>e aviso"]
+    M411 --> M6["M6<br/>Web"]
     M5 --> M6
     M6 --> M7["M7<br/>Deploy<br/>+ piloto"]
 
@@ -120,7 +121,7 @@ flowchart LR
     classDef entrega fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     class M0,M1,M2,M5 base
     class M3,M4 ia
-    class M42,M44,M45,M46,M47,M48,M49,M410,M6,M7 entrega
+    class M42,M44,M45,M46,M47,M48,M49,M410,M411,M6,M7 entrega
 ```
 
 | Marco | Dias de foco |
@@ -305,6 +306,23 @@ O caso 02 ganha uma promotora, a Dra. Celina Rocha, e um juiz, o Dr. Anselmo Que
 - [ ] Rodar a bateria de evals com os cinco prompts novos (gasta crédito)
 
 **Pronto quando:** no caso 02, a tela, a ata e as falas da IA tratam Celina no feminino e Anselmo no masculino. No caso 01, Henrique no masculino e Helena no feminino.
+
+### M4.11 · História do caso e aviso de ficção
+
+Abrir um caso passa a contar o que se sabe daquela noite, em cenas curtas e censuradas. O fluxo vira catálogo, história, dificuldade, conversa com o cliente, aviso de ficção, autos e plenário.
+
+- [x] Bloco `prologo` no caso: quadro, dia, hora, documento de origem e texto. A hora que não está no documento, ou o nome sem censura, reprova o caso
+- [x] Dez quadros em SVG. Autor em silhueta, testemunha com o rosto borrado e vítima com tarja nos olhos
+- [x] As cenas passam sozinhas, com Pausar, Som e "Pular história". Quem pede menos movimento avança pelo botão
+- [x] Som criado no navegador, com Web Audio: nenhum arquivo de áudio. A escolha de ligado ou desligado fica guardada
+- [x] Aviso de ficção e de erros da IA, igual em todos os casos, uma vez por partida, antes dos autos
+- [x] Ilustração da vítima do caso 01, em "Quem é quem" e nos documentos que a citam
+- [ ] Ilustração da vítima do caso 02. Até lá, ficam as iniciais nos autos e uma silhueta no boletim da história
+- [ ] Aprovar o som ouvindo o jogo: os testes medem o volume, mas não dizem se ficou bom
+
+**Limite:** a história não ajuda a resolver o caso. No caso 01, a testemunha aparece sem óculos na imagem, e nenhum texto comenta isso.
+
+**Pronto quando:** dá para ir do catálogo aos autos nos dois casos, com mouse ou só com o teclado, sem erro no console, e a história nunca impede de jogar.
 
 ### M5 · API
 

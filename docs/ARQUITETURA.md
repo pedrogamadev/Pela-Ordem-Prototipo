@@ -127,14 +127,16 @@ pela-ordem-prototype/
 │   │       ├── features/
 │   │       │   ├── convite/       entrada pelo código (M6)
 │   │       │   ├── casos/         catálogo, casos em breve e página do caso com a escolha do nível
+│   │       │   ├── prologo/       a história do caso em cenas censuradas, entre o catálogo e a dificuldade
+│   │       │   ├── aviso/         tela preta com o aviso de ficção, entre a conversa e os autos
 │   │       │   ├── conversa/      cena com o cliente antes dos autos: falas, perguntas e cenários em SVG
 │   │       │   ├── autos/         leitura dos autos em tela cheia e na coluna do plenário, linha do tempo, quem é quem e grifos
 │   │       │   ├── plenario/      cena, abas da ata e dos autos, cronômetro, vez de quem, botões
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, conversa, linha do tempo, frases, citação, consulta
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, prólogo, conversa, linha do tempo, frases, citação, consulta
 │   │       ├── painel/            painel técnico: só no `pnpm tela`, fora do build (entrada em painel.html)
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
-│   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
+│   │       └── lib/               PortaDoServidor (HTTP + SSE), som (Web Audio), utilidades
 │   └── api/
 │       ├── prisma/                schema.prisma + migrations
 │       ├── prisma.config.ts
@@ -181,7 +183,7 @@ pela-ordem-prototype/
 
 Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`, e só `src/painel` conhece os formatos do painel. Um teste de arquitetura varre o código e falha se alguma regra quebrar.
 
-**Ilustrações dos personagens.** Quem pode voltar em outro caso fica em `comum/`, e o caso aponta para ele por id. Réu, testemunha e jurado ficam na pasta do caso:
+**Ilustrações dos personagens.** Quem pode voltar em outro caso fica em `comum/`, e o caso aponta para ele por id. Réu, vítima, testemunha e jurado ficam na pasta do caso:
 
 | Personagem | Caminho dentro de `/personagens/` | Emoções |
 |---|---|---|
@@ -189,10 +191,11 @@ Em `apps/web`, só `src/lib` usa `fetch` e `EventSource`, e só `src/painel` con
 | Juiz | `comum/juizes/<personagens.juiz.id>/neutro.webp` | Neutro |
 | Defesa (aluno) | `comum/defesa/neutro.webp` | Neutro |
 | Réu | `<casoId>/reu/neutro.webp` | Neutro |
+| Vítima, se já foi desenhada | `<casoId>/vitima/neutro.webp` | Neutro |
 | Testemunha | `<casoId>/testemunhas/<testemunhaId>/<emocao>.webp` | As 4 |
 | Jurado | `<casoId>/jurados/J1.webp` a `J7.webp` | Uma por jurado |
 
-Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, cargo, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens.
+Só `apps/web/src/lib/personagens.ts` conhece essa estrutura. O id serve para achar a imagem e não entra em nenhum prompt. Nome, cargo, estilo e estratégia continuam no `caso.json`. Um teste confere se cada caso tem todas as imagens. A vítima só é cobrada quando a pessoa dos autos tem `figura: "VITIMA"`; sem isso, a tela mostra as iniciais.
 
 **Cargo.** `personagens.juiz.cargo` é "Juiz" ou "Juíza", e `personagens.promotor.cargo` é "Promotor" ou "Promotora". O cadastro reprova o caso em que o cargo é diferente do `quem` da pessoa dos autos com a mesma `figura`. Duas regras evitam supor o gênero de alguém:
 
@@ -434,6 +437,7 @@ Se o evento que chega ao navegador traz `distorcida: true`, o aluno abre o DevTo
 | Votos dos jurados | ✅ | Só os abertos, até o 4º de cada quesito |
 | Opinião de cada jurado | ✅ | Só nos Bastidores, depois do veredito |
 | Nome dos personagens, o cargo do juiz e do promotor, e o id que acha a ilustração dos dois e da testemunha | No JSON do caso | ✅ `CasoDoAluno.personagens` |
+| Prólogo: as cenas censuradas e o id da testemunha | No JSON do caso | ✅ depois do clique no caso. O documento de origem de cada cena não vai |
 | Conversa com o cliente | No JSON do caso | ✅ antes do plenário. Nenhum agente recebe |
 | Quem é citado nos autos e os horários que cada documento diz | No JSON do caso | ✅ só dos documentos do nível |
 | Perfil, estilo e estratégia dos personagens, perfil e viés dos jurados | No JSON do caso | ❌ nunca |
@@ -445,6 +449,10 @@ O painel técnico (seção 3) é a única exceção: mostra tudo isso, só na m�
 Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeção pública tiver uma chave proibida.
 
 **Cartaz do caso.** `CasoResumo.personagens` traz só o réu, o promotor e o juiz. A testemunha e os jurados aparecem depois da escolha.
+
+**Prólogo.** As cenas vêm de `GET /casos/:id/prologo`, e não da lista de casos, porque levam o id que acha a ilustração da testemunha. Elas passam antes de o aluno escolher o nível, então só mostram o que consta em documentos de todos os níveis: o cadastro confere a hora, o dia e o nível do documento de cada cena, e reprova o texto que traz o nome de alguém. Se a rota falhar, a tela abre direto a dificuldade.
+
+**Som.** `apps/web/src/lib/som.ts` cria tudo com Web Audio, sem arquivo. Quem liga é o clique no caso, porque o navegador não toca nada antes de um gesto. Cada quadro diz quais efeitos toca, em `features/prologo/Quadros.tsx`.
 
 **Casos em breve.** A lista fica na tela, em `apps/web/src/features/casos/em-breve.ts`, e não vem do servidor. Em `cases/` só entra caso completo: o servidor e o `validar-casos` recusam o resto.
 

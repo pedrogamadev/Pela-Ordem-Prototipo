@@ -128,10 +128,10 @@ pela-ordem-prototype/
 │   │       │   ├── convite/       entrada pelo código (M6)
 │   │       │   ├── casos/         catálogo, casos em breve e página do caso com a escolha do nível
 │   │       │   ├── conversa/      cena com o cliente antes dos autos: falas, perguntas e cenários em SVG
-│   │       │   ├── autos/         leitura dos autos, linha do tempo e quem é quem
-│   │       │   ├── plenario/      ata, cronômetro, vez de quem, botões, painel de autos
+│   │       │   ├── autos/         leitura dos autos em tela cheia e na coluna do plenário, linha do tempo, quem é quem e grifos
+│   │       │   ├── plenario/      cena, abas da ata e dos autos, cronômetro, vez de quem, botões
 │   │       │   └── veredito/      quesitos, nota, bastidores, replay em lista
-│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, conversa, linha do tempo
+│   │       ├── sessao/            store Zustand + evolve(), ações possíveis, cronômetro, cena, expressões, conversa, linha do tempo, frases, citação, consulta
 │   │       ├── painel/            painel técnico: só no `pnpm tela`, fora do build (entrada em painel.html)
 │   │       ├── voz/               porta ReconhecimentoDeVoz + adaptador Web Speech (M6)
 │   │       └── lib/               PortaDoServidor (HTTP + SSE), utilidades
@@ -430,6 +430,8 @@ Um teste gera todos os eventos possíveis do caso 01 e falha se alguma projeçã
 **Casos em breve.** A lista fica na tela, em `apps/web/src/features/casos/em-breve.ts`, e não vem do servidor. Em `cases/` só entra caso completo: o servidor e o `validar-casos` recusam o resto.
 
 **Linha do tempo dos autos.** Sai de `horarios`, em cada documento, e nunca de `verdade.linhaDoTempo`, que é o gabarito. A tela só mostra os horários dos documentos que o aluno já abriu. O cadastro reprova um horário cujo texto não esteja no documento.
+
+**Grifos e citações.** A unidade é a frase, separada pela tela em `apps/web/src/sessao/trechos.ts`. O grifo é só um id (`D11:1`), guardado no `sessionStorage` com os documentos lidos: o servidor não recebe. A citação vira texto no campo de fala, com o título completo e a data do documento, porque é por eles que a testemunha e o juiz reconhecem a prova.
 
 **Expressão dos personagens.** Quem escolhe é a tela, em `apps/web/src/sessao/expressoes.ts`, a partir do que já é público. A ilustração e a etiqueta de texto usam o mesmo resultado. Promotor e testemunha mostram a emoção da fala que está no balão. Sem fala, ou com a testemunha pensando, ficam no neutro. Juiz, réu e defesa ficam sempre no neutro.
 

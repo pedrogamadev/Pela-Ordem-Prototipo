@@ -1,6 +1,7 @@
 import { CasoDoAlunoSchema, CasoResumoSchema } from '@pela-ordem/contracts';
 import { describe, expect, it } from 'vitest';
-import { carregarCaso } from './carregar.ts';
+import { autosDoNivel } from '../agentes/contexto.ts';
+import { carregarCaso, idsDosCasos } from './carregar.ts';
 import { casoDoAluno, resumoDoCaso } from './visao-do-aluno.ts';
 
 const { caso } = carregarCaso('01-bar-da-esquina');
@@ -18,12 +19,17 @@ describe('personagens que vão para a tela', () => {
     },
   );
 
-  it('perfil, estilo, estratégia, segredos e jurados ficam no servidor', () => {
+  it.each(idsDosCasos())('%s: perfil, estilo, estratégia, segredos e jurados ficam no servidor', (id) => {
+    const { caso } = carregarCaso(id);
     const { juiz, promotor, reu, testemunhas } = caso.personagens;
+    const { motivo, pedido, temasReservados } = promotor.roteiroDaFala;
     const doServidor = [
       ...Object.values(juiz.estilo),
       ...Object.values(promotor.estilo),
       ...promotor.estrategia,
+      motivo,
+      pedido,
+      ...temasReservados,
       reu.perfil,
       ...testemunhas.flatMap((t) => [
         t.perfil,
@@ -32,9 +38,15 @@ describe('personagens que vão para a tela', () => {
         ...t.segredos.flatMap((s) => [s.descricao, ...Object.values(s.quandoCede)]),
       ]),
       ...caso.jurados.flatMap((j) => [j.nome, j.perfil, j.vies]),
+      ...caso.roteiro.flatMap((r) => [r.falaRoteirizada, r.reacaoEsperada]),
     ];
-    const enviado = JSON.stringify(casoDoAluno(caso, 'MEDIO'));
-    for (const texto of doServidor) expect(enviado).not.toContain(JSON.stringify(texto).slice(1, -1));
+    for (const nivel of caso.ficha.niveis) {
+      const visao = casoDoAluno(caso, nivel);
+      // O texto dos documentos é público e pode repetir o que a testemunha sabe. Confere à parte e sai da busca.
+      expect(visao.autos.map((d) => d.conteudo)).toEqual(autosDoNivel(caso, nivel).map((d) => d.conteudo));
+      const enviado = JSON.stringify({ ...visao, autos: visao.autos.map((d) => ({ ...d, conteudo: '' })) });
+      for (const texto of doServidor) expect(enviado).not.toContain(JSON.stringify(texto).slice(1, -1));
+    }
   });
 
   it('o contrato recusa qualquer campo a mais num personagem', () => {
@@ -83,8 +95,11 @@ describe('ajudas da tela dos autos', () => {
     expect(autos.flatMap((d) => d.pessoas).filter((id) => !ids.has(id))).toEqual([]);
   });
 
-  it('a linha do tempo sai dos documentos: nada da verdade do caso vai junto', () => {
-    const enviado = JSON.stringify(doNivel('MEDIO'));
+  it.each(idsDosCasos())('%s: a linha do tempo sai dos documentos, e nada da verdade vai junto', (id) => {
+    const { caso } = carregarCaso(id);
+    const enviado = JSON.stringify(
+      caso.ficha.niveis.map((n) => CasoDoAlunoSchema.parse(casoDoAluno(caso, n))),
+    );
     const verdade = [...caso.verdade.linhaDoTempo, ...caso.verdade.fatos].map((x) => x.descricao);
     for (const texto of verdade) expect(enviado).not.toContain(JSON.stringify(texto).slice(1, -1));
   });

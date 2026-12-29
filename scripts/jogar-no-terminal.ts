@@ -4,7 +4,6 @@ import { parseArgs } from 'node:util';
 import { type CasePack, type MetricasFala, type Nivel, NivelSchema } from '@pela-ordem/contracts';
 import { NIVEIS } from '@pela-ordem/engine';
 import { itensDoRoteiro, textoDoDocumento } from '../apps/api/src/agentes/contexto.ts';
-import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
 import { carregarAmbiente } from '../apps/api/src/config/ambiente.ts';
 import { ErroLlm } from '../apps/api/src/llm/erros.ts';
 import { criarLlm, ErroDeConfiguracao, lerModoIa, type ModoIa } from '../apps/api/src/llm/fabrica.ts';
@@ -14,13 +13,15 @@ import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import type { RegistroLlm } from '../apps/api/src/llm/registro.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import { pausaReal, type Relogio, RelogioReal } from '../apps/api/src/orquestrador/relogio.ts';
-import { jogarRoteiro, lerRoteiro } from './partida-roteirizada.ts';
+import { jogarRoteiro, lerRoteiro, type RoteiroDePartida } from './partida-roteirizada.ts';
+import { escolherCaso } from './terminal/caso.ts';
 import { formatarAvaliacao, formatarConversa, formatarEvento, listarAutos } from './terminal/formatar.ts';
 import { lerIntervencao } from './terminal/intervencao.ts';
 import { resumoDaIa } from './terminal/resumo-da-ia.ts';
 
-const AJUDA = `Uso: pnpm jogar [--ia fake|real] [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
+const AJUDA = `Uso: pnpm jogar [--caso id] [--ia fake|real] [--nivel facil|medio] [--velocidade N] [--roteiro arquivo.json] [--semente N]
 
+  --caso        Pasta do caso em cases/, por exemplo 02-vigia-da-fabrica. Sem ele, o caso 01.
   --ia          Sem ele, vale a IA de LLM_PROVEDOR, em apps/api/.env. Se estiver vazio, fake.
                 fake: respostas gravadas, sem rede e sem custo.
                 real: a IA de LLM_PROVEDOR (sem ele, anthropic), com a chave de apps/api/.env.
@@ -87,8 +88,11 @@ const metricasDoTexto = (texto: string): MetricasFala => ({
   editadoDepois: false,
 });
 
-async function jogarRoteirizado(ctx: Contexto, caminho: string, nivel: Nivel | undefined): Promise<number> {
-  const roteiro = lerRoteiro(caminho);
+async function jogarRoteirizado(
+  ctx: Contexto,
+  roteiro: RoteiroDePartida,
+  nivel: Nivel | undefined,
+): Promise<number> {
   if (nivel && nivel !== roteiro.nivel) {
     throw new Error(`o roteiro é do nível ${roteiro.nivel}, mas --nivel pediu ${nivel}`);
   }
@@ -143,7 +147,7 @@ async function jogarInterativo(
     console.log(d ? `\n${textoDoDocumento(d)}\n` : `Documento ${id} não está nos autos deste nível.`);
   };
   console.log(
-    `\nAutos do processo (digite "ler D2" para ler um documento, Enter para entrar no plenário):\n${listarAutos(ctx.caso, nivel)}`,
+    `\nAutos do processo (digite "ler D1" para ler um documento, Enter para entrar no plenário):\n${listarAutos(ctx.caso, nivel)}`,
   );
   console.log(`\nConversa reservada com o cliente:\n${formatarConversa(ctx.caso.conversaComCliente)}`);
   for (;;) {
@@ -170,7 +174,7 @@ async function jogarInterativo(
   partida.iniciar();
 
   console.log(
-    '\nFaça até 6 perguntas à testemunha. "/fim" encerra a inquirição. "ler D11" abre um documento.',
+    '\nFaça até 6 perguntas à testemunha. "/fim" encerra a inquirição. "ler D1" abre um documento.',
   );
   while (partida.estado.fase === 'INQUIRICAO') {
     const l = await entrada.ler('Pergunta> ');
@@ -283,6 +287,7 @@ async function jogarInterativo(
 async function principal(): Promise<number> {
   const { values } = parseArgs({
     options: {
+      caso: { type: 'string' },
       nivel: { type: 'string' },
       velocidade: { type: 'string', default: '1' },
       roteiro: { type: 'string' },
@@ -298,7 +303,8 @@ async function principal(): Promise<number> {
   const velocidade = Number(values.velocidade);
   if (!Number.isFinite(velocidade) || velocidade <= 0)
     throw new Error('--velocidade precisa ser um número positivo');
-  const { caso, hash } = carregarCaso('01-bar-da-esquina');
+  const roteiro = values.roteiro ? lerRoteiro(values.roteiro) : null;
+  const { caso, hash } = escolherCaso(values.caso, roteiro?.caso);
   carregarAmbiente();
   const modo = lerModoIa(values.ia, process.env);
   // Valida todos os perfis em todos os níveis antes da 1ª chamada.
@@ -307,7 +313,7 @@ async function principal(): Promise<number> {
   ctxAtual = { caso, hash, llm, registro, relogio: new RelogioReal(velocidade), modo };
   const ctx = ctxAtual;
   const nivel = nivelDoTexto(values.nivel);
-  if (values.roteiro) return jogarRoteirizado(ctx, values.roteiro, nivel);
+  if (roteiro) return jogarRoteirizado(ctx, roteiro, nivel);
   return jogarInterativo(ctx, nivel, values.semente ? Number(values.semente) : randomInt(1, 1_000_000));
 }
 

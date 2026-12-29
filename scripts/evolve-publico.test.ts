@@ -34,7 +34,9 @@ describe('o mesmo evolve no servidor e no navegador', () => {
     '%s: ata interna e ata pública dão o mesmo estado visível, evento a evento',
     async (arquivo) => {
       const ata: { interno: EventoInterno; publico: EventoPublico | null }[] = [];
-      const { partida } = await jogarRoteiro(lerRoteiro(join(pasta, arquivo)), {
+      const roteiro = lerRoteiro(join(pasta, arquivo));
+      const { caso, hash } = carregarCaso(roteiro.caso);
+      const { partida } = await jogarRoteiro(roteiro, {
         caso,
         casoHash: hash,
         llm: criarLlmFake().llm,

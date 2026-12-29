@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { EventoInterno } from '@pela-ordem/contracts';
 import { FALA_SEM_FUNDAMENTACAO } from '@pela-ordem/engine';
 import { describe, expect, it } from 'vitest';
-import { carregarCaso } from '../apps/api/src/casos/carregar.ts';
+import { carregarCaso, idsDosCasos } from '../apps/api/src/casos/carregar.ts';
 import { criarLlmFake } from '../apps/api/src/llm/fabrica.ts';
 import { RelogioVirtual } from '../apps/api/src/orquestrador/relogio.ts';
 import { jogarRoteiro, lerRoteiro, type RoteiroDePartida } from './partida-roteirizada.ts';
@@ -13,17 +13,27 @@ const roteiros = readdirSync(pasta).filter((f) => f.endsWith('.json'));
 const { caso, hash } = carregarCaso('01-bar-da-esquina');
 
 describe('partidas roteirizadas com o provedor fake', () => {
-  it('existem as três partidas do M3', () => {
+  it('existem três partidas de cada caso', () => {
     expect(roteiros.sort()).toEqual([
       'facil-sem-reagir.json',
       'medio-acerta-tudo.json',
       'medio-instrumento-errado.json',
+      'vigia-facil-sem-reagir.json',
+      'vigia-medio-acerta-tudo.json',
+      'vigia-medio-instrumento-errado.json',
     ]);
+    const porCaso = Object.groupBy(roteiros, (r) => lerRoteiro(join(pasta, r)).caso);
+    for (const id of idsDosCasos()) expect(porCaso[id], id).toHaveLength(3);
+  });
+
+  it('partida sem `caso` é do caso 01', () => {
+    expect(lerRoteiro(join(pasta, 'medio-acerta-tudo.json')).caso).toBe('01-bar-da-esquina');
   });
 
   for (const arquivo of roteiros) {
     it(`${arquivo}: chega ao veredito esperado com os pontos esperados`, async () => {
       const roteiro = lerRoteiro(join(pasta, arquivo));
+      const { caso, hash } = carregarCaso(roteiro.caso);
       const { llm, registro } = criarLlmFake();
       const avisos: string[] = [];
       const { partida, avaliacao } = await jogarRoteiro(roteiro, {
@@ -43,6 +53,26 @@ describe('partidas roteirizadas com o provedor fake', () => {
       expect(registro.chamadas.every((c) => c.sucesso)).toBe(true);
     });
   }
+
+  it('CP, art. 25: na legítima defesa, os jurados reconhecem o fato e a autoria, e absolvem no 3º quesito', async () => {
+    const roteiro = lerRoteiro(join(pasta, 'vigia-medio-acerta-tudo.json'));
+    const vigia = carregarCaso(roteiro.caso);
+    const { partida } = await jogarRoteiro(roteiro, {
+      caso: vigia.caso,
+      casoHash: vigia.hash,
+      llm: criarLlmFake().llm,
+      relogio: new RelogioVirtual(),
+      sessaoId: 'legitima-defesa',
+      ate: 'veredito',
+    });
+    const veredito = partida.ata.find((e) => e.tipo === 'VEREDITO_PROFERIDO');
+    expect(veredito?.veredito).toBe('ABSOLVIDO');
+    expect(veredito?.quesitos.map((q) => [q.quesito, q.resultado])).toEqual([
+      ['materialidade', 'SIM'],
+      ['autoria', 'SIM'],
+      ['absolve', 'SIM'],
+    ]);
+  });
 
   it('a frase plantada sai exatamente como no caso, numa linha própria', async () => {
     const roteiro = lerRoteiro(join(pasta, 'medio-acerta-tudo.json'));
@@ -66,10 +96,18 @@ describe('intervenção em dois passos, com o tempo que uma pessoa leva', () => 
   const medio = lerRoteiro(join(pasta, 'medio-acerta-tudo.json'));
 
   /** O roteiro que acerta tudo, em qualquer nível, com a explicação que o caso espera de cada armadilha. */
-  function acertaTudo(nivel: 'FACIL' | 'MEDIO', reacaoSegundos: number, fundamentacaoSegundos: number) {
-    const itens = caso.roteiro.filter((r) => r.niveis.includes(nivel) && r.fase === 'ACUSACAO');
+  function acertaTudo(
+    nivel: 'FACIL' | 'MEDIO',
+    reacaoSegundos: number,
+    fundamentacaoSegundos: number,
+    casoId = medio.caso,
+  ) {
+    const itens = carregarCaso(casoId).caso.roteiro.filter(
+      (r) => r.niveis.includes(nivel) && r.fase === 'ACUSACAO',
+    );
     const roteiro: RoteiroDePartida = {
       ...medio,
+      caso: casoId,
       nivel,
       intervencoes: itens.map((r) => ({
         quando: { marcador: r.marcador },
@@ -83,6 +121,7 @@ describe('intervenção em dois passos, com o tempo que uma pessoa leva', () => 
   }
 
   async function jogar(roteiro: RoteiroDePartida) {
+    const { caso, hash } = carregarCaso(roteiro.caso);
     const { llm } = criarLlmFake();
     const avisos: string[] = [];
     const { partida } = await jogarRoteiro(roteiro, {
@@ -100,10 +139,10 @@ describe('intervenção em dois passos, com o tempo que uma pessoa leva', () => 
   const instante = (ata: readonly EventoInterno[], tipo: EventoInterno['tipo']) =>
     ata.filter((e) => e.tipo === tipo).map((e) => e.em);
 
-  it.each(['FACIL', 'MEDIO'] as const)(
-    '%s: pedido 10 s depois da linha e explicação 30 s depois do pedido, em T1 e T2, valem 20 pontos',
-    async (nivel) => {
-      const { partida, avisos } = await jogar(acertaTudo(nivel, 10, 30));
+  it.each(idsDosCasos().flatMap((id) => (['FACIL', 'MEDIO'] as const).map((nivel) => ({ id, nivel }))))(
+    '$id, $nivel: pedido 10 s depois da linha e explicação 30 s depois do pedido, em T1 e T2, valem 20 pontos',
+    async ({ id, nivel }) => {
+      const { partida, avisos } = await jogar(acertaTudo(nivel, 10, 30, id));
       expect(avisos).toEqual([]);
       expect(partida.estado.pontos).toBe(20);
       expect(partida.estado.status).toBe('ENCERRADA');

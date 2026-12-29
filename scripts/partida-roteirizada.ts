@@ -8,8 +8,12 @@ import type { LlmPorta } from '../apps/api/src/llm/porta.ts';
 import { Partida } from '../apps/api/src/orquestrador/partida.ts';
 import type { Relogio } from '../apps/api/src/orquestrador/relogio.ts';
 
+export const CASO_PADRAO = '01-bar-da-esquina';
+
 export const RoteiroDePartidaSchema = z.object({
   descricao: z.string(),
+  /** Pasta em cases/. */
+  caso: z.string().default(CASO_PADRAO),
   nivel: NivelSchema,
   semente: z.number().int(),
   perguntas: z.array(z.string()),
